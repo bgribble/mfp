@@ -165,8 +165,17 @@ class MFPApp (Singleton, SignalMixin):
 
             self.gui_command = await GUICommandFactory()
 
+            async def breaking_log_helper(msg, level):
+                MAX_LEN = 1024
+
+                for segment in [
+                    msg[MAX_LEN * i: MAX_LEN * (i+1)] 
+                    for i in range(int(len(msg) / MAX_LEN) + 1)
+                ]:
+                    await self.gui_command.log_write(segment, level)
+
             log.debug("Switching logging to GUI. Start with -v to always log to console.")
-            log.log_func = self.gui_command.log_write
+            log.log_func = breaking_log_helper
 
             self.console = Interpreter(dict(app=self))
 

@@ -20,6 +20,8 @@ class ConnectionElementImpl(BackendInterface, metaclass=ABCMeta):
 
 class ConnectionElement(BaseElement):
     display_type = "connection"
+    store_type = "ConnectionElement"
+
     LINE_WIDTH = 1.5
 
     # FIXME object state elements should be object types
@@ -82,7 +84,7 @@ class ConnectionElement(BaseElement):
             self.dsp_connect = True
         self.redraw()
 
-    async def delete(self, delete_obj=True):
+    async def delete(self, delete_obj=True, **kwargs):
         if (
             delete_obj and not self.dashed and self.obj_1 and self.obj_2
             and self.obj_1.obj_id is not None and self.obj_2.obj_id is not None
@@ -98,7 +100,7 @@ class ConnectionElement(BaseElement):
 
         self.obj_1 = None
         self.obj_2 = None
-        await super().delete()
+        await super().delete(**kwargs)
 
     def corners(self):
         if self.obj_1 and self.obj_2:

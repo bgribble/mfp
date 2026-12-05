@@ -31,6 +31,7 @@ class MessageElement (BaseElement):
     display_type = "message"
     proc_type = "message"
     help_patch = "message.help.mfp"
+    store_type = "MessageElement"
 
     extra_params = {
         'save_in_preset': ParamInfo(label="Save in preset", param_type=bool, show=True),
@@ -44,8 +45,8 @@ class MessageElement (BaseElement):
 
     PORT_TWEAK = 5
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.message_text = None
         self.clickstate = False

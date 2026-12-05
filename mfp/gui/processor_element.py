@@ -29,6 +29,7 @@ class ProcessorElementImpl(BackendInterface, metaclass=ABCMeta):
 class ProcessorElement (BaseElement):
     help_patch = "processor.help.mfp"
     display_type = "processor"
+    store_type = "ProcessorElement"
     proc_type = None
 
     extra_params = {
@@ -47,11 +48,11 @@ class ProcessorElement (BaseElement):
     label_off_x = 3
     label_off_y = 0
 
-    def __init__(self, window, x, y, params=None):
+    def __init__(self, window, x, y, params=None, id=None):
         if params is None:
             params = {}
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, id)
 
         self.show_label = params.get("show_label", True)
         self.panel_mode = params.get("panel_mode", False)

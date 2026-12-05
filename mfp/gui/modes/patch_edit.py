@@ -7,9 +7,9 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 from mfp import log
 from mfp.gui_main import MFPGUI
 from ..input_mode import InputMode
+from ..undo_history import UndoHistory
 from .autoplace import AutoplaceMode
 from .selection import SingleSelectionEditMode, MultiSelectionEditMode
-
 from ..base_element import BaseElement
 from ..text_element import TextElement
 from ..processor_element import ProcessorElement
@@ -38,92 +38,100 @@ class PatchEditMode (InputMode):
     @classmethod
     def init_bindings(cls):
         cls.bind(
+            "edit-undo", cls.undo, helptext="Undo last edit",
+            keysym="C-z", menupath="Edit > Undo"
+        )
+        cls.bind(
+            "edit-redo", cls.redo, helptext="Redo last undo",
+            keysym="C-Z", menupath="Edit > Redo"
+        )
+        cls.bind(
             "edit-cut", cls.cut, helptext="Cut selection to clipboard",
-            keysym="C-x", menupath="Edit > Cut"
+            keysym="C-x", menupath="Edit > |Cut"
         )
         cls.bind(
             "edit-copy", cls.copy, helptext="Copy selection to clipboard",
-            keysym="C-c", menupath="Edit > Copy"
+            keysym="C-c", menupath="Edit > |Copy"
         )
         cls.bind(
             "edit-paste", cls.paste, helptext="Paste clipboard to selection",
-            keysym="C-v", menupath="Edit > Paste"
+            keysym="C-v", menupath="Edit > |Paste"
         )
         cls.bind(
             "edit-duplicate", cls.duplicate, helptext="Duplicate selection",
-            keysym="C-d", menupath="Edit > Duplicate"
+            keysym="C-d", menupath="Edit > |Duplicate"
         )
         cls.bind(
             "autoplace-below", cls.auto_place_below, helptext="Auto-place below",
-            keysym="a", menupath="Edit > Autoplace below"
+            keysym="a", menupath="Edit > |Autoplace below"
         )
         cls.bind(
             "autoplace-above", cls.auto_place_above, helptext="Auto-place above",
-            keysym="A", menupath="Edit > Autoplace above"
+            keysym="A", menupath="Edit > |Autoplace above"
         )
         cls.bind(
             "add-processor", cls.add_element(ProcessorElement), helptext="Add processor box",
-            keysym="p", menupath="Edit > Add element > Processor"
+            keysym="p", menupath="Edit > |Add element > Processor"
         )
         cls.bind(
             "add-message", cls.add_element(MessageElement), helptext="Add message box",
-            keysym="m", menupath="Edit > Add element > Message (data)"
+            keysym="m", menupath="Edit > |Add element > Message (data)"
         )
         cls.bind(
             "add-number", cls.add_element(EnumElement), helptext="Add number box",
-            keysym="n", menupath="Edit > Add element > Number"
+            keysym="n", menupath="Edit > |Add element > Number"
         )
         cls.bind(
             "add-text", cls.add_element(TextElement), helptext="Add text comment",
-            keysym="t", menupath="Edit > Add element > Text comment"
+            keysym="t", menupath="Edit > |Add element > Text comment"
         )
         cls.bind(
             "add-toggle", cls.add_element(ToggleButtonElement), helptext="Add toggle button",
-            keysym="u", menupath="Edit > Add element > Toggle button"
+            keysym="u", menupath="Edit > |Add element > Toggle button"
         )
         cls.bind(
             "add-bang-button", cls.add_element(BangButtonElement), helptext="Add bang button",
-            keysym="g", menupath="Edit > Add element > Bang button"
+            keysym="g", menupath="Edit > |Add element > Bang button"
         )
         cls.bind(
             "add-indicator", cls.add_element(ToggleIndicatorElement), helptext="Add on/off indicator",
-            keysym="i", menupath="Edit > Add element > Indicator (on/off)"
+            keysym="i", menupath="Edit > |Add element > Indicator (on/off)"
         )
         cls.bind(
             "add-slider", cls.add_element(FaderElement), helptext="Add slider",
-            keysym="s", menupath="Edit > Add element > Slider"
+            keysym="s", menupath="Edit > |Add element > Slider"
         )
         cls.bind(
             "add-bar-meter", cls.add_element(BarMeterElement), helptext="Add bar meter",
-            keysym="b", menupath="Edit > Add element > Bar meter"
+            keysym="b", menupath="Edit > |Add element > Bar meter"
         )
         cls.bind(
             "add-dial", cls.add_element(DialElement), helptext="Add dial control",
-            keysym="d", menupath="Edit > Add element > Dial"
+            keysym="d", menupath="Edit > |Add element > Dial"
         )
         cls.bind(
             "add-xyplot", cls.add_element(PlotElement), helptext="Add X/Y plot",
-            keysym="x", menupath="Edit > Add element > X/Y plot"
+            keysym="x", menupath="Edit > |Add element > X/Y plot"
         )
         cls.bind(
             "add-sendvia", cls.add_element(SendViaElement), helptext="Add send message via",
-            keysym="v", menupath="Edit > Add element > Send via"
+            keysym="v", menupath="Edit > |Add element > Send via"
         )
         cls.bind(
             "add-recvvia", cls.add_element(ReceiveViaElement), helptext="Add receive message via",
-            keysym="V", menupath="Edit > Add element > Receive via"
+            keysym="V", menupath="Edit > |Add element > Receive via"
         )
         cls.bind(
             "add-sendsigvia", cls.add_element(SendSignalViaElement), helptext="Add send signal via",
-            keysym="A-v", menupath="Edit > Add element > Send signal via"
+            keysym="A-v", menupath="Edit > |Add element > Send signal via"
         )
         cls.bind(
             "add-recvsigvia", cls.add_element(ReceiveSignalViaElement), helptext="Add receive signal via",
-            keysym="A-V", menupath="Edit > Add element > Receive signal via"
+            keysym="A-V", menupath="Edit > |Add element > Receive signal via"
         )
         cls.bind(
             "add-patch-message", cls.add_element(PatchMessageElement), helptext="Add message to patch",
-            keysym="%", menupath="Edit > Add element > Message to patch"
+            keysym="%", menupath="Edit > |Add element > Message to patch"
         )
 
 
@@ -150,21 +158,27 @@ class PatchEditMode (InputMode):
 
         cls.bind(
             "select-next", cls.select_next, helptext="Select next element",
-            keysym="TAB", menupath="Edit > |Select next"
+            keysym="TAB", menupath="Edit > ||Select next"
         )
         cls.bind(
             "select-previous", cls.select_prev, helptext="Select previous element",
-            keysym="S-TAB", menupath="Edit > |Select previous"
+            keysym="S-TAB", menupath="Edit > ||Select previous"
         )
         cls.bind(
             "select-recent", cls.select_mru, helptext="Select most-recent element",
-            keysym="C-TAB", menupath="Edit > |Select recent"
+            keysym="C-TAB", menupath="Edit > ||Select recent"
         )
 
         cls.bind(
             "control-mode", cls.control_mode, "Exit edit mode",
-            keysym="ESC", menupath="Edit > ||Control mode"
+            keysym="ESC", menupath="Edit > |||Control mode"
         )
+
+    async def undo(self):
+        await self.window.undo_history.action(UndoHistory.UNDO).dispatch()
+
+    async def redo(self):
+        await self.window.undo_history.action(UndoHistory.REDO).dispatch()
 
     async def control_mode(self):
         if self.window.main_menu_open or self.window.bufedit_menu_open or self.window.context_menu_open:

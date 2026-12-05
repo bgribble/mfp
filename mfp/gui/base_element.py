@@ -13,6 +13,7 @@ from mfp import log
 from .colordb import ColorDB
 from .param_info import ParamInfo, ListOfInt, CodeBlock, DictOfProperty
 from .layer import Layer
+from .undo_history import UndoHistory, UndoableStore
 
 
 class BaseElementImpl(metaclass=ABCMeta):
@@ -97,11 +98,12 @@ BASE_STORE_ATTRS = {
 }
 
 
-class BaseElement (Store):
+class BaseElement (UndoableStore):
     '''
     Parent class of elements represented in the patch window
     '''
     store_attrs = BASE_STORE_ATTRS
+
     style_defaults = {
         'porthole-width': 8,
         'porthole-height': 4,
@@ -123,9 +125,12 @@ class BaseElement (Store):
 
     last_id = 0
 
-    def __init__(self, window, x, y):
-        self.id = BaseElement.last_id + 1
-        BaseElement.last_id = self.id
+    def __init__(self, window, x, y, id=None):
+        if id is None:
+            self.id = BaseElement.last_id + 1
+            BaseElement.last_id = self.id
+        else:
+            self.id = id
 
         # MFP object and UI descriptors
         self.obj_id = None
@@ -236,6 +241,15 @@ class BaseElement (Store):
             MFPGUI().async_task(assign_defs())
 
         return self._property_defs
+
+    @reducer
+    def restore_state(self, action, state, previous):
+        new_state = super().restore_state(self, action, state, previous)
+
+        if state in ("position_x", "position_y", "position_z"):
+            self.position_set = True
+
+        return new_state
 
     def get_size(self):
         return (self.width, self.height)
@@ -386,9 +400,8 @@ class BaseElement (Store):
 
     @saga('obj_name')
     async def name_changed(self, action, state_diff, previous):
-        MFPGUI().async_task(
-            MFPGUI().mfp.rename_obj(self.obj_id, self.obj_name)
-        )
+        if self.obj_id and self.obj_name:
+            await MFPGUI().mfp.rename_obj(self.obj_id, self.obj_name)
 
     @saga('code', 'properties', 'panel_enable')
     async def params_changed(self, action, state_diff, previous):
@@ -402,34 +415,34 @@ class BaseElement (Store):
         if self.layer.patch.panel_mode or not self.panel_enable:
             if 'position_x' in state_diff:
                 yield self.action(
-                    self.SET_PANEL_X, value=self.position_x
+                    self.SET_PANEL_X, value=self.position_x, undoable=False
                 )
             if 'position_y' in state_diff:
                 yield self.action(
-                    self.SET_PANEL_Y, value=self.position_y
+                    self.SET_PANEL_Y, value=self.position_y, undoable=False
                 )
             if 'position_z' in state_diff:
                 yield self.action(
-                    self.SET_PANEL_Z, value=self.position_z
+                    self.SET_PANEL_Z, value=self.position_z, undoable=False
                 )
 
         if not self.layer.patch.panel_mode:
             if 'position_x' in state_diff:
                 yield self.action(
-                    self.SET_PATCH_X, value=self.position_x
+                    self.SET_PATCH_X, value=self.position_x, undoable=False
                 )
             if 'position_y' in state_diff:
                 yield self.action(
-                    self.SET_PATCH_Y, value=self.position_y
+                    self.SET_PATCH_Y, value=self.position_y, undoable=False
                 )
             if 'position_z' in state_diff:
                 yield self.action(
-                    self.SET_PATCH_Z, value=self.position_z
+                    self.SET_PATCH_Z, value=self.position_z, undoable=False
                 )
         yield self.send_params()
 
-    @mutates('obj_state')
-    async def delete(self, delete_obj=True):
+    async def delete(self, delete_obj=True, **kwargs):
+        log.debug(f"DELETE: {self} {delete_obj} {kwargs}")
         MFPGUI().appwin.unregister(self)
         if isinstance(self.container, BaseElement) and self in self.container.children:
             self.container.children.remove(self)
@@ -444,6 +457,7 @@ class BaseElement (Store):
 
         self.obj_id = None
         self.obj_state = self.OBJ_DELETED
+        await super().delete(**kwargs)
 
     @reducer('layer')
     def SET_LAYER(self, action, state, previous):
@@ -548,6 +562,8 @@ class BaseElement (Store):
 
         self.app_window.refresh(self)
 
+        log.debug("ATOM: ending")
+        await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
         return self.obj_id
 
     @reducer(
@@ -575,7 +591,8 @@ class BaseElement (Store):
 
     @saga("scope")
     async def update_scope(self, action, state_diff, previous):
-        await MFPGUI().mfp.set_scope(self.obj_id, self.scope)
+        if self.obj_id:
+            await MFPGUI().mfp.set_scope(self.obj_id, self.scope)
 
     def synced_params(self):
         prms = {}

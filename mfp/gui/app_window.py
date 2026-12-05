@@ -24,6 +24,7 @@ from .text_widget import TextWidget
 from .modes.global_mode import GlobalMode
 from .modes.patch_edit import PatchEditMode
 from .modes.patch_control import PatchControlMode
+from .undo_history import UndoHistory
 
 
 class AppWindowImpl(BackendInterface, ABC):
@@ -171,6 +172,17 @@ class AppWindowImpl(BackendInterface, ABC):
     def display_bindings(self):
         pass
 
+def element_store_factory(element_type):
+    def _inner(**kwargs):
+        log.debug(f"[factory] {kwargs}")
+        return element_type(
+            MFPGUI().appwin, 
+            kwargs.get("position_x", 0),
+            kwargs.get("position_y", 0),
+            kwargs.get("id", None)
+        )
+    return _inner
+
 
 class AppWindow (SignalMixin):
     def __init__(self, **kwargs):
@@ -195,6 +207,13 @@ class AppWindow (SignalMixin):
         self.last_activity_time = None
         self.dsp_info = {}
         self.dsp_load = 0.0
+
+        self.undo_history = UndoHistory()
+        for undoable_type in UndoHistory.undoable_store_types:
+            log.debug(f"[init] monitoring {undoable_type}")
+            if undoable_type is BaseElement:
+                continue
+            self.undo_history.monitor(undoable_type, factory=element_store_factory(undoable_type))
 
         # dumb colors
         self.color_unselected = self.get_color('stroke-color')
@@ -269,7 +288,7 @@ class AppWindow (SignalMixin):
                 if self.selected_patch:
                     await MFPGUI().mfp.dsp_load(self.selected_patch.obj_id)
                 await asyncio.sleep(0.5)
-                
+
         MFPGUI().async_task(loadmeter())
 
     def init_input(self):
@@ -291,6 +310,11 @@ class AppWindow (SignalMixin):
         self.signal_listen('quit', self.quit)
         self.signal_listen('freewheel', self.freewheel_handler)
         self.signal_listen('dsp_load', self.dsp_load_handler)
+
+        self.signal_listen("add", self.new_element_handler)
+
+    def new_element_handler(self, target, signal, status):
+        log.debug(f"new_element: {target} {signal} {status}")
 
     def freewheel_handler(self, target, signal, status):
         self.freewheel_in_progress = status
@@ -397,6 +421,9 @@ class AppWindow (SignalMixin):
             x = self.input_mgr.pointer_x
         if y is None:
             y = self.input_mgr.pointer_y
+
+        log.debug(f"ATOM starting: {factory}")
+        await self.undo_history.action(UndoHistory.ATOM_START).dispatch()
 
         try:
             b = factory(self, x, y)

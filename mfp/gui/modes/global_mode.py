@@ -6,6 +6,7 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import inspect
+import mfp
 from mfp.gui_main import MFPGUI, backend_name
 from mfp import log
 from flopsy import Action

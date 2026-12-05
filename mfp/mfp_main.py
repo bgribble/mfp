@@ -17,6 +17,7 @@ import threading
 
 from datetime import datetime, timedelta
 
+import mfp
 from .evaluator import Evaluator, LazyExpr
 from .utils import QuittableThread
 from .bang import Bang, Uninit
@@ -91,6 +92,7 @@ def add_evaluator_defaults():
     Evaluator.bind_global("color", lambda v: ColorDB.from_int(v))
     Evaluator.bind_global("scale", scale)
     Evaluator.bind_global("app", MFPApp())
+    Evaluator.bind_global("mfp", mfp)
 
 
 def exit_sighandler(signum, frame):
