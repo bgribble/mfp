@@ -21,8 +21,8 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
 
     MIN_WIDTH_THRESH = 40
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.update_required = True
         self.min_width = 12

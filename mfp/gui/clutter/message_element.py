@@ -21,8 +21,8 @@ from ..message_element import (
 class ClutterMessageElementImpl(MessageElementImpl, ClutterBaseElementImpl, MessageElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create elements
         self.texture = Clutter.Canvas.new()

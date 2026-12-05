@@ -24,8 +24,8 @@ from .xyplot.scopeplot import ScopePlot
 class ClutterPlotElementImpl(PlotElementImpl, ClutterBaseElementImpl, PlotElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # display elements
         self.rect = None

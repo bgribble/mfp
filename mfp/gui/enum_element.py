@@ -39,8 +39,8 @@ class EnumElement (BaseElement):
     }
     PORT_TWEAK = 7
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.value = 0
         self.digits = 1

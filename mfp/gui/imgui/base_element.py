@@ -22,7 +22,7 @@ jump_logline = None
 class ImguiBaseElementImpl(BaseElementImpl):
     backend_name = "imgui"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         # instance vars that are actually declared in BaseElement
         if not hasattr(self, 'app_window'):
             self.app_window = None
@@ -67,7 +67,7 @@ class ImguiBaseElementImpl(BaseElementImpl):
         # data for code editor
         self.imgui_code_editor = None
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
     def select(self):
         self.selection_set = True

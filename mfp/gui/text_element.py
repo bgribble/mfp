@@ -48,8 +48,8 @@ class TextElement (BaseElement):
         'draw-ports': 'selected'
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.value = ''
         self.clickchange = False
         self.default = ''

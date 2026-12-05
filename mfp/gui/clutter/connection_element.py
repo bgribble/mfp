@@ -20,8 +20,8 @@ from ..connection_element import (
 class ClutterConnectionElementImpl(ConnectionElementImpl, ClutterBaseElementImpl, ConnectionElement):
     backend_name = "clutter"
 
-    def __init__(self, window, position_x, position_y):
-        super().__init__(window, position_x, position_y)
+    def __init__(self, window, position_x, position_y, **kwargs):
+        super().__init__(window, position_x, position_y, **kwargs)
 
         self.texture = Clutter.Canvas.new()
         self.group.set_content(self.texture)

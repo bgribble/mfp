@@ -19,8 +19,8 @@ from ..text_element import (
 class ClutterTextElementImpl(TextElementImpl, ClutterBaseElementImpl, TextElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.texture = Clutter.Canvas.new()
         self.texture.connect("draw", self.draw_cb)

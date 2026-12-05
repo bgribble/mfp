@@ -31,8 +31,8 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         'padding': dict(left=8, top=10, right=8, bottom=6)
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.node_id = None
         self.min_width = 20
         self.min_height = 20

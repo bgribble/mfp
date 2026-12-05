@@ -169,8 +169,8 @@ class PatchMessageElement (MessageElement):
         'draw-ports': 'never'
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.message_text = ""
         self.num_inlets = 2
@@ -191,12 +191,12 @@ class TransientMessageElementImpl(BackendInterface, metaclass=ABCMeta):
 class TransientMessageElement (MessageElement):
     ELBOW_ROOM = 40
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         self.target_obj = [t for t in window.selected if t is not self]
         self.target_port = 0
 
         pos_x, pos_y = self.target_obj[0].get_stage_position()
-        super().__init__(window, pos_x, pos_y - self.ELBOW_ROOM)
+        super().__init__(window, pos_x, pos_y - self.ELBOW_ROOM, **kwargs)
 
         self.position_z = self.target_obj[0].position_z + 0.2
         self.message_text = "Bang"

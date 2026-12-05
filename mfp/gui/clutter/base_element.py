@@ -16,7 +16,7 @@ from ..colordb import ColorDB
 class ClutterBaseElementImpl(BaseElementImpl):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         # instance vars that are actually declared in BaseElement
         if not hasattr(self, 'app_window'):
             self.app_window = None
@@ -39,7 +39,7 @@ class ClutterBaseElementImpl(BaseElementImpl):
         self.badge_current = None
         self.port_elements = {}
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
     async def delete(self, **kwargs):
         await super().delete(**kwargs)

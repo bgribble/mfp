@@ -125,12 +125,15 @@ class BaseElement (UndoableStore):
 
     last_id = 0
 
-    def __init__(self, window, x, y, id=None):
-        if id is None:
+    def __init__(self, window, x, y, **kwargs):
+        if "id" not in kwargs:
             self.id = BaseElement.last_id + 1
             BaseElement.last_id = self.id
+            log.debug(f"[BaseElement] Auto ID allocation")
         else:
-            self.id = id
+            self.id = kwargs["id"]
+
+        log.debug(f"[BaseElement] id={self.id} kwargs={kwargs}")
 
         # MFP object and UI descriptors
         self.obj_id = None
@@ -208,7 +211,7 @@ class BaseElement (UndoableStore):
         # for interactive search
         self.highlight_text = None
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, id=self.id)
 
     def __repr__(self):
         return "<%s %s>" % (type(self).__name__, id(self))

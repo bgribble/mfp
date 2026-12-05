@@ -48,11 +48,11 @@ class ProcessorElement (BaseElement):
     label_off_x = 3
     label_off_y = 0
 
-    def __init__(self, window, x, y, params=None, id=None):
+    def __init__(self, window, x, y, params=None, **kwargs):
         if params is None:
             params = {}
 
-        super().__init__(window, x, y, id)
+        super().__init__(window, x, y, **kwargs)
 
         self.show_label = params.get("show_label", True)
         self.panel_mode = params.get("panel_mode", False)

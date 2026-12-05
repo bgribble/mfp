@@ -60,8 +60,8 @@ class ButtonElement (BaseElement):
     }
     dddebug = True
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.indicator = False
         self.message = None
@@ -192,9 +192,9 @@ class ButtonElement (BaseElement):
 class BangButtonElement (ButtonElement):
     display_type = "button"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         self.message = Bang
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
     @classmethod
     def get_backend(cls, backend_name):
@@ -229,8 +229,8 @@ class ToggleButtonElement (ButtonElement):
         **extra_params
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.off_message = False
         self.on_message = True
         self.send_on_click = True

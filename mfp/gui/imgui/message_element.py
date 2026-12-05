@@ -27,8 +27,8 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
         'padding': dict(left=4, top=2, right=4, bottom=2)
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.node_id = None
         self.min_width = self.width = 25
         self.min_height = self.height = 20

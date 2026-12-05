@@ -66,11 +66,11 @@ class PlotElement (BaseElement):
         'axis-color': 'default-alt-fill-color'
     }
 
-    def __init__(self, window, x, y, params=None):
+    def __init__(self, window, x, y, params=None, **kwargs):
         if params is None:
             params = {}
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
         self.param_list.extend([*PlotElement.extra_params])
 

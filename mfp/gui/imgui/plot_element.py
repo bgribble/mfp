@@ -61,8 +61,8 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
     backend_name = "imgui"
     FLOAT_SIZE = 4
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create display
         width = self.INIT_WIDTH + self.WIDTH_PAD

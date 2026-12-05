@@ -79,8 +79,8 @@ class SlideMeterElement (BaseElement):
     LEFT = "left"
     RIGHT = "right"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.param_list.extend([*self.extra_params])
 
         type(self).style_defaults['meter-color'] = ColorDB().find('default-alt-fill-color')
@@ -371,8 +371,8 @@ class BarMeterElement(SlideMeterElement):
     DEFAULT_W = 20
     DEFAULT_H = 100
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.slider_enable = False
 
@@ -398,8 +398,8 @@ class DialElement(SlideMeterElement):
     DRAG_SCALE = 0.01
     MIN_WEDGE = 0.1
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.dial_radius = self.DEFAULT_R
         self.param_list.append('dial_radius')
 

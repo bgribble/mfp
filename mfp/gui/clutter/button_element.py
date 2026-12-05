@@ -58,8 +58,8 @@ class ClutterButtonElementImpl(ButtonElementImpl, ClutterBaseElementImpl, Button
         'padding': dict(left=8, top=6, right=8, bottom=6)
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create elements
         self.texture = Clutter.Canvas.new()

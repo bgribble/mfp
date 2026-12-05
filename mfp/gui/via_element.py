@@ -33,8 +33,8 @@ class ViaElement (BaseElement):
         'autoplace-dx': -2.5
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.param_list.extend([*self.extra_params])
         self.connections_out = []

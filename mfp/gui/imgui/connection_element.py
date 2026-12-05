@@ -21,8 +21,8 @@ from mfp.gui.connection_element import (
 class ImguiConnectionElementImpl(ConnectionElementImpl, ImguiBaseElementImpl, ConnectionElement):
     backend_name = "imgui"
 
-    def __init__(self, window, position_x, position_y):
-        super().__init__(window, position_x, position_y)
+    def __init__(self, window, position_x, position_y, **kwargs):
+        super().__init__(window, position_x, position_y, **kwargs)
 
     @mutates('position_x', 'position_y', 'width', 'height')
     def render(self):

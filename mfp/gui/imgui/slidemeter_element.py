@@ -81,8 +81,8 @@ class rotated:
 class ImguiSlideMeterElementImpl(ImguiBaseElementImpl):
     backend_name = "imgui"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.node_id = None
         self.min_width = 10
         self.min_height = 10
@@ -394,8 +394,8 @@ class ImguiBarMeterElementImpl(
 
 class ImguiDialElementImpl(DialElementImpl, ImguiSlideMeterElementImpl, DialElement):
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
         self.min_width = 15
         self.min_height = 15
         self.width = self.DEFAULT_W

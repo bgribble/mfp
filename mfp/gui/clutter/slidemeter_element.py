@@ -27,8 +27,8 @@ from ..slidemeter_element import (
 class ClutterSlideMeterElementImpl(ClutterBaseElementImpl):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create the texture if needed
         if not hasattr(self, 'texture') or not self.texture:
@@ -218,11 +218,11 @@ class ClutterBarMeterElementImpl(
 class ClutterDialElementImpl(DialElementImpl, ClutterSlideMeterElementImpl, DialElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         # create the texture
         self.texture = Clutter.Canvas.new()
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
         self.texture.connect("draw", self.draw_cb)
         self.group.set_content(self.texture)

@@ -32,10 +32,10 @@ class ClutterBaseViaElementImpl(ClutterBaseElementImpl):
     LABEL_FUDGE = 0
     LABEL_Y = 0
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         self.label = None
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
         txs = self.VIA_SIZE + self.VIA_FUDGE
         self.texture = Clutter.CairoTexture.new(txs, txs)

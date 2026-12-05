@@ -36,7 +36,7 @@ class ConnectionElement(BaseElement):
         "snoop": ParamInfo(label="Snoop messages", param_type=bool),
     }
 
-    def __init__(self, window, position_x, position_y):
+    def __init__(self, window, position_x, position_y, **kwargs):
         self.obj_1 = None
         self.port_1 = None
         self.obj_2 = None
@@ -48,7 +48,7 @@ class ConnectionElement(BaseElement):
         self.dsp_connect = False
         self.snoop = False
 
-        super().__init__(window, position_x, position_y)
+        super().__init__(window, position_x, position_y, **kwargs)
 
     @classmethod
     def get_backend(cls, backend_name):

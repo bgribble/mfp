@@ -37,9 +37,9 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         'porthole-height': 8,
     }
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         self.label = None
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
         self.position_x = x
         self.position_y = y
         self.position_remainder = 0.0
