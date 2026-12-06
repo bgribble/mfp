@@ -1,10 +1,10 @@
 #! /usr/bin/env python
-'''
+"""
 base_element.py
 A patch element is the parent of all GUI entities backed by MFP objects
 
 Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 from abc import ABCMeta, abstractmethod
 from flopsy import Action, Store, mutates, reducer, saga
@@ -51,66 +51,66 @@ class BaseElementImpl(metaclass=ABCMeta):
 
 
 BASE_STORE_ATTRS = {
-    'obj_id': ParamInfo(label="Object ID", param_type=int, editable=False),
-    'obj_type': ParamInfo(label="Type", param_type=str),
-    'obj_args': ParamInfo(label="Creation args", param_type=str),
-    'display_type': ParamInfo(label="Display type", param_type=str, editable=False),
-    'obj_name': ParamInfo(label="Name", param_type=str),
-    'obj_state': ParamInfo(label="State", param_type=int, editable=False),
-    'scope': ParamInfo(label="Lexical scope", param_type=str),
-    'layer': ParamInfo(
+    "obj_id": ParamInfo(label="Object ID", param_type=int, editable=False),
+    "obj_type": ParamInfo(label="Type", param_type=str),
+    "obj_args": ParamInfo(label="Creation args", param_type=str),
+    "display_type": ParamInfo(label="Display type", param_type=str, editable=False),
+    "obj_name": ParamInfo(label="Name", param_type=str),
+    "obj_state": ParamInfo(label="State", param_type=int, editable=False),
+    "scope": ParamInfo(label="Lexical scope", param_type=str),
+    "layer": ParamInfo(
         label="Layer",
         choices=lambda obj: (
-            [
-                (layer.name, layer) for layer in obj.layer.patch.layers
-            ]
-            if obj and obj.layer else []
+            [(layer.name, layer) for layer in obj.layer.patch.layers]
+            if obj and obj.layer
+            else []
         ),
-        param_type=Layer
+        param_type=Layer,
     ),
-    'position_x': ParamInfo(label="X position", param_type=float),
-    'position_y': ParamInfo(label="Y position", param_type=float),
-    'position_z': ParamInfo(label="Z position", param_type=float),
-    'patch_x': ParamInfo(label="X position (patch mode)", param_type=float),
-    'patch_y': ParamInfo(label="Y position (patch mode)", param_type=float),
-    'patch_z': ParamInfo(label="Z position (patch mode)", param_type=float),
-    'panel_x': ParamInfo(label="X position (panel mode)", param_type=float),
-    'panel_y': ParamInfo(label="Y position (panel mode)", param_type=float),
-    'panel_z': ParamInfo(label="Z position (panel mode)", param_type=float),
-    'panel_enable': ParamInfo(label="Enable panel display", param_type=bool, show=True),
-    'width': ParamInfo(label="Width", param_type=float, editable=False, show=True),
-    'height': ParamInfo(label="Height", param_type=float, editable=False, show=True),
-    'min_width': ParamInfo(label="Min width", param_type=float),
-    'min_height': ParamInfo(label="Min height", param_type=float),
-    'update_required': ParamInfo(label="Update required", param_type=bool),
-    'no_export': ParamInfo(label="No export", param_type=bool),
-    'is_export': ParamInfo(label="Is export", param_type=bool),
-    'num_inlets': ParamInfo(label="# inlets", param_type=int, editable=False),
-    'num_outlets': ParamInfo(label="# outlets", param_type=int, editable=False),
-    'dsp_inlets': ParamInfo(label="DSP inlets", param_type=ListOfInt, editable=False),
-    'dsp_outlets': ParamInfo(label="DSP outlets", param_type=ListOfInt, editable=False),
-    'style': ParamInfo(label="Style variables", param_type=dict),
-    'export_offset_x': ParamInfo(label="Export offset X", param_type=float),
-    'export_offset_y': ParamInfo(label="Export offset Y", param_type=float),
-    'debug': ParamInfo(label="Enable debugging", param_type=bool),
-    'properties': ParamInfo(label="Properties", param_type=DictOfProperty, show=True),
-    'code': ParamInfo(label="Custom code", param_type=CodeBlock, show=True),
+    "position_x": ParamInfo(label="X position", param_type=float),
+    "position_y": ParamInfo(label="Y position", param_type=float),
+    "position_z": ParamInfo(label="Z position", param_type=float),
+    "patch_x": ParamInfo(label="X position (patch mode)", param_type=float),
+    "patch_y": ParamInfo(label="Y position (patch mode)", param_type=float),
+    "patch_z": ParamInfo(label="Z position (patch mode)", param_type=float),
+    "panel_x": ParamInfo(label="X position (panel mode)", param_type=float),
+    "panel_y": ParamInfo(label="Y position (panel mode)", param_type=float),
+    "panel_z": ParamInfo(label="Z position (panel mode)", param_type=float),
+    "panel_enable": ParamInfo(label="Enable panel display", param_type=bool, show=True),
+    "width": ParamInfo(label="Width", param_type=float, editable=False, show=True),
+    "height": ParamInfo(label="Height", param_type=float, editable=False, show=True),
+    "min_width": ParamInfo(label="Min width", param_type=float),
+    "min_height": ParamInfo(label="Min height", param_type=float),
+    "update_required": ParamInfo(label="Update required", param_type=bool),
+    "no_export": ParamInfo(label="No export", param_type=bool),
+    "is_export": ParamInfo(label="Is export", param_type=bool),
+    "num_inlets": ParamInfo(label="# inlets", param_type=int, editable=False),
+    "num_outlets": ParamInfo(label="# outlets", param_type=int, editable=False),
+    "dsp_inlets": ParamInfo(label="DSP inlets", param_type=ListOfInt, editable=False),
+    "dsp_outlets": ParamInfo(label="DSP outlets", param_type=ListOfInt, editable=False),
+    "style": ParamInfo(label="Style variables", param_type=dict),
+    "export_offset_x": ParamInfo(label="Export offset X", param_type=float),
+    "export_offset_y": ParamInfo(label="Export offset Y", param_type=float),
+    "debug": ParamInfo(label="Enable debugging", param_type=bool),
+    "properties": ParamInfo(label="Properties", param_type=DictOfProperty, show=True),
+    "code": ParamInfo(label="Custom code", param_type=CodeBlock, show=True),
 }
 
 
-class BaseElement (UndoableStore):
-    '''
+class BaseElement(UndoableStore):
+    """
     Parent class of elements represented in the patch window
-    '''
+    """
+
     store_attrs = BASE_STORE_ATTRS
 
     style_defaults = {
-        'porthole-width': 8,
-        'porthole-height': 4,
-        'porthole-border': 1,
-        'porthole-minspace': 14,
-        'padding': dict(left=4, top=2, right=4, bottom=2),
-        'badge-size': 15,
+        "porthole-width": 8,
+        "porthole-height": 4,
+        "porthole-border": 1,
+        "porthole-minspace": 14,
+        "padding": dict(left=4, top=2, right=4, bottom=2),
+        "badge-size": 15,
     }
 
     PORT_IN = 0
@@ -121,7 +121,7 @@ class BaseElement (UndoableStore):
     OBJ_ERROR = 2
     OBJ_COMPLETE = 3
     OBJ_DELETED = 4
-    TINY_DELTA = .0001
+    TINY_DELTA = 0.0001
 
     last_id = 0
 
@@ -166,15 +166,17 @@ class BaseElement (UndoableStore):
         self.tags = {}
 
         # these can't be initialized until there's a backend
-        BaseElement.style_defaults.update({
-            'badge-edit-color': ColorDB().find('default-edit-badge-color'),
-            'badge-learn-color': ColorDB().find('default-learn-badge-color'),
-            'badge-error-color': ColorDB().find('default-error-badge-color'),
-            'badge-play-color': ColorDB().find('default-play-badge-color'),
-            'badge-record-color': ColorDB().find('default-record-badge-color'),
-            'cursor-color': ColorDB().find('default-cursor-color'),
-            'text-cursor-color': ColorDB().find('default-cursor-color'),
-        })
+        BaseElement.style_defaults.update(
+            {
+                "badge-edit-color": ColorDB().find("default-edit-badge-color"),
+                "badge-learn-color": ColorDB().find("default-learn-badge-color"),
+                "badge-error-color": ColorDB().find("default-error-badge-color"),
+                "badge-play-color": ColorDB().find("default-play-badge-color"),
+                "badge-record-color": ColorDB().find("default-record-badge-color"),
+                "cursor-color": ColorDB().find("default-cursor-color"),
+                "text-cursor-color": ColorDB().find("default-cursor-color"),
+            }
+        )
 
         # UI state
         self.position_x = x
@@ -225,10 +227,12 @@ class BaseElement (UndoableStore):
         return backend(*args, **kwargs)
 
     def corners(self):
-        return [(self.position_x, self.position_y),
-                (self.position_x + self.width, self.position_y),
-                (self.position_x + self.width, self.position_y + self.height),
-                (self.position_x, self.position_y + self.height)]
+        return [
+            (self.position_x, self.position_y),
+            (self.position_x + self.width, self.position_y),
+            (self.position_x + self.width, self.position_y + self.height),
+            (self.position_x, self.position_y + self.height),
+        ]
 
     @property
     def name(self):
@@ -251,6 +255,8 @@ class BaseElement (UndoableStore):
 
         if state in ("position_x", "position_y", "position_z"):
             self.position_set = True
+        elif state == "layer":
+            self.move_to_layer(new_state)
 
         return new_state
 
@@ -259,10 +265,12 @@ class BaseElement (UndoableStore):
 
     async def set_size(self, width, height, **kwargs):
         update_state = kwargs.get("update_state", True)
-        prev_width = kwargs.get('previous_width', self.width)
-        prev_height = kwargs.get('previous_height', self.height)
+        prev_width = kwargs.get("previous_width", self.width)
+        prev_height = kwargs.get("previous_height", self.height)
         changed_w = not self.width or abs(width - self.width) > BaseElement.TINY_DELTA
-        changed_h = not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
+        changed_h = (
+            not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
+        )
 
         if self.width and self.height and not changed_w and not changed_h:
             return
@@ -277,7 +285,7 @@ class BaseElement (UndoableStore):
                         self.SET_WIDTH,
                         value=width,
                     ),
-                    previous=dict(width=prev_width)
+                    previous=dict(width=prev_width),
                 )
             if changed_h:
                 await self.dispatch(
@@ -285,7 +293,7 @@ class BaseElement (UndoableStore):
                         self.SET_HEIGHT,
                         value=height,
                     ),
-                    previous=dict(height=prev_height)
+                    previous=dict(height=prev_height),
                 )
         else:
             self.width = width
@@ -304,21 +312,23 @@ class BaseElement (UndoableStore):
         return (self.position_x, self.position_y)
 
     def get_fontspec(self):
-        return '{} {}px'.format(self.get_style('font-face'), self.get_style('font-size'))
+        return "{} {}px".format(
+            self.get_style("font-face"), self.get_style("font-size")
+        )
 
     def get_color(self, colorspec):
         rgba = None
         if self.debug:
-            rgba = self.get_style(colorspec + ':debug')
+            rgba = self.get_style(colorspec + ":debug")
         elif self.selected:
-            rgba = self.get_style(colorspec + ':selected')
+            rgba = self.get_style(colorspec + ":selected")
         if not rgba:
             rgba = self.get_style(colorspec)
         if not rgba:
-            rgba = self.get_style(colorspec.split(':')[0])
+            rgba = self.get_style(colorspec.split(":")[0])
 
         if not rgba:
-            log.error('Could not find color %s in %s' % (colorspec, self._all_styles))
+            log.error("Could not find color %s in %s" % (colorspec, self._all_styles))
             return ColorDB().find(64, 64, 64, 255)
         if isinstance(rgba, str):
             return ColorDB().find(rgba)
@@ -326,19 +336,18 @@ class BaseElement (UndoableStore):
             return ColorDB().find(rgba[0], rgba[1], rgba[2], rgba[3])
         if isinstance(rgba, int):
             return ColorDB().find(
-                (rgba & 0xff000000) >> 24,
-                (rgba & 0xff0000) >> 16,
-                (rgba & 0xff00) >> 8,
-                rgba & 0xff)
+                (rgba & 0xFF000000) >> 24,
+                (rgba & 0xFF0000) >> 16,
+                (rgba & 0xFF00) >> 8,
+                rgba & 0xFF,
+            )
         return rgba
 
     def combine_styles(self):
         styles = {}
-        styles.update(
-            MFPGUI().style_defaults
-        )
+        styles.update(MFPGUI().style_defaults)
         for base_type in reversed(type(self).mro()):
-            if hasattr(base_type, 'style_defaults'):
+            if hasattr(base_type, "style_defaults"):
                 styles.update(base_type.style_defaults)
         styles.update(self.style)
         return styles
@@ -368,17 +377,19 @@ class BaseElement (UndoableStore):
             self.position_y,
             update_state=True,
             previous_x=self.drag_start_x,
-            previous_y=self.drag_start_y
+            previous_y=self.drag_start_y,
         )
 
     async def drag(self, dx, dy):
         if "drag" not in self.app_window.motion_overrides:
-            await self.move(self.position_x + dx, self.position_y + dy, update_state=False)
+            await self.move(
+                self.position_x + dx, self.position_y + dy, update_state=False
+            )
 
     async def move(self, x, y, **kwargs):
         update_state = kwargs.get("update_state", True)
-        previous_x = kwargs.get('previous_x', self.position_x)
-        previous_y = kwargs.get('previous_y', self.position_y)
+        previous_x = kwargs.get("previous_x", self.position_x)
+        previous_y = kwargs.get("previous_y", self.position_y)
 
         if update_state:
             if previous_x is None or abs(x - previous_x) > self.TINY_DELTA:
@@ -387,7 +398,7 @@ class BaseElement (UndoableStore):
                         self.SET_POSITION_X,
                         value=x,
                     ),
-                    previous=dict(position_x=previous_x)
+                    previous=dict(position_x=previous_x),
                 )
             if previous_y is None or abs(y - previous_y) > self.TINY_DELTA:
                 await self.dispatch(
@@ -395,50 +406,50 @@ class BaseElement (UndoableStore):
                         self.SET_POSITION_Y,
                         value=y,
                     ),
-                    previous=dict(position_y=previous_y)
+                    previous=dict(position_y=previous_y),
                 )
         else:
             self.position_x = x
             self.position_y = y
 
-    @saga('obj_name')
+    @saga("obj_name")
     async def name_changed(self, action, state_diff, previous):
         if self.obj_id and self.obj_name:
             await MFPGUI().mfp.rename_obj(self.obj_id, self.obj_name)
 
-    @saga('code', 'properties', 'panel_enable')
+    @saga("code", "properties", "panel_enable")
     async def params_changed(self, action, state_diff, previous):
         yield self.send_params()
 
-    @saga('position_x', 'position_y', 'position_z')
+    @saga("position_x", "position_y", "position_z")
     async def position_changed(self, action, state_diff, previous):
         if not (self.layer and self.layer.patch) or self.is_export:
             return
 
         if self.layer.patch.panel_mode or not self.panel_enable:
-            if 'position_x' in state_diff:
+            if "position_x" in state_diff:
                 yield self.action(
                     self.SET_PANEL_X, value=self.position_x, undoable=False
                 )
-            if 'position_y' in state_diff:
+            if "position_y" in state_diff:
                 yield self.action(
                     self.SET_PANEL_Y, value=self.position_y, undoable=False
                 )
-            if 'position_z' in state_diff:
+            if "position_z" in state_diff:
                 yield self.action(
                     self.SET_PANEL_Z, value=self.position_z, undoable=False
                 )
 
         if not self.layer.patch.panel_mode:
-            if 'position_x' in state_diff:
+            if "position_x" in state_diff:
                 yield self.action(
                     self.SET_PATCH_X, value=self.position_x, undoable=False
                 )
-            if 'position_y' in state_diff:
+            if "position_y" in state_diff:
                 yield self.action(
                     self.SET_PATCH_Y, value=self.position_y, undoable=False
                 )
-            if 'position_z' in state_diff:
+            if "position_z" in state_diff:
                 yield self.action(
                     self.SET_PATCH_Z, value=self.position_z, undoable=False
                 )
@@ -462,13 +473,14 @@ class BaseElement (UndoableStore):
         self.obj_state = self.OBJ_DELETED
         await super().delete(**kwargs)
 
-    @reducer('layer')
+    @reducer("layer")
     def SET_LAYER(self, action, state, previous):
-        new_layer = action.payload['value']
+        new_layer = action.payload["value"]
+        log.debug(f"[SET_LAYER] moving {self} to {new_layer}")
         self.move_to_layer(new_layer)
         return new_layer
 
-    @saga('style')
+    @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
         yield self.send_params()
@@ -502,7 +514,9 @@ class BaseElement (UndoableStore):
         self.tags = {}
         self.update_badge()
         params = self.synced_params()
-        objinfo = await MFPGUI().mfp.create(obj_type, init_args, patchname, scopename, name, params)
+        objinfo = await MFPGUI().mfp.create(
+            obj_type, init_args, patchname, scopename, name, params
+        )
 
         if not objinfo or "obj_id" not in objinfo:
             self.app_window.hud_write("ERROR: Could not create, see log for details")
@@ -512,20 +526,19 @@ class BaseElement (UndoableStore):
 
             self.connections_out = connections_out
             self.connections_in = connections_in
-            self.tags['errorcount'] = 1
+            self.tags["errorcount"] = 1
             self.update_badge()
             return None
 
         if self.layer is not None and objinfo and isinstance(objinfo, dict):
             objinfo["layername"] = self.layer.name
 
-        objinfo['obj_type'] = obj_type
-        objinfo['obj_state'] = self.obj_state
+        objinfo["obj_type"] = obj_type
+        objinfo["obj_state"] = self.obj_state
 
         # init state from objinfo
         await self.dispatch(
-            Action(self, self.CREATE_OBJECT, objinfo),
-            previous=dict(obj_state=None)
+            Action(self, self.CREATE_OBJECT, objinfo), previous=dict(obj_state=None)
         )
 
         if self.obj_id is not None:
@@ -570,8 +583,17 @@ class BaseElement (UndoableStore):
         return self.obj_id
 
     @reducer(
-        'obj_id', 'scope', 'num_inlets', 'num_outlets', 'dsp_inlets', 'dsp_outlets',
-        'obj_type', 'obj_name', 'obj_args', 'obj_state', 'properties'
+        "obj_id",
+        "scope",
+        "num_inlets",
+        "num_outlets",
+        "dsp_inlets",
+        "dsp_outlets",
+        "obj_type",
+        "obj_name",
+        "obj_args",
+        "obj_state",
+        "properties",
     )
     def CREATE_OBJECT(self, action, state, previous_value):
         """
@@ -579,16 +601,22 @@ class BaseElement (UndoableStore):
         """
         objinfo = action.payload
         if state in (
-            'obj_id', 'obj_type', 'obj_state',
-            'scope', 'num_inlets', 'num_outlets', 'dsp_inlets', 'dsp_outlets',
-            'properties'
+            "obj_id",
+            "obj_type",
+            "obj_state",
+            "scope",
+            "num_inlets",
+            "num_outlets",
+            "dsp_inlets",
+            "dsp_outlets",
+            "properties",
         ):
             return objinfo.get(state, previous_value)
 
-        if state == 'obj_name':
-            return objinfo.get('name', previous_value)
-        if state == 'obj_args':
-            return objinfo.get('initargs', previous_value)
+        if state == "obj_name":
+            return objinfo.get("name", previous_value)
+        if state == "obj_args":
+            return objinfo.get("initargs", previous_value)
 
         return previous_value
 
@@ -623,9 +651,7 @@ class BaseElement (UndoableStore):
         for k, v in extras.items():
             prms[k] = v
 
-        MFPGUI().async_task(
-            MFPGUI().mfp.set_params(self.obj_id, prms)
-        )
+        MFPGUI().async_task(MFPGUI().mfp.set_params(self.obj_id, prms))
 
     def get_stage_position(self):
         if not self.container or not self.layer or self.container == self.layer:
@@ -649,7 +675,7 @@ class BaseElement (UndoableStore):
         return (pos_x + ppos[0], pos_y + ppos[1])
 
     def port_size(self):
-        return (self.get_style('porthole-width'), self.get_style('porthole-height'))
+        return (self.get_style("porthole-width"), self.get_style("porthole-height"))
 
     def port_position(self, port_dir, port_num):
         """
@@ -659,40 +685,67 @@ class BaseElement (UndoableStore):
         """
         w = self.width
         h = self.height
-        port_width = self.get_style('porthole-width')
+        port_width = self.get_style("porthole-width")
         # inlet
         if port_dir == BaseElement.PORT_IN:
             if self.num_inlets < 2:
                 spc = 0
             else:
-                spc = max(self.get_style('porthole-minspace'),
-                          ((w
-                            - port_width
-                            - 2.0 * self.get_style('porthole-border'))
-                           / (self.num_inlets - 1.0)))
-            return (self.get_style('porthole-border') + spc * port_num + port_width / 2.0, 0)
+                spc = max(
+                    self.get_style("porthole-minspace"),
+                    (
+                        (w - port_width - 2.0 * self.get_style("porthole-border"))
+                        / (self.num_inlets - 1.0)
+                    ),
+                )
+            return (
+                self.get_style("porthole-border") + spc * port_num + port_width / 2.0,
+                0,
+            )
 
         # outlet
         if self.num_outlets < 2:
             spc = 0
         else:
-            spc = max(self.get_style('porthole-minspace'),
-                      ((w - port_width
-                        - 2.0 * self.get_style('porthole-border'))
-                       / (self.num_outlets - 1.0)))
-        return (self.get_style('porthole-border') + spc * port_num + port_width / 2.0, h)
+            spc = max(
+                self.get_style("porthole-minspace"),
+                (
+                    (w - port_width - 2.0 * self.get_style("porthole-border"))
+                    / (self.num_outlets - 1.0)
+                ),
+            )
+        return (
+            self.get_style("porthole-border") + spc * port_num + port_width / 2.0,
+            h,
+        )
 
     def port_alloc(self):
-        space = self.get_style('porthole-minspace')
-        border = self.get_style('porthole-border')
-        return (max(self.num_inlets, self.num_outlets) - 1) * space + 2*border
+        space = self.get_style("porthole-minspace")
+        border = self.get_style("porthole-border")
+        return (max(self.num_inlets, self.num_outlets) - 1) * space + 2 * border
 
     @mutates(
-        'num_inlets', 'num_outlets', 'dsp_inlets', 'dsp_outlets',
-        'obj_name', 'no_export', 'is_export', 'export_offset_x',
-        'export_offset_y', 'debug', 'layer', 'code', 'properties', 'style',
-        'panel_x', 'panel_y', 'panel_z', 'panel_enable',
-        'patch_x', 'patch_y', 'patch_z'
+        "num_inlets",
+        "num_outlets",
+        "dsp_inlets",
+        "dsp_outlets",
+        "obj_name",
+        "no_export",
+        "is_export",
+        "export_offset_x",
+        "export_offset_y",
+        "debug",
+        "layer",
+        "code",
+        "properties",
+        "style",
+        "panel_x",
+        "panel_y",
+        "panel_z",
+        "panel_enable",
+        "patch_x",
+        "patch_y",
+        "patch_z",
     )
     async def configure(self, params):
         self.num_inlets = params.get("num_inlets", 0)
@@ -725,9 +778,8 @@ class BaseElement (UndoableStore):
 
         layer_name = params.get("layername") or params.get("layer")
 
-        mypatch = (
-            (self.layer and self.layer.patch)
-            or (self.app_window and self.app_window.selected_patch)
+        mypatch = (self.layer and self.layer.patch) or (
+            self.app_window and self.app_window.selected_patch
         )
         layer = None
         if mypatch:
@@ -736,13 +788,13 @@ class BaseElement (UndoableStore):
         if layer and self.layer != layer:
             self.move_to_layer(layer)
 
-        if 'style' in params:
-            self.style.update(params.get('style'))
+        if "style" in params:
+            self.style.update(params.get("style"))
 
         self._all_styles = self.combine_styles()
 
-        self.min_width = params.get('min_width', self.min_width)
-        self.min_height = params.get('min_height', self.min_height)
+        self.min_width = params.get("min_width", self.min_width)
+        self.min_height = params.get("min_height", self.min_height)
 
         w_orig, h_orig = self.get_size()
 
@@ -750,8 +802,8 @@ class BaseElement (UndoableStore):
         h = params.get("height") or h_orig
 
         if "position_x" in params and "position_y" in params:
-            xpos = params['position_x']
-            ypos = params['position_y']
+            xpos = params["position_x"]
+            ypos = params["position_y"]
 
             await self.move(xpos, ypos)
 
@@ -764,7 +816,7 @@ class BaseElement (UndoableStore):
         self.draw_ports()
         self.app_window.refresh(self)
 
-    @mutates('layer')
+    @mutates("layer")
     def move_to_layer(self, layer):
         layer_child = False
         if layer and layer == self.layer:
@@ -774,15 +826,17 @@ class BaseElement (UndoableStore):
             if self.container == self.layer:
                 self.container = None
                 layer_child = True
-            #elif self.get_parent() is None:
+            # elif self.get_parent() is None:
             #    layer_child = True
             self.layer.remove(self)
         else:
             layer_child = True
 
-        layer.add(self)
-        if layer_child:
-            self.container = self.layer
+        if layer:
+            layer.add(self)
+            if layer_child:
+                self.container = self.layer
+
         self.send_params()
 
         for c in self.children:
@@ -841,7 +895,10 @@ class BaseElement (UndoableStore):
         if self.obj_id is None:
             return False
 
-        for direction, num_ports in [(self.PORT_IN, self.num_inlets), (self.PORT_OUT, self.num_outlets)]:
+        for direction, num_ports in [
+            (self.PORT_IN, self.num_inlets),
+            (self.PORT_OUT, self.num_outlets),
+        ]:
             for port_num in range(num_ports):
                 x, y = self.port_position(direction, port_num)
                 x += orig_x - 1
@@ -850,9 +907,16 @@ class BaseElement (UndoableStore):
                 w += 2
                 h += 4
                 if direction == self.PORT_IN:
-                    y -= h-2
-                if (xpos >= x-1) and (xpos <= x+w) and (ypos >= y) and (ypos <= y+h):
-                    tiptxt = await MFPGUI().mfp.get_tooltip(self.obj_id, direction, port_num, details)
+                    y -= h - 2
+                if (
+                    (xpos >= x - 1)
+                    and (xpos <= x + w)
+                    and (ypos >= y)
+                    and (ypos <= y + h)
+                ):
+                    tiptxt = await MFPGUI().mfp.get_tooltip(
+                        self.obj_id, direction, port_num, details
+                    )
 
         if tiptxt is None:
             tiptxt = await MFPGUI().mfp.get_tooltip(self.obj_id, None, None, details)

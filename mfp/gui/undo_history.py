@@ -5,9 +5,8 @@ from mfp import log
 
 
 class UndoableStore(Store):
-
     # implementations must define store_type
-    store_type = None 
+    store_type = None
 
     undoable_store_types = []
 
@@ -27,7 +26,9 @@ class UndoableStore(Store):
         if state in diff:
             next_state = diff.get(state)[0 if trigger_type == "UNDO" else 1]
             if previous != next_state:
-                log.debug(f"restore_state: {self.store_id()} {action.type_name} {state} {previous} --> {next_state}")
+                log.debug(
+                    f"restore_state: {self.store_id()} {action.type_name} {state} {previous} --> {next_state}"
+                )
             return next_state
         return previous
 
@@ -53,7 +54,6 @@ class UndoHistory(UndoableStore):
 
     def monitor(self, store_type, factory=None):
         if store_type.store_type in self.store_types:
-            log.debug(f"[monitor] {store_type.store_type} is already {self.store_types[store_type.store_type]}")
             return
         self.store_types[store_type.store_type] = store_type
         self.store_factories[store_type.store_type] = factory or store_type
@@ -231,12 +231,11 @@ class UndoHistory(UndoableStore):
             type_id, obj_id = xdo_target_id.split(":")
             type_ctor = self.store_factories.get(type_id)
             if not type_ctor:
-                log.debug(f"[undo/redo] early exit 3 {xdo_target_id} {xdo_target} {xdo_action}")
+                log.debug(
+                    f"[undo/redo] early exit 3 {xdo_target_id} {xdo_target} {xdo_action}"
+                )
                 return
-            kwargs = {
-                'id': obj_id,
-                **{k: v[1] for k, v in xdo_state_diff.items()}
-            }
+            kwargs = {"id": obj_id, **{k: v[1] for k, v in xdo_state_diff.items()}}
             xdo_target = type_ctor(**kwargs)
             if xdo_action.type_name == Store.STORE_DELETE:
                 xdo_state_diff = xdo_action.payload.get("state_diff")

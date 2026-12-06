@@ -1,9 +1,9 @@
 #! /usr/bin/env python
-'''
+"""
 processor_element.py
 
 A patch element corresponding to a signal or control processor
-'''
+"""
 
 from abc import ABCMeta, abstractmethod
 import re
@@ -26,23 +26,21 @@ class ProcessorElementImpl(BackendInterface, metaclass=ABCMeta):
         pass
 
 
-class ProcessorElement (BaseElement):
+class ProcessorElement(BaseElement):
     help_patch = "processor.help.mfp"
     display_type = "processor"
     store_type = "ProcessorElement"
     proc_type = None
 
     extra_params = {
-        'show_label': ParamInfo(label="Show label", param_type=bool, show=True),
-        'export_x': ParamInfo(label="Exported interface X", param_type=float),
-        'export_y': ParamInfo(label="Exported interface Y", param_type=float),
-        'export_w': ParamInfo(label="Exported interface width", param_type=float),
-        'export_h': ParamInfo(label="Exported interface height", param_type=float),
-        'panel_mode': ParamInfo(label="Panel mode", param_type=bool),
+        "show_label": ParamInfo(label="Show label", param_type=bool, show=True),
+        "export_x": ParamInfo(label="Exported interface X", param_type=float),
+        "export_y": ParamInfo(label="Exported interface Y", param_type=float),
+        "export_w": ParamInfo(label="Exported interface width", param_type=float),
+        "export_h": ParamInfo(label="Exported interface height", param_type=float),
+        "panel_mode": ParamInfo(label="Panel mode", param_type=bool),
     }
-    store_attrs = {
-        **BaseElement.store_attrs, **extra_params
-    }
+    store_attrs = {**BaseElement.store_attrs, **extra_params}
 
     # constants
     label_off_x = 3
@@ -60,9 +58,9 @@ class ProcessorElement (BaseElement):
         # display elements
         self.label = TextWidget.get_backend(MFPGUI().backend_name)(self)
         self.label.set_position(self.label_off_x, self.label_off_y)
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         self.label.set_font_name(self.get_fontspec())
-        self.label.signal_listen('text-changed', self.label_changed_cb)
+        self.label.signal_listen("text-changed", self.label_changed_cb)
         self.label.set_reactive(False)
         self.label_text = None
 
@@ -93,22 +91,21 @@ class ProcessorElement (BaseElement):
         await self.update()
         return self.label.text
 
-    @saga('obj_type', 'obj_args', 'code')
+    @saga("obj_type", "obj_args", "code")
     async def recreate_element(self, action, state_diff, previous):
+        log.debug(f"[processor] recreate_element {action} {state_diff}")
         # don't recreate if this is the initial creation
-        if "code" not in state_diff:
-            if "obj_state" in state_diff and state_diff['obj_state'][0] is None:
+        if action.type_name != "RESTORE_STATE" and "code" not in state_diff:
+            if "obj_state" in state_diff and state_diff["obj_state"][0] is None:
                 return
-            if "obj_id" in state_diff and state_diff['obj_id'][0] is None:
+            if "obj_id" in state_diff and state_diff["obj_id"][0] is None:
                 return
 
         if self.obj_type:
-            args = f" {self.obj_args}" if self.obj_args is not None else ''
-            yield await self.label_edit_finish(
-                None, f"{self.obj_type}{args}"
-            )
+            args = f" {self.obj_args}" if self.obj_args is not None else ""
+            yield await self.label_edit_finish(None, f"{self.obj_type}{args}")
 
-    @saga('show_label')
+    @saga("show_label")
     async def change_label_offset(self, action, state_diff, previous):
         if "show_label" not in state_diff:
             return
@@ -121,20 +118,19 @@ class ProcessorElement (BaseElement):
                 await child.move(child.position_x, child.position_y - 18)
 
     async def label_edit_finish(self, widget, text=None, aborted=False):
+        log.debug(f"[processor] label_edit_finish {self} {text}")
         if text is not None and not aborted:
             obj_type = None
             obj_args = None
             # special form to eval for processor name
             if text[0] == "{":
-                matches = re.search(
-                    "^({.*})( (.*))?$", text
-                )
+                matches = re.search("^({.*})( (.*))?$", text)
                 if matches:
                     obj_type = matches.group(1)
                     obj_args = matches.group(3)
 
             if not obj_type:
-                parts = text.split(' ', 1)
+                parts = text.split(" ", 1)
                 obj_type = parts[0]
                 if len(parts) > 1:
                     obj_args = parts[1]
@@ -173,7 +169,7 @@ class ProcessorElement (BaseElement):
             else:
                 self.label.set_text(f"{self.obj_type} {self.obj_args}")
 
-    @mutates('panel_mode')
+    @mutates("panel_mode")
     async def configure(self, params):
         need_update = False
 

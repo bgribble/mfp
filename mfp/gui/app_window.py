@@ -175,7 +175,7 @@ class AppWindowImpl(BackendInterface, ABC):
 
 def element_store_factory(element_type):
     def _inner(**kwargs):
-        log.debug(f"[factory] {kwargs}")
+        log.debug(f"[factory] {element_type} {kwargs}")
         o = element_type.build(
             MFPGUI().appwin,
             kwargs.get("position_x", 0),
@@ -215,7 +215,6 @@ class AppWindow(SignalMixin):
 
         self.undo_history = UndoHistory()
         for undoable_type in UndoHistory.undoable_store_types:
-            log.debug(f"[init] monitoring {undoable_type}")
             if undoable_type is BaseElement:
                 continue
             self.undo_history.monitor(
