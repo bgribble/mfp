@@ -11,7 +11,6 @@ import re
 from flopsy import saga, mutates
 
 from mfp import log
-from .colordb import ColorDB
 from .text_widget import TextWidget
 from .modes.label_edit import LabelEditMode
 from ..gui_main import MFPGUI

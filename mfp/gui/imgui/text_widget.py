@@ -18,13 +18,14 @@ default_tt_font_size = 18
 default_prop_font_name = "Roboto"
 default_prop_font_size = 14
 
+
 # parse the get_debug_name() output to get shape and size info
 def _font_info(info):
     family = None
     shape = None
     size = None
 
-    parts = info.split(' ')
+    parts = info.split(" ")
     if len(parts) > 1:
         try:
             size = float(re.sub("[^0-9]", "", parts[-1]))
@@ -32,26 +33,26 @@ def _font_info(info):
         except Exception:
             pass
 
-    parts = ' '.join(parts).split('-')
+    parts = " ".join(parts).split("-")
     if len(parts) > 1:
         shape = parts[-1].lower()
         parts = parts[:-1]
 
-    family = '-'.join(parts)
+    family = "-".join(parts)
     return family, shape, size
 
 
 def _font_key(f):
     font_shapes = dict(
-        regular='regular',
-        medium='regular',
-        bold='bold',
-        italic='italic',
-        regularitalic='italic',
-        bolditalic='bolditalic'
+        regular="regular",
+        medium="regular",
+        bold="bold",
+        italic="italic",
+        regularitalic="italic",
+        bolditalic="bolditalic",
     )
     family, shape, _ = _font_info(f.get_debug_name())
-    shape_name = font_shapes.get(shape, 'regular')
+    shape_name = font_shapes.get(shape, "regular")
     fkey = f"{family or 'unnamed'}__{shape_name}"
     return fkey
 
@@ -88,10 +89,9 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
 
         self.cursor_pos = 0
         self.cursor_visible = False
-        self.cursor_color = (
-            self.container.get_color("text-cursor-color")
-            or ColorDB().find('default-cursor-color')
-        )
+        self.cursor_color = self.container.get_color(
+            "text-cursor-color"
+        ) or ColorDB().find("default-cursor-color")
 
         self.visible = True
         self.use_markup = False
@@ -135,7 +135,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
 
     @classmethod
     def markdown_div_callback(cls, div_class, is_opening_div):
-        classes = div_class.split(' ')
+        classes = div_class.split(" ")
         sizes = {
             "size-x-small": 8.0 / TextWidget.scale_factor,
             "size-small": 12.0 / TextWidget.scale_factor,
@@ -147,17 +147,19 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         text_widget = cls.imgui_currently_rendering
         font_key_stack = cls.imgui_currently_rendering.font_key_stack
         if not font_key_stack:
-            font_key_stack.append((
-                _font_key(imgui.get_current_context().font),
-                imgui.get_current_context().font_size
-            ))
+            font_key_stack.append(
+                (
+                    _font_key(imgui.get_current_context().font),
+                    imgui.get_current_context().font_size,
+                )
+            )
 
         font_key, font_size = list(f for f in font_key_stack if f)[-1]
-        font_name, font_weight = font_key.split('__')
+        font_name, font_weight = font_key.split("__")
 
         font_size = font_size / TextWidget.scale_factor
         font_changed = False
-        color = ColorDB().backend.im_col32(text_widget.font_color)
+        color = None
 
         # classes possible:
         # size-*, bold, italic, bolditalic, tt, color-rrggbbaa
@@ -166,13 +168,13 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 font_size = sizes.get(c, font_size)
                 font_changed = True
 
-            if c in ['bold', 'italic', 'bolditalic', 'regular']:
+            if c in ["bold", "italic", "bolditalic", "regular"]:
                 if c in ["regular", "bolditalic"]:
                     font_weight = c
-                elif font_weight == 'bold' and c == 'italic':
-                    font_weight = 'bolditalic'
-                elif font_weight == 'italic' and c == 'bold':
-                    font_weight = 'bolditalic'
+                elif font_weight == "bold" and c == "italic":
+                    font_weight = "bolditalic"
+                elif font_weight == "italic" and c == "bold":
+                    font_weight = "bolditalic"
                 else:
                     font_weight = c
                 font_changed = True
@@ -187,8 +189,8 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 font_weight = "regular"
                 font_changed = True
 
-            if c.startswith('color'):
-                colorparts = c.split('-')
+            if c.startswith("color"):
+                colorparts = c.split("-")
                 if len(colorparts) == 2:
                     hexcolor = colorparts[1]
                     r = int(hexcolor[0:2], 16) if len(hexcolor) >= 2 else 255
@@ -205,11 +207,12 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         if is_opening_div:
             if font_changed:
                 new_font_key = f"{font_name}__{font_weight}"
-                new_font = cls.imgui_font_atlas.get(
-                    new_font_key, None
-                )
+                new_font = cls.imgui_font_atlas.get(new_font_key, None)
                 font_key_stack.append(
-                    (new_font_key if new_font else None, font_size * TextWidget.scale_factor)
+                    (
+                        new_font_key if new_font else None,
+                        font_size * TextWidget.scale_factor,
+                    )
                 )
                 if new_font:
                     imgui.push_font(new_font, font_size)
@@ -233,11 +236,11 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         lines = []
         line_words = []
         line_col = 0
-        for line in text.split('\n'):
-            if line == '':
+        for line in text.split("\n"):
+            if line == "":
                 lines.append(line)
                 continue
-            for word_num, word in enumerate(line.split(' ')):
+            for word_num, word in enumerate(line.split(" ")):
                 if not word_num or (line_col + len(word) < max_columns):
                     line_words.append(word)
                     line_col += len(word) + 1
@@ -270,12 +273,12 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         match_pos = 0
         blocks = []
         for match in re.finditer(
-            r'(^```(.*?)\n```)|(^    [^ ].*?\n(^    .*?\n)+)',
+            r"(^```(.*?)\n```)|(^    [^ ].*?\n(^    .*?\n)+)",
             md_text,
-            re.MULTILINE | re.DOTALL
+            re.MULTILINE | re.DOTALL,
         ):
             if match_pos < match.span()[0]:
-                blocks.append((False, md_text[match_pos:match.span()[0]]))
+                blocks.append((False, md_text[match_pos : match.span()[0]]))
             codeblock = match.group(0)
             blocks.append((True, codeblock))
             match_pos = match.span()[1]
@@ -291,9 +294,9 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         series of `escaped` lines
         """
         code_lines = []
-        fenced = md_text.startswith('```')
+        fenced = md_text.startswith("```")
 
-        for line_num, line in enumerate(md_text.split('\n')):
+        for line_num, line in enumerate(md_text.split("\n")):
             if fenced:
                 if line_num == 0:
                     continue
@@ -302,78 +305,62 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 line = f"`{re.sub('^    ', '', line)}`"
 
             if line == "``":
-                code_lines.append('')
+                code_lines.append("")
             else:
                 code_lines.append(line)
 
-        if code_lines[-1] == '':
+        if code_lines[-1] == "":
             code_lines = code_lines[:-1]
 
-        return '\n<br>'.join(code_lines)
+        return "\n<br>".join(code_lines)
 
     def transform_md(self, md_text):
+        text_in = md_text
+
         # pango/html escape char replacements
-        md_text = re.sub('&lt;', '<', md_text)
-        md_text = re.sub('&gt;', '>', md_text)
-        md_text = re.sub(
-            '&#([0-9]*);',
-            lambda match: chr(int(match.group(1))),
-            md_text)
+        md_text = re.sub("&lt;", "<", md_text)
+        md_text = re.sub("&gt;", ">", md_text)
+        md_text = re.sub("&#([0-9]*);", lambda match: chr(int(match.group(1))), md_text)
 
         # exactly 4 spaces is a code block; 3 or 5 is a misguided blockquote
         md_text = re.sub(
-            r'^   ([^ ]|  +)',
-            lambda match: ('> ' + (match.group(1) if len(match.group(1)) == 1 else '')),
+            r"^   ([^ ]|  +)",
+            lambda match: "> " + (match.group(1) if len(match.group(1)) == 1 else ""),
             md_text,
-            flags=re.MULTILINE
+            flags=re.MULTILINE,
         )
 
         # add a newline before a block quote
-        md_text = re.sub(
-            '^([^>][^\n]*?)\n(?=> )',
-            '\\1\n',
-            md_text,
-            flags=re.MULTILINE
-        )
+        md_text = re.sub("^([^>][^\n]*?)\n(?=> )", "\\1\n", md_text, flags=re.MULTILINE)
 
         # single newlines with non-newline after are part of the
         # preceding paragraph, so replace newline with space -- unless it's
         # part of a table (starts with |) blockquote (>) or a list (starts with *)
         md_text = re.sub(
-            '^([^>|*][^\n]*)\n(?=[^*>|\n])',
-            r'\1 ',
-            md_text,
-            flags=re.MULTILINE
+            "^([^>|*][^\n]*)\n(?=[^*>|\n])", r"\1 ", md_text, flags=re.MULTILINE
         )
 
         # remove spaces at start of blockquote lines
-        md_text = re.sub(
-            '^> ', '>',
-            md_text,
-            flags=re.MULTILINE
-        )
+        md_text = re.sub("^> ", ">", md_text, flags=re.MULTILINE)
 
         # paragraphs (two newlines in a row) need a <br> to give them
         # appropriate visual spacing
         md_text = re.sub(
-            '^([^>|*][^\n]*?)(?<!<br>)\n *\n',
-            '\\1\n<br>\n\n',
+            "^([^>|*][^\n]*?)(?<!<br>)\n *\n",
+            "\\1\n<br>\n\n",
             md_text,
-            flags=re.MULTILINE
+            flags=re.MULTILINE,
         )
         md_text = re.sub(
-            '^([^>|*][^\n]*?)(?<!<br>)\n *\n',
-            '\\1\n<br>\n\n',
+            "^([^>|*][^\n]*?)(?<!<br>)\n *\n",
+            "\\1\n<br>\n\n",
             md_text,
-            flags=re.MULTILINE
+            flags=re.MULTILINE,
         )
 
         # linebreak after last line of block quote
         md_text = re.sub(
-            '^(>[^\n]*?)(?<!<br>)\n\n',
-            '\\1\n\n<br>\n\n',
-            md_text,
-            flags=re.MULTILINE
+            "^(>[^\n]*?)(?<!<br>)\n\n", "\\1\n\n<br>\n\n", md_text, flags=re.MULTILINE
         )
 
         def displayable_width(val):
@@ -382,19 +369,11 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             if "`" in val:
                 return len(val)
 
-            vtxt = re.sub(
-                r'\[([^]]*?)\]\([^)]*?\)',
-                r'\1',
-                vtxt
-            )
+            vtxt = re.sub(r"\[([^]]*?)\]\([^)]*?\)", r"\1", vtxt)
             # HTML tags only display the content
-            vtxt = re.sub(
-                r'<[^>]*?>',
-                '',
-                vtxt
-            )
+            vtxt = re.sub(r"<[^>]*?>", "", vtxt)
             # markdown **items** don't display the markers
-            vtxt = re.sub(r'[`*_~]', '', vtxt)
+            vtxt = re.sub(r"[`*_~]", "", vtxt)
             return len(vtxt) + 2
 
         # tables need a wrapper to set item spacing and the header needs
@@ -402,26 +381,24 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         def proctable(match):
             pieces = ['<div class="table">\n']
             column_len = {}
-            for table_row in match.group(4).split('\n'):
-                cols = table_row.split('|')[1:-1]
+            for table_row in match.group(4).split("\n"):
+                cols = table_row.split("|")[1:-1]
                 for col_num, val in enumerate(cols):
                     val_len = displayable_width(val)
                     column_len[col_num] = max(val_len, column_len.get(col_num, 0))
-            headers = match.group(3).split('|')[1:-1]
+            headers = match.group(3).split("|")[1:-1]
             padded = []
             for col_num, val in enumerate(headers):
                 spaces = max(column_len.get(col_num, 0) - len(val), 0)
-                padded.append(
-                    f"{val}{''.join(['&nbsp;'] * spaces)}"
-                )
-            padded = ['', *padded, '']
-            pieces.append('|'.join(padded))
+                padded.append(f"{val}{''.join(['&nbsp;'] * spaces)}")
+            padded = ["", *padded, ""]
+            pieces.append("|".join(padded))
             pieces.append(match.group(4))
-            pieces.append('\n</div>')
-            return '\n'.join(pieces)
+            pieces.append("\n</div>")
+            return "\n".join(pieces)
 
         md_text = re.sub(
-            r'(^|(\n\n))(\|[^\n]+\n)((\|[^\n]+\n)+)(\n|$)',
+            r"(^|(\n\n))(\|[^\n]+\n)((\|[^\n]+\n)+)(\n|$)",
             proctable,
             md_text,
         )
@@ -429,14 +406,14 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         # block highlight text with a different color
         if self.highlight_text:
             md_text = re.sub(
-                f'(<.+?>[^<>]*?)({self.highlight_text})([^<>]*?<.+?>)',
+                f"(<.+?>[^<>]*?)({self.highlight_text})([^<>]*?<.+?>)",
                 f'\\1<div class="color-{self.highlight_color}">{self.highlight_text}</div>\\3',
                 md_text,
-                flags=re.MULTILINE
+                flags=re.MULTILINE,
             )
 
         # short circuit on tag changes
-        if '<' not in md_text:
+        if "<" not in md_text:
             self.transform_out = md_text
             return md_text
 
@@ -445,31 +422,40 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             r'<span size="([^"]*?)">(.*?)</span>',
             r'<div class="size-\1">\2</div>',
             md_text,
-            flags=re.DOTALL
+            flags=re.DOTALL,
         )
 
         # <b>text</b> --> <div class="bold">text</div>
-        md_text = re.sub(r'<b>(.*?)</b>', r'<div class="bold">\1</div>', md_text, flags=re.DOTALL)
-        md_text = re.sub(r'<em>(.*?)</em>', r'<div class="bold">\1</div>', md_text, flags=re.DOTALL)
+        md_text = re.sub(
+            r"<b>(.*?)</b>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL
+        )
+        md_text = re.sub(
+            r"<em>(.*?)</em>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL
+        )
 
         # <i>text</i> --> *text*
-        md_text = re.sub(r'<i>(.*?)</i>', r'<div class="italic">\1</div>', md_text, flags=re.DOTALL)
+        md_text = re.sub(
+            r"<i>(.*?)</i>", r'<div class="italic">\1</div>', md_text, flags=re.DOTALL
+        )
 
         # <tt>text</tt> --> `text`
-        md_text = re.sub(r'<tt>(.*?)</tt>', r'`\1`', md_text, flags=re.DOTALL)
+        md_text = re.sub(
+            r"<tt>(.*?)</tt>", r"<div class='tt'>\1</div>", md_text, flags=re.DOTALL
+        )
 
         # <small>text</small> --> <div class="size-small">text</div>
         md_text = re.sub(
-            r'<small>(.*?)</small>',
+            r"<small>(.*?)</small>",
             r'<div class="size-small">\1</div>',
             md_text,
-            flags=re.DOTALL
+            flags=re.DOTALL,
         )
 
         # for some reason imgui_md doesn't parse divs that start at the
         # beginning of the line. luckily it also doesn't render &nbsp;
-        md_text = re.sub(r'^( *>?)<', r'\1&nbsp;<', md_text, flags=re.MULTILINE)
+        md_text = re.sub(r"^( *>?)<", r"\1&nbsp;<", md_text, flags=re.MULTILINE)
 
+        log.debug(f"[transform] in='{text_in}' out='{md_text}'")
         return md_text
 
     def render_selection_box(self, label_text, pos_x, pos_y):
@@ -487,7 +473,10 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
 
         for line in lines:
             line_end_pos = line_start_pos + len(line)
-            if self.selection_start <= line_end_pos and self.selection_end >= line_start_pos:
+            if (
+                self.selection_start <= line_end_pos
+                and self.selection_end >= line_start_pos
+            ):
                 box_start = max(0, self.selection_start - line_start_pos)
                 box_end = min(len(line), self.selection_end - line_start_pos)
 
@@ -498,16 +487,19 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 box_width_px, _ = imgui.calc_text_size(box_text)
                 draw_list.add_rect_filled(
                     (pos_x + box_start_px - 1, pos_y),
-                    (pos_x + box_start_px + box_width_px + 1, pos_y + self.font_height + 2),
-                    ColorDB().backend.im_col32(cursor_color)
+                    (
+                        pos_x + box_start_px + box_width_px + 1,
+                        pos_y + self.font_height + 2,
+                    ),
+                    ColorDB().backend.im_col32(cursor_color),
                 )
             line_start_pos += len(line) + 1
             pos_y += font_height
 
     def render(self, wrap_width=None, highlight=None):
-        extra_bit = ''
-        if self.multiline and self.text and self.text[-1] == '\n':
-            extra_bit = ' '
+        extra_bit = ""
+        if self.multiline and self.text and self.text[-1] == "\n":
+            extra_bit = " "
 
         if type(self).imgui_font_atlas == {}:
             atlas = imgui.get_io().fonts
@@ -534,9 +526,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             my_y = self.position_y + self.container.position_y - 2
             draw_list = imgui.get_window_draw_list()
             draw_list.push_clip_rect(
-                (my_x, my_y),
-                (my_x + self.width, my_y + self.height + 4),
-                True
+                (my_x, my_y), (my_x + self.width, my_y + self.height + 4), True
             )
             if self.use_markup and self.markdown_text:
                 md_text_in = self.markdown_text
@@ -558,7 +548,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                     else:
                         transformed_blocks.append(self.transform_md(b))
 
-                md_text = '\n'.join(transformed_blocks)
+                md_text = "\n".join(transformed_blocks)
                 self.transform_out = md_text
 
             if self.markdown_text or self.text:
@@ -586,13 +576,17 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             if new_font:
                 imgui.push_font(new_font, new_size)
             else:
-                log.debug(f"[font] can't find {fkey} in {list(self.imgui_font_atlas.keys())}")
+                log.debug(
+                    f"[font] can't find {fkey} in {list(self.imgui_font_atlas.keys())}"
+                )
             w, h = imgui.calc_text_size("M")
             self.font_width = w
             self.font_height = h
 
             if self.multiline and wrap_width:
-                label_text = self.simple_wrap(self.text, int(wrap_width / self.font_width))
+                label_text = self.simple_wrap(
+                    self.text, int(wrap_width / self.font_width)
+                )
                 self.wrapped_text = label_text
             else:
                 self.wrapped_text = self.text
@@ -676,33 +670,39 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         return self.text
 
     def set_text(self, text, notify=True):
-        text_changed = (text != self.text)
+        text_changed = text != self.text
         previous = self.text
         self.text = text
         self.markdown_text = None
         self.use_markup = False
         if text_changed and notify:
-            MFPGUI().async_task(self.signal_emit(
-                'text-changed',
-                previous,
-                self.text,
-                imgui.calc_text_size(previous) if previous else (0, 0),
-                imgui.calc_text_size(self.text) if self.text else (0, 0),
-            ))
+            MFPGUI().async_task(
+                self.signal_emit(
+                    "text-changed",
+                    previous,
+                    self.text,
+                    imgui.calc_text_size(previous) if previous else (0, 0),
+                    imgui.calc_text_size(self.text) if self.text else (0, 0),
+                )
+            )
 
     def set_markup(self, text, notify=True):
-        text_changed = (text == self.markdown_text)
+        text_changed = text == self.markdown_text
         previous = self.markdown_text
         self.markdown_text = text
         self.use_markup = True
         if text_changed and notify:
-            MFPGUI().async_task(self.signal_emit(
-                'text-changed',
-                previous,
-                self.markdown_text,
-                imgui.calc_text_size(previous) if previous else (0, 0),
-                imgui.calc_text_size(self.markdown_text) if self.markdown_text else (0, 0),
-            ))
+            MFPGUI().async_task(
+                self.signal_emit(
+                    "text-changed",
+                    previous,
+                    self.markdown_text,
+                    imgui.calc_text_size(previous) if previous else (0, 0),
+                    imgui.calc_text_size(self.markdown_text)
+                    if self.markdown_text
+                    else (0, 0),
+                )
+            )
 
     def set_reactive(self, is_reactive):
         pass
