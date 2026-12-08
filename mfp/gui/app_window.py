@@ -215,11 +215,9 @@ class AppWindow(SignalMixin):
 
         self.undo_history = UndoHistory()
         for undoable_type in UndoHistory.undoable_store_types:
-            if undoable_type is BaseElement:
+            if undoable_type.store_type == "BaseElement":
                 continue
-            self.undo_history.monitor(
-                undoable_type, factory=element_store_factory(undoable_type)
-            )
+            self.undo_history.monitor(undoable_type, factory=element_store_factory(undoable_type))
 
         # dumb colors
         self.color_unselected = self.get_color("stroke-color")
@@ -429,7 +427,6 @@ class AppWindow(SignalMixin):
         if y is None:
             y = self.input_mgr.pointer_y
 
-        log.debug(f"ATOM starting: {factory}")
         await self.undo_history.action(UndoHistory.ATOM_START).dispatch()
 
         try:
@@ -490,17 +487,9 @@ class AppWindow(SignalMixin):
         self.console_activate()
 
     async def cmd_get_input(
-        self,
-        prompt,
-        callback,
-        default="",
-        filename=False,
-        incremental=False,
-        space=True,
+        self, prompt, callback, default="", filename=False, incremental=False, space=True
     ):
-        await self.cmd_manager.get_input(
-            prompt, callback, default, filename, incremental, space
-        )
+        await self.cmd_manager.get_input(prompt, callback, default, filename, incremental, space)
 
     async def clipboard_cut(self, pointer_pos):
         if self.selected:

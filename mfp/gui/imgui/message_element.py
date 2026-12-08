@@ -15,7 +15,7 @@ from ..message_element import (
     PatchMessageElement,
     PatchMessageElementImpl,
     TransientMessageElement,
-    TransientMessageElementImpl
+    TransientMessageElementImpl,
 )
 
 
@@ -23,8 +23,8 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
     backend_name = "imgui"
 
     style_defaults = {
-        'porthole-border': 6,  # allow for rounded corners
-        'padding': dict(left=4, top=2, right=4, bottom=2)
+        "porthole-border": 6,  # allow for rounded corners
+        "padding": dict(left=4, top=2, right=4, bottom=2),
     }
 
     def __init__(self, window, x, y, **kwargs):
@@ -34,7 +34,7 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
         self.min_height = self.height = 20
         self.click_triggered = 0
 
-    @mutates('position_x', 'position_y', 'width', 'height', undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False)
     def render(self):
         """
         message element
@@ -43,12 +43,12 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
         * gradient background
         """
         # style
-        padding = self.get_style('padding')
+        padding = self.get_style("padding")
         padding_tpl = (
-            padding.get('left', 0),
-            padding.get('top', 0),
-            padding.get('right', 0),
-            padding.get('bottom', 0)
+            padding.get("left", 0),
+            padding.get("top", 0),
+            padding.get("right", 0),
+            padding.get("bottom", 0),
         )
         nedit.push_style_var(nedit.StyleVar.node_rounding, 4.0)
         nedit.push_style_var(nedit.StyleVar.node_padding, ImVec4(*padding_tpl))
@@ -63,12 +63,10 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
             self.click_triggered = max(0, self.click_triggered - 1)
 
         nedit.push_style_color(
-            nedit.StyleColor.node_bg,
-            self.get_color(fill_color).to_rgbaf()
+            nedit.StyleColor.node_bg, self.get_color(fill_color).to_rgbaf()
         )
         nedit.push_style_color(
-            nedit.StyleColor.node_border,
-            self.get_color(stroke_color).to_rgbaf()
+            nedit.StyleColor.node_border, self.get_color(stroke_color).to_rgbaf()
         )
 
         ##########################
@@ -76,10 +74,7 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
         if self.node_id is None:
             self.node_id = nedit.NodeId.create()
             self.position_set = False
-            nedit.set_node_position(
-                self.node_id,
-                (self.position_x, self.position_y)
-            )
+            nedit.set_node_position(self.node_id, (self.position_x, self.position_y))
             nedit.set_node_z_position(self.node_id, self.position_z)
 
         imgui.push_style_var(imgui.StyleVar_.item_spacing, (0.0, 0.0))
@@ -130,7 +125,6 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
     def draw_ports(self):
         super().draw_ports()
 
-    @mutates('position_x', 'position_y')
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 
@@ -143,7 +137,7 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
     async def label_changed_cb(self, *args):
         pass
 
-    @mutates('width', 'height')
+    @mutates("width", "height")
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
 
@@ -151,6 +145,7 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
         await super().clicked(*args)
         self.click_triggered = 2
         return False
+
 
 class ImguiPatchMessageElementImpl(
     PatchMessageElement,

@@ -8,6 +8,7 @@ from carp.service import apiclass, noresp
 class GUICommand:
     def ready(self):
         from .gui_main import MFPGUI
+
         if MFPGUI().appwin is not None and MFPGUI().appwin.ready():
             return True
         else:
@@ -16,6 +17,7 @@ class GUICommand:
     @noresp
     def log_write(self, msg, level):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         window = MFPGUI().appwin
         if window:
@@ -25,44 +27,52 @@ class GUICommand:
 
     def dsp_info(self, info):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.dsp_info = info
 
     def console_set_prompt(self, prompt):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.console_manager.ps1 = prompt
         return True
 
     def console_show_prompt(self, prompt):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.console_show_prompt(prompt)
         return True
 
     def console_write(self, msg, bring_to_front=False):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.console_write(msg, bring_to_front)
 
     def hud_write(self, msg):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.hud_write(msg)
 
     def finish(self):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().finish()
 
     def command(self, obj_id, action, args):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         obj = MFPGUI().recall(obj_id)
         obj.command(action, args)
 
     async def cmd_get_input(self, prompt, default, filename, space=True):
         from .gui_main import MFPGUI
+
         event = asyncio.Event()
         result = []
 
@@ -83,6 +93,7 @@ class GUICommand:
 
     async def configure(self, obj_id, params=None, **kwparams):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         obj = MFPGUI().recall(obj_id)
         if params is not None:
@@ -112,31 +123,33 @@ class GUICommand:
 
         MFPGUI().appwin.last_activity_time = datetime.now()
 
-        elementtype = params.get('display_type', 'processor')
+        elementtype = params.get("display_type", "processor")
 
         ctors = {
-            'processor': ProcessorElement,
-            'message': MessageElement,
-            'patch_message': PatchMessageElement,
-            'text': TextElement,
-            'enum': EnumElement,
-            'plot': PlotElement,
-            'slidemeter': FaderElement,
-            'fader': FaderElement,
-            'barmeter': BarMeterElement,
-            'dial': DialElement,
-            'patch': PatchDisplay,
-            'sendvia': SendViaElement,
-            'recvvia': ReceiveViaElement,
-            'sendsignalvia': SendSignalViaElement,
-            'recvsignalvia': ReceiveSignalViaElement,
-            'toggle': ToggleButtonElement,
-            'button': BangButtonElement,
-            'indicator': ToggleIndicatorElement
+            "processor": ProcessorElement,
+            "message": MessageElement,
+            "patch_message": PatchMessageElement,
+            "text": TextElement,
+            "enum": EnumElement,
+            "plot": PlotElement,
+            "slidemeter": FaderElement,
+            "fader": FaderElement,
+            "barmeter": BarMeterElement,
+            "dial": DialElement,
+            "patch": PatchDisplay,
+            "sendvia": SendViaElement,
+            "recvvia": ReceiveViaElement,
+            "sendsignalvia": SendSignalViaElement,
+            "recvsignalvia": ReceiveSignalViaElement,
+            "toggle": ToggleButtonElement,
+            "button": BangButtonElement,
+            "indicator": ToggleIndicatorElement,
         }
         element_cls = ctors.get(elementtype, ProcessorElement)
         if element_cls:
-            o = element_cls.build(MFPGUI().appwin, params.get('position_x', 0), params.get('position_y', 0))
+            o = element_cls.build(
+                MFPGUI().appwin, params.get("position_x", 0), params.get("position_y", 0)
+            )
             o.obj_id = obj_id
             o.parent_id = parent_id
             o.obj_type = obj_type
@@ -162,7 +175,7 @@ class GUICommand:
                     # FIXME: don't hardcode GOP offsets
                     if not parent.export_x:
                         log.debug(
-                            f"[create] parent {parent.scope.name}.{parent.name} has no export_x",
+                            f"[create] parent {parent.scope.name}.{parent.name} has no export_x"
                         )
                     o.editable = False
                     o.container = parent
@@ -190,25 +203,32 @@ class GUICommand:
         from .gui.connection_element import ConnectionElement
         from .gui.patch_display import PatchDisplay
         from mfp import log
+
         MFPGUI().appwin.last_activity_time = datetime.now()
 
         obj_1 = MFPGUI().recall(obj_1_id)
         obj_2 = MFPGUI().recall(obj_2_id)
 
         if obj_1 is None or obj_2 is None:
-            log.debug("ERROR: connect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
-                      % (obj_1_id, obj_1, obj_2_id, obj_2))
+            log.debug(
+                "ERROR: connect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
+                % (obj_1_id, obj_1, obj_2_id, obj_2)
+            )
             return None
         elif isinstance(obj_1, PatchDisplay) or isinstance(obj_2, PatchDisplay):
-            log.debug("Trying to connect a PatchDisplay (%s [%s] --> %s [%s])"
-                      % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id))
+            log.debug(
+                "Trying to connect a PatchDisplay (%s [%s] --> %s [%s])"
+                % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id)
+            )
             return None
 
         for conn in obj_1.connections_out:
             if conn.port_1 == obj_1_port and conn.obj_2 == obj_2 and conn.port_2 == obj_2_port:
                 return
 
-        c = ConnectionElement.build(MFPGUI().appwin, obj_1, obj_1_port, obj_2, obj_2_port)
+        c = ConnectionElement.build(
+            MFPGUI().appwin, obj_1=obj_1, port_1=obj_1_port, obj_2=obj_2, port_2=obj_2_port
+        )
         MFPGUI().appwin.register(c)
         obj_1.connections_out.append(c)
         obj_2.connections_in.append(c)
@@ -218,18 +238,23 @@ class GUICommand:
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
         from mfp import log
+
         MFPGUI().appwin.last_activity_time = datetime.now()
 
         obj_1 = MFPGUI().recall(obj_1_id)
         obj_2 = MFPGUI().recall(obj_2_id)
 
         if obj_1 is None or obj_2 is None:
-            log.debug("ERROR: disconnect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
-                      % (obj_1_id, obj_1, obj_2_id, obj_2))
+            log.debug(
+                "ERROR: disconnect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
+                % (obj_1_id, obj_1, obj_2_id, obj_2)
+            )
             return None
         if isinstance(obj_1, PatchDisplay) or isinstance(obj_2, PatchDisplay):
-            log.debug("Trying to disconnect a PatchDisplay (%s [%s] --> %s [%s])"
-                      % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id))
+            log.debug(
+                "Trying to disconnect a PatchDisplay (%s [%s] --> %s [%s])"
+                % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id)
+            )
             return None
 
         target_connection = None
@@ -243,6 +268,7 @@ class GUICommand:
     async def delete(self, obj_id):
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
+
         MFPGUI().appwin.last_activity_time = datetime.now()
 
         obj = MFPGUI().recall(obj_id)
@@ -254,6 +280,7 @@ class GUICommand:
     async def select(self, obj_id, layer_name=None):
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         obj = MFPGUI().recall(obj_id)
         if isinstance(obj, PatchDisplay) and len(obj.layers) > 0:
@@ -266,21 +293,25 @@ class GUICommand:
 
     def load_start(self):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.load_start()
 
     def load_complete(self):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.load_complete()
 
     def set_undeletable(self, val):
         from .gui_main import MFPGUI
+
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().appwin.deletable = val
 
     async def signal_emit(self, signal_name, *args):
         from .gui_main import MFPGUI
+
         await MFPGUI().appwin.signal_emit(signal_name, *args)
 
     def clear(self):

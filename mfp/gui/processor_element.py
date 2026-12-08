@@ -92,7 +92,6 @@ class ProcessorElement(BaseElement):
 
     @saga("obj_type", "obj_args", "code")
     async def recreate_element(self, action, state_diff, previous):
-        log.debug(f"[processor] recreate_element {action} {state_diff}")
         # don't recreate if this is the initial creation
         if action.type_name != "RESTORE_STATE" and "code" not in state_diff:
             if "obj_state" in state_diff and state_diff["obj_state"][0] is None:

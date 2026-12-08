@@ -1,9 +1,9 @@
 #! /usr/bin/env python
-'''
+"""
 global_mode.py: Global input mode bindings
 
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 import inspect
 import mfp
@@ -18,7 +18,7 @@ from .tile_manager import TileManagerMode
 from ..input_manager import InputManager
 
 
-class GlobalMode (InputMode):
+class GlobalMode(InputMode):
     def __init__(self, window):
         self.manager = window.input_mgr
         self.window = window
@@ -48,295 +48,371 @@ class GlobalMode (InputMode):
     def init_bindings(cls):
         # Always in node context menu
         cls.bind(
-            "send-message", cls.transient_msg, helptext="Send message to selection",
+            "send-message",
+            cls.transient_msg,
+            helptext="Send message to selection",
             keysym="!",
-            menupath="Context > Send message"
+            menupath="Context > Send message",
         )
         cls.bind(
-            "clear-counters", cls.clear_counters, helptext="Clear error counters",
+            "clear-counters",
+            cls.clear_counters,
+            helptext="Clear error counters",
             keysym="C-k",
-            menupath="Context > Clear counters"
+            menupath="Context > Clear counters",
         )
         cls.bind(
-            "learn-midi", cls.learn_midi, helptext="Learn MIDI controller",
+            "learn-midi",
+            cls.learn_midi,
+            helptext="Learn MIDI controller",
             keysym="C-m",
-            menupath="Context > Learn MIDI controller"
+            menupath="Context > Learn MIDI controller",
         )
         cls.bind(
-            "learn-osc", cls.learn_osc, helptext="Learn OSC controller",
+            "learn-osc",
+            cls.learn_osc,
+            helptext="Learn OSC controller",
             keysym="C-o",
-            menupath="Context > Learn OSC controller"
+            menupath="Context > Learn OSC controller",
         )
         cls.bind(
-            "open-help", cls.open_help, helptext="Open help patch",
+            "open-help",
+            cls.open_help,
+            helptext="Open help patch",
             keysym="F1",
-            menupath="Context > ||Help"
+            menupath="Context > ||Help",
         )
         # global keybindings
         cls.bind(
-            "search-interactive", cls.search_interactive,
+            "search-interactive",
+            cls.search_interactive,
             helptext="Find elements matching search string",
             keysym="/",
         )
         cls.bind(
-            "search-interactive-select-next", cls.search_interactive_next,
+            "search-interactive-select-next",
+            cls.search_interactive_next,
             helptext="Select next element matching search string",
             keysym="C-RET",
         )
         cls.bind(
-            "search-interactive-select-prev", cls.search_interactive_prev,
+            "search-interactive-select-prev",
+            cls.search_interactive_prev,
             helptext="Select previous element matching search string",
             keysym="?",
         )
         cls.bind(
-            "search-interactive-select-all", cls.search_interactive_all,
+            "search-interactive-select-all",
+            cls.search_interactive_all,
             helptext="Select all elements matching search string",
-            keysym="C-A-RET"
+            keysym="C-A-RET",
         )
         cls.bind(
-            "toggle-console", cls.toggle_console, helptext="Show/hide log and console",
+            "toggle-console",
+            cls.toggle_console,
+            helptext="Show/hide log and console",
             keysym="~",
-            menupath="Window > |||[x]Log/Python console"
+            menupath="Window > |||[x]Log/Python console",
         )
         cls.bind(
-            "toggle-info", cls.toggle_info, helptext="Show/hide info panel",
+            "toggle-info",
+            cls.toggle_info,
+            helptext="Show/hide info panel",
             keysym="`",
-            menupath="Window > |||[x]Info panel"
+            menupath="Window > |||[x]Info panel",
         )
         cls.bind(
-            "toggle-inspector", cls.inspect, helptext="Open state inspector",
+            "toggle-inspector",
+            cls.inspect,
+            helptext="Open state inspector",
             keysym="C-i",
-            menupath="Window > |||UI debugger"
+            menupath="Window > |||UI debugger",
         )
         cls.bind(
-            "layer-select-up", lambda mode: mode.window.layer_select_up(), helptext="Select higher layer",
+            "layer-select-up",
+            lambda mode: mode.window.layer_select_up(),
+            helptext="Select higher layer",
             keysym="PGUP",
-            menupath="Layer > Select up"
+            menupath="Layer > Select up",
         )
         cls.bind(
-            "layer-select-down", lambda mode: mode.window.layer_select_down(), helptext="Select lower layer",
+            "layer-select-down",
+            lambda mode: mode.window.layer_select_down(),
+            helptext="Select lower layer",
             keysym="PGDN",
-            menupath="Layer > Select down"
+            menupath="Layer > Select down",
         )
         cls.bind(
-            "patch-select-prev", lambda mode: mode.window.patch_select_prev(), helptext="Select higher patch",
+            "patch-select-prev",
+            lambda mode: mode.window.patch_select_prev(),
+            helptext="Select higher patch",
             keysym="C-PGUP",
         )
         cls.bind(
-            "patch-select-next", lambda mode: mode.window.patch_select_next(), helptext="Select lower patch",
-            keysym="C-PGDN"
+            "patch-select-next",
+            lambda mode: mode.window.patch_select_next(),
+            helptext="Select lower patch",
+            keysym="C-PGDN",
         )
         cls.bind(
-            "new-patch", lambda mode: mode.window.patch_new(), helptext="Create a new patch",
+            "new-patch",
+            lambda mode: mode.window.patch_new(),
+            helptext="Create a new patch",
             keysym="C-f",
-            menupath="File > New"
+            menupath="File > New",
         )
         cls.bind(
-            "open-patch", cls.open_file, helptext="Load file into new patch",
+            "open-patch",
+            cls.open_file,
+            helptext="Load file into new patch",
             keysym="C-o",
-            menupath="File > Open..."
+            menupath="File > Open...",
         )
         cls.bind(
-            "save-patch", cls.save_file, helptext="Save patch to file",
+            "save-patch",
+            cls.save_file,
+            helptext="Save patch to file",
             keysym="C-s",
-            menupath="File > |Save..."
+            menupath="File > |Save...",
         )
         cls.bind(
-            "save-lv2", cls.save_as_lv2, helptext="Save patch as LV2 plugin",
+            "save-lv2",
+            cls.save_as_lv2,
+            helptext="Save patch as LV2 plugin",
             keysym="C-p",
-            menupath="File > |Save as LV2..."
+            menupath="File > |Save as LV2...",
         )
         cls.bind(
-            "cmd-entry", cls.cmdline, helptext="Enter a command",
-            keysym=":", menupath="File > ||Command line"
+            "cmd-entry",
+            cls.cmdline,
+            helptext="Enter a command",
+            keysym=":",
+            menupath="File > ||Command line",
         )
         cls.bind(
-            "toggle-pause", cls.toggle_pause, helptext="Pause/unpause execution",
-            keysym="C-A-.", menupath="File > ||[]Pause/unpause execution"
+            "toggle-pause",
+            cls.toggle_pause,
+            helptext="Pause/unpause execution",
+            keysym="C-A-.",
+            menupath="File > ||[]Pause/unpause execution",
         )
         cls.bind(
-            "reset-input", cls.force_reset, helptext="Reset all modifier keys and input modes",
-            keysym="C-.", menupath="File > ||Reset input modes"
+            "reset-input",
+            cls.force_reset,
+            helptext="Reset all modifier keys and input modes",
+            keysym="C-.",
+            menupath="File > ||Reset input modes",
         )
         cls.bind(
-            "close-patch", cls.patch_close, helptext="Close current patch",
+            "close-patch",
+            cls.patch_close,
+            helptext="Close current patch",
             keysym="C-w",
-            menupath="File > |||Close"
+            menupath="File > |||Close",
+        )
+        cls.bind("q", cls.quit, helptext="Quit", keysym="C-q", menupath="File > |||Quit")
+        cls.bind(
+            "zoom-in",
+            lambda mode: mode.window.relative_zoom(1.25),
+            helptext="Zoom view in",
+            keysym="+",
+            menupath="Window > Zoom in",
         )
         cls.bind(
-            "q", cls.quit, helptext="Quit", keysym="C-q", menupath="File > |||Quit"
+            "zoom-in-alt",
+            lambda mode: mode.window.relative_zoom(1.25),
+            helptext="Zoom view in",
+            keysym="=",
         )
         cls.bind(
-            "zoom-in", lambda mode: mode.window.relative_zoom(1.25), helptext="Zoom view in",
-            keysym="+", menupath="Window > Zoom in"
+            "zoom-out",
+            lambda mode: mode.window.relative_zoom(0.8),
+            helptext="Zoom view out",
+            keysym="-",
+            menupath="Window > Zoom out",
         )
         cls.bind(
-            "zoom-in-alt", lambda mode: mode.window.relative_zoom(1.25), helptext="Zoom view in",
-            keysym="="
+            "zoom-reset",
+            cls.reset_zoom,
+            helptext="Reset view position and zoom",
+            keysym="C-0",
+            menupath="Window > Reset zoom + position",
         )
         cls.bind(
-            "zoom-out", lambda mode: mode.window.relative_zoom(0.8), helptext="Zoom view out",
-            keysym="-", menupath="Window > Zoom out"
+            "selbox-start",
+            lambda mode: mode.selbox_start(None),
+            helptext="Start selection box",
+            keysym="M1DOWN",
         )
         cls.bind(
-            "zoom-reset", cls.reset_zoom, helptext="Reset view position and zoom",
-            keysym="C-0", menupath="Window > Reset zoom + position"
+            "selbox-start-M3",
+            lambda mode: mode.selbox_start(None),
+            helptext="Context menu",
+            keysym="M3DOWN",
         )
         cls.bind(
-            "selbox-start", lambda mode: mode.selbox_start(None), helptext="Start selection box",
-            keysym="M1DOWN"
+            "selbox-motion",
+            lambda mode: mode.selbox_motion(True),
+            helptext="Drag selection box",
+            keysym="M1-MOTION",
         )
         cls.bind(
-            "selbox-start-M3", lambda mode: mode.selbox_start(None), helptext="Context menu",
-            keysym="M3DOWN"
-        )
-        cls.bind(
-            "selbox-motion", lambda mode: mode.selbox_motion(True), helptext="Drag selection box",
-            keysym="M1-MOTION"
-        )
-        cls.bind(
-            "selbox-alt-insert", lambda mode: mode.selbox_end("insert"),
+            "selbox-alt-insert",
+            lambda mode: mode.selbox_end("insert"),
             helptext="Insert selection into connection",
-            keysym="A-M1UP"
+            keysym="A-M1UP",
         )
+        cls.bind("selbox-end", cls.selbox_end, helptext="End selection box", keysym="M1UP")
         cls.bind(
-            "selbox-end", cls.selbox_end, helptext="End selection box",
-            keysym="M1UP"
-        )
-        cls.bind(
-            "selbox-add-start", lambda mode: mode.selbox_start(True),
+            "selbox-add-start",
+            lambda mode: mode.selbox_start(True),
             helptext="Start add-to-selection box",
-            keysym="S-M1DOWN"
+            keysym="S-M1DOWN",
         )
         cls.bind(
-            "selbox-alt-start", lambda mode: mode.selbox_start("insert"), helptext="Start auto-connect",
-            keysym="A-M1DOWN"
+            "selbox-alt-start",
+            lambda mode: mode.selbox_start("insert"),
+            helptext="Start auto-connect",
+            keysym="A-M1DOWN",
         )
         cls.bind(
-            "selbox-add-motion", lambda mode: mode.selbox_motion(True), helptext="Drag add-to-selection box",
-            keysym="S-M1-MOTION"
+            "selbox-add-motion",
+            lambda mode: mode.selbox_motion(True),
+            helptext="Drag add-to-selection box",
+            keysym="S-M1-MOTION",
         )
         cls.bind(
-            "selbox-alt-motion", lambda mode: mode.selbox_motion("insert"), helptext="Drag auto-connect node",
-            keysym="A-M1-MOTION"
+            "selbox-alt-motion",
+            lambda mode: mode.selbox_motion("insert"),
+            helptext="Drag auto-connect node",
+            keysym="A-M1-MOTION",
         )
         cls.bind(
-            "selbox-toggle-start", lambda mode: mode.selbox_start(False),
+            "selbox-toggle-start",
+            lambda mode: mode.selbox_start(False),
             helptext="Start toggle-selection box",
             keysym="C-M1DOWN",
         )
         cls.bind(
-            "selbox-toggle-drag", lambda mode: mode.selbox_motion(False),
+            "selbox-toggle-drag",
+            lambda mode: mode.selbox_motion(False),
             helptext="Drag toggle-selection box",
             keysym="C-M1-MOTION",
         )
         cls.bind(
-            "selbox-toggle-end", cls.selbox_end, helptext="End toggle-selection box",
+            "selbox-toggle-end",
+            cls.selbox_end,
+            helptext="End toggle-selection box",
             keysym="C-M1UP",
         )
         cls.bind(
-            "viewport-drag-start", cls.drag_start, helptext="Begin dragging viewport",
-            keysym="C-S-M1DOWN"
+            "viewport-drag-start",
+            cls.drag_start,
+            helptext="Begin dragging viewport",
+            keysym="C-S-M1DOWN",
         )
         cls.bind(
-            "viewport-drag-motion", cls.drag_motion, helptext="Drag viewport",
-            keysym="C-S-M1-MOTION"
+            "viewport-drag-motion",
+            cls.drag_motion,
+            helptext="Drag viewport",
+            keysym="C-S-M1-MOTION",
+        )
+        cls.bind("viewport-drag-end", cls.drag_end, helptext="End drag viewport", keysym="C-S-M1UP")
+        cls.bind(
+            "zoom-in-scroll",
+            lambda mode: mode.scroll_zoom(1.06),
+            helptext="Zoom view in",
+            keysym="SCROLLUP",
         )
         cls.bind(
-            "viewport-drag-end", cls.drag_end, helptext="End drag viewport",
-            keysym="C-S-M1UP"
+            "zoom-out-scroll",
+            lambda mode: mode.scroll_zoom(0.95),
+            helptext="Zoom view out",
+            keysym="SCROLLDOWN",
         )
         cls.bind(
-            "zoom-in-scroll", lambda mode: mode.scroll_zoom(1.06), helptext="Zoom view in",
-            keysym="SCROLLUP"
+            "zoom-in-scroll-fine",
+            lambda mode: mode.scroll_zoom(1.015),
+            helptext="Zoom view in",
+            keysym="SCROLLSMOOTHUP",
         )
         cls.bind(
-            "zoom-out-scroll", lambda mode: mode.scroll_zoom(0.95), helptext="Zoom view out",
-            keysym="SCROLLDOWN"
+            "zoom-out-scroll-fine",
+            lambda mode: mode.scroll_zoom(0.985),
+            helptext="Zoom view out",
+            keysym="SCROLLSMOOTHDOWN",
+        )
+        cls.bind("hover", lambda mode: mode.hover(False), keysym="HOVER")
+        cls.bind("hover-alt", lambda mode: mode.hover(True), keysym="S-HOVER")
+        cls.bind(
+            "reset-input-shift",
+            cls.force_reset,
+            helptext="Reset all modifier keys and input modes",
+            keysym="C->",
         )
         cls.bind(
-            "zoom-in-scroll-fine", lambda mode: mode.scroll_zoom(1.015), helptext="Zoom view in",
-            keysym="SCROLLSMOOTHUP"
-        )
-        cls.bind(
-            "zoom-out-scroll-fine", lambda mode: mode.scroll_zoom(0.985), helptext="Zoom view out",
-            keysym="SCROLLSMOOTHDOWN"
-        )
-        cls.bind(
-            "hover", lambda mode: mode.hover(False),
-            keysym="HOVER"
-        )
-        cls.bind(
-            "hover-alt", lambda mode: mode.hover(True),
-            keysym="S-HOVER"
-        )
-        cls.bind(
-            "reset-input-shift", cls.force_reset, helptext="Reset all modifier keys and input modes",
-            keysym="C->"
-        )
-        cls.bind(
-            "reset-input-mouse", cls.force_reset, helptext="Reset all modifier keys and input modes",
-            keysym="M1-C-."
+            "reset-input-mouse",
+            cls.force_reset,
+            helptext="Reset all modifier keys and input modes",
+            keysym="M1-C-.",
         )
         cls.bind(
             "toggle-snoop",
             lambda mode: mode.toggle_snoop(),
             helptext="Toggle snooping messages on connection",
-            keysym="$"
+            keysym="$",
         )
 
         cls.bind(
-            "toggle-panel-mode", cls.toggle_panel_mode,
-            helptext="Toggle panel mode",
-            keysym="C-ESC"
+            "toggle-panel-mode", cls.toggle_panel_mode, helptext="Toggle panel mode", keysym="C-ESC"
         )
 
         # imgui only
         if backend_name == "imgui":
+            cls.bind("tile-control", cls.tile_manager_prefix, keysym="C-a")
             cls.bind(
-                "tile-control", cls.tile_manager_prefix,
-                keysym="C-a"
-            )
-            cls.bind(
-                "toggle-buffer-editor", cls.buffer_edit, helptext="Toggle buffer editor",
+                "toggle-buffer-editor",
+                cls.buffer_edit,
+                helptext="Toggle buffer editor",
                 keysym="C-b",
-                menupath="Window > |||Buffer editor"
+                menupath="Window > |||Buffer editor",
             )
             cls.bind(
                 "app-scale-100",
                 lambda mode: mode.set_app_scale(1.0),
                 menupath="Window > ||||Magnification (DPI) > []100%",
                 keysym=cls.NO_KEY,
-                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.0
+                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.0,
             )
             cls.bind(
-                "app-scale-125", lambda mode: mode.set_app_scale(1.25),
+                "app-scale-125",
+                lambda mode: mode.set_app_scale(1.25),
                 keysym=cls.NO_KEY,
                 menupath="Window > ||||Magnification (DPI) > []125%",
-                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.25
+                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.25,
             )
             cls.bind(
-                "app-scale-150", lambda mode: mode.set_app_scale(1.50),
+                "app-scale-150",
+                lambda mode: mode.set_app_scale(1.50),
                 keysym=cls.NO_KEY,
                 menupath="Window > ||||Magnification (DPI) > []150%",
-                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.50
+                selected=lambda: MFPGUI().appwin.imgui_global_scale == 1.50,
             )
             cls.bind(
-                "app-scale-200", lambda mode: mode.set_app_scale(2.0),
+                "app-scale-200",
+                lambda mode: mode.set_app_scale(2.0),
                 keysym=cls.NO_KEY,
                 menupath="Window > ||||Magnification (DPI) > []200%",
-                selected=lambda: MFPGUI().appwin.imgui_global_scale == 2.0
+                selected=lambda: MFPGUI().appwin.imgui_global_scale == 2.0,
             )
             cls.bind(
-                "app-scale-250", lambda mode: mode.set_app_scale(2.5),
+                "app-scale-250",
+                lambda mode: mode.set_app_scale(2.5),
                 keysym=cls.NO_KEY,
                 menupath="Window > ||||Magnification (DPI) > []250%",
-                selected=lambda: MFPGUI().appwin.imgui_global_scale == 2.5
+                selected=lambda: MFPGUI().appwin.imgui_global_scale == 2.5,
             )
-            cls.bind(
-                "close-all-menus", cls.close_menus, "Close all open menus",
-                keysym="ESC"
-            )
+            cls.bind("close-all-menus", cls.close_menus, "Close all open menus", keysym="ESC")
 
     async def close_menus(self):
         self.window.close_menus()
@@ -348,7 +424,7 @@ class GlobalMode (InputMode):
         patch = self.window.selected_patch
         await patch.dispatch(
             Action(patch, patch.SET_PANEL_MODE, dict(value=(not patch.panel_mode))),
-            previous=dict(panel_mode=patch.panel_mode)
+            previous=dict(panel_mode=patch.panel_mode),
         )
 
         return True
@@ -364,6 +440,7 @@ class GlobalMode (InputMode):
         Pass args as additional binding args (may replace
         params the action usually gets by interactive prompt)
         """
+
         async def cb(txt):
             if not txt:
                 self.window.hud_write("Canceled")
@@ -373,13 +450,11 @@ class GlobalMode (InputMode):
                 resp = eval(txt[5:])
                 log.debug(f"[eval] {txt[5:]} --> {resp}")
             else:
-                cmd, *rest = txt.split(' ', 1)
+                cmd, *rest = txt.split(" ", 1)
                 binding = InputMode._bindings_by_label.get(cmd.strip())
                 if not binding:
                     return
-                mode_binding = self.window.input_mgr.binding_enabled(
-                    binding.mode, binding.keysym
-                )
+                mode_binding = self.window.input_mgr.binding_enabled(binding.mode, binding.keysym)
                 argtpl = ()
                 if rest and rest[0]:
                     argtpl = eval(f"({rest[0]},)")
@@ -388,7 +463,7 @@ class GlobalMode (InputMode):
                     if inspect.isawaitable(result):
                         await result
 
-        await self.window.cmd_get_input(":", cb, '')
+        await self.window.cmd_get_input(":", cb, "")
         return True
 
     async def learn_midi(self):
@@ -420,10 +495,10 @@ class GlobalMode (InputMode):
         show the flopsy state inspector (debugger)
         """
         from flopsy import Inspector
+
         if self.window.inspector is None:
             self.window.inspector = Inspector(
-                title="State inspector",
-                event_loop=MFPGUI().async_task.asyncio_loop,
+                title="State inspector", event_loop=MFPGUI().async_task.asyncio_loop
             )
         self.window.zone_selected = "inspector"
         self.window.inspector.focus()
@@ -458,6 +533,7 @@ class GlobalMode (InputMode):
 
     async def transient_msg(self, message=None):
         from ..message_element import TransientMessageElement
+
         rv = False
         if self.window.selected:
             rv = await self.window.add_element(TransientMessageElement.build)
@@ -471,12 +547,9 @@ class GlobalMode (InputMode):
 
     async def hover(self, details):
         from ..base_element import BaseElement
+
         for m in self.manager.minor_modes:
-            if (
-                m.enabled and isinstance(
-                    m, (TransientMessageEditMode, LabelEditMode, EnumEditMode)
-                )
-            ):
+            if m.enabled and isinstance(m, (TransientMessageEditMode, LabelEditMode, EnumEditMode)):
                 details = False
 
         o = self.manager.pointer_obj
@@ -489,9 +562,10 @@ class GlobalMode (InputMode):
 
     async def save_file(self, filename=None):
         import os.path
+
         patch = self.window.selected_patch
         if patch.last_filename is None:
-            default_filename = patch.obj_name + '.mfp'
+            default_filename = patch.obj_name + ".mfp"
         else:
             default_filename = patch.last_filename
 
@@ -510,6 +584,7 @@ class GlobalMode (InputMode):
                 await MFPGUI().mfp.save_file(patch.obj_name, fname)
             else:
                 self.window.hud_write("Save file canceled")
+
         if filename is None:
             await self.window.cmd_get_input(
                 "File name to save: ", cb, default_filename, filename="save"
@@ -519,7 +594,7 @@ class GlobalMode (InputMode):
 
     async def save_as_lv2(self, filename=None):
         patch = self.window.selected_patch
-        default_plugname = 'mfp_' + patch.obj_name
+        default_plugname = "mfp_" + patch.obj_name
 
         async def cb(plugname):
             if plugname:
@@ -542,9 +617,7 @@ class GlobalMode (InputMode):
                 self.window.hud_write("File open canceled")
 
         if filename is None:
-            await self.window.cmd_get_input(
-                "File name to load: ", cb, filename="open"
-            )
+            await self.window.cmd_get_input("File name to load: ", cb, filename="open")
         else:
             await cb(filename)
 
@@ -583,6 +656,7 @@ class GlobalMode (InputMode):
     def selbox_start(self, select_mode):
         if self.window.backend_name == "imgui":
             from imgui_bundle import imgui_node_editor as nedit
+
             if (
                 self.window.zone_selected != "canvas"
                 or self.window.main_menu_open
@@ -598,9 +672,6 @@ class GlobalMode (InputMode):
         return self.selbox_start_async(select_mode)
 
     async def selbox_start_async(self, select_mode):
-        px = self.manager.pointer_x
-        py = self.manager.pointer_y
-
         evx = self.manager.pointer_ev_x
         evy = self.manager.pointer_ev_y
 
@@ -612,7 +683,8 @@ class GlobalMode (InputMode):
         if click_tile:
             try:
                 click_patch = next(
-                    patch for patch in self.window.patches
+                    patch
+                    for patch in self.window.patches
                     if patch.display_info.tile_id == click_tile.tile_id
                 )
             except StopIteration:
@@ -630,20 +702,20 @@ class GlobalMode (InputMode):
                 if self.allow_selection_drag:
                     self.selection_drag_started = True
                     for obj in self.window.selected:
-                        if obj.editable and obj.display_type != 'connection':
+                        if obj.editable and obj.display_type != "connection":
                             obj.drag_start()
             else:
                 await self.window.unselect_all()
                 self.selbox_started = True
         elif select_mode is True:
-            if (self.manager.pointer_obj and self.manager.pointer_obj not in self.window.selected):
+            if self.manager.pointer_obj and self.manager.pointer_obj not in self.window.selected:
                 await self.window.select(self.manager.pointer_obj)
             self.selbox_started = True
         elif select_mode == "insert":
             if self.allow_selection_drag:
                 self.selection_drag_started = True
                 for obj in self.window.selected:
-                    if obj.editable and obj.display_type != 'connection':
+                    if obj.editable and obj.display_type != "connection":
                         obj.drag_start()
         else:
             if self.manager.pointer_obj in self.window.selected:
@@ -675,10 +747,7 @@ class GlobalMode (InputMode):
         self.drag_last_y = py
 
         if self.selection_drag_started:
-            if (
-                select_mode == "insert"
-                and len(self.window.selected) == 1
-            ):
+            if select_mode == "insert" and len(self.window.selected) == 1:
                 sel = self.window.selected[0]
                 src_obj = src_port = dest_obj = dest_port = None
                 src_conn = dest_conn = None
@@ -710,16 +779,12 @@ class GlobalMode (InputMode):
                     await self._connect(src_obj, src_port, dest_obj, dest_port)
 
             for obj in self.window.selected:
-                if obj.editable and obj.display_type != 'connection':
-                    await obj.move(
-                        obj.drag_start_x + dx,
-                        obj.drag_start_y + dy
-                    )
+                if obj.editable and obj.display_type != "connection":
+                    await obj.move(obj.drag_start_x + dx, obj.drag_start_y + dy, undoable=False)
             return True
 
         enclosed = self.window.show_selection_box(
-            self.drag_start_x, self.drag_start_y,
-            self.drag_last_x, self.drag_last_y
+            self.drag_start_x, self.drag_start_y, self.drag_last_x, self.drag_last_y
         )
 
         for obj in enclosed:
@@ -750,18 +815,15 @@ class GlobalMode (InputMode):
 
     async def _connect(self, src_obj, src_port, dest_obj, dest_port):
         from ..connection_element import ConnectionElement
+
         connection = ConnectionElement.build(
-            self.window,
-            src_obj, src_port,
-            dest_obj, dest_port
+            self.window, obj_1=src_obj, port_1=src_port, obj_2=dest_obj, port_2=dest_port
         )
         self.window.register(connection)
         src_obj.connections_out.append(connection)
         dest_obj.connections_in.append(connection)
 
-        await MFPGUI().mfp.connect(
-            src_obj.obj_id, src_port, dest_obj.obj_id, dest_port
-        )
+        await MFPGUI().mfp.connect(src_obj.obj_id, src_port, dest_obj.obj_id, dest_port)
 
     def selbox_end(self, select_mode=None):
         if not self.selbox_started and not self.selection_drag_started:
@@ -770,6 +832,7 @@ class GlobalMode (InputMode):
 
     async def selbox_end_async(self, select_mode=None):
         from ..connection_element import ConnectionElement
+
         if (
             select_mode == "insert"
             and len(self.window.selected) == 1
@@ -779,12 +842,14 @@ class GlobalMode (InputMode):
         ):
             selected = self.window.selected[0]
             overlapped = self.window.find_contained(
-                selected.position_x, selected.position_y,
+                selected.position_x,
+                selected.position_y,
                 selected.position_x + selected.width,
-                selected.position_y + selected.height
+                selected.position_y + selected.height,
             )
             overlapped_connections = [
-                o for o in overlapped
+                o
+                for o in overlapped
                 if (
                     isinstance(o, ConnectionElement)
                     and o.obj_state == ConnectionElement.OBJ_COMPLETE
@@ -803,7 +868,7 @@ class GlobalMode (InputMode):
                 await self._connect(selected, 0, dest_obj, dest_port)
 
         for obj in self.window.selected:
-            if obj.editable and obj.display_type != 'connection':
+            if obj.editable and obj.display_type != "connection":
                 await obj.drag_end()
             obj.send_params()
 
@@ -817,14 +882,13 @@ class GlobalMode (InputMode):
         async def close_confirm(answer):
             if answer is not None:
                 aa = answer.strip().lower()
-                if aa in ['y', 'yes']:
+                if aa in ["y", "yes"]:
                     await self.window.patch_close()
 
         p = self.window.selected_patch
         if await MFPGUI().mfp.has_unsaved_changes(p.obj_id):
             await self.window.cmd_get_input(
-                "Patch has unsaved changes. Close anyway? [yN]",
-                close_confirm, ''
+                "Patch has unsaved changes. Close anyway? [yN]", close_confirm, ""
             )
         else:
             await self.window.patch_close()
@@ -833,7 +897,7 @@ class GlobalMode (InputMode):
         def quit_confirm(answer):
             if answer is not None:
                 aa = answer.strip().lower()
-                if aa in ['y', 'yes']:
+                if aa in ["y", "yes"]:
                     MFPGUI().async_task(self.window.quit())
 
         allpatches = await MFPGUI().mfp.open_patches()
@@ -843,9 +907,7 @@ class GlobalMode (InputMode):
                 clean = False
         if not clean:
             await self.window.cmd_get_input(
-                "There are patches with unsaved changes. Quit anyway? [yN]",
-                quit_confirm,
-                ''
+                "There are patches with unsaved changes. Quit anyway? [yN]", quit_confirm, ""
             )
         else:
             await self.window.quit()
@@ -881,10 +943,7 @@ class GlobalMode (InputMode):
 
     async def search_interactive(self):
         def match_sort_key(obj):
-            return (
-                obj.layer != self.window.selected_layer,
-                - obj.obj_id,
-            )
+            return (obj.layer != self.window.selected_layer, -obj.obj_id)
 
         async def search_changed(newval, incremental=True):
             matches = []
@@ -893,10 +952,10 @@ class GlobalMode (InputMode):
                     element.highlight_text = None
                     continue
                 if (
-                    newval in (element.obj_type or '')
-                    or newval in (element.obj_name or '')
-                    or newval in (element.obj_args or '')
-                    or (hasattr(element, 'value') and newval in str(element.value))
+                    newval in (element.obj_type or "")
+                    or newval in (element.obj_name or "")
+                    or newval in (element.obj_args or "")
+                    or (hasattr(element, "value") and newval in str(element.value))
                 ):
                     matches.append(element)
                     element.highlight_text = newval
@@ -912,13 +971,14 @@ class GlobalMode (InputMode):
                 if len(self.search_interactive_matches):
                     await self.window.select(
                         self.search_interactive_matches[
-                            min(self.search_interactive_position, len(self.search_interactive_matches))
+                            min(
+                                self.search_interactive_position,
+                                len(self.search_interactive_matches),
+                            )
                         ]
                     )
 
-        await self.window.cmd_get_input(
-            "/", search_changed, '', incremental=True, space=False
-        )
+        await self.window.cmd_get_input("/", search_changed, "", incremental=True, space=False)
 
     async def search_interactive_next(self, forward=True):
         if not self.search_interactive_matches:
@@ -926,13 +986,11 @@ class GlobalMode (InputMode):
         offset = 1
         if not forward:
             offset = -1
-        self.search_interactive_position = (
-            (self.search_interactive_position + offset) % len(self.search_interactive_matches)
+        self.search_interactive_position = (self.search_interactive_position + offset) % len(
+            self.search_interactive_matches
         )
         await self.window.unselect_all()
-        await self.window.select(
-            self.search_interactive_matches[self.search_interactive_position]
-        )
+        await self.window.select(self.search_interactive_matches[self.search_interactive_position])
 
     async def search_interactive_prev(self):
         await self.window.unselect_all()

@@ -1,9 +1,10 @@
 #! /usr/bin/env python
-'''
+"""
 connection.py: ConnectionMode minor mode
 
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
-'''
+"""
+
 from ..input_mode import InputMode
 from ..base_element import BaseElement
 
@@ -11,7 +12,7 @@ from mfp.gui_main import MFPGUI
 from mfp import log
 
 
-class ConnectionMode (InputMode):
+class ConnectionMode(InputMode):
     def __init__(self, window, endpoint, connect_rev=False):
         self.manager = window.input_mgr
         self.window = window
@@ -38,12 +39,18 @@ class ConnectionMode (InputMode):
     @classmethod
     def init_bindings(cls):
         cls.bind(
-            "connect-accept", cls.make_connection, "Accept connection", "RET",
-            menupath="Context > |Accept connection"
+            "connect-accept",
+            cls.make_connection,
+            "Accept connection",
+            "RET",
+            menupath="Context > |Accept connection",
         )
         cls.bind(
-            "connect-abort", cls.abort_connection, "Discard connection", "ESC",
-            menupath="Context > |Discard connection"
+            "connect-abort",
+            cls.abort_connection,
+            "Discard connection",
+            "ESC",
+            menupath="Context > |Discard connection",
         )
 
         cls.bind("connect-port", cls.get_port_key, "Enter port to connect", "C-p")
@@ -60,7 +67,8 @@ class ConnectionMode (InputMode):
 
     async def update_connection(self):
         from ..connection_element import ConnectionElement
-        if (self.source_obj is None or self.dest_obj is None):
+
+        if self.source_obj is None or self.dest_obj is None:
             if self.connection:
                 await self.connection.delete()
                 self.connection = None
@@ -69,9 +77,11 @@ class ConnectionMode (InputMode):
         if self.connection is None or self.connection.obj_state == BaseElement.OBJ_DELETED:
             self.connection = ConnectionElement.build(
                 self.window,
-                self.source_obj, self.source_port,
-                self.dest_obj, self.dest_port,
-                dashed=True
+                obj_1=self.source_obj,
+                port_1=self.source_port,
+                obj_2=self.dest_obj,
+                port_2=self.dest_port,
+                dashed=True,
             )
             self.window.register(self.connection)
             self.source_obj.connections_out.append(self.connection)
@@ -87,10 +97,10 @@ class ConnectionMode (InputMode):
                     self.connection.obj_2.connections_in.remove(self.connection)
                 self.dest_obj.connections_in.append(self.connection)
 
-            self.connection.obj_1 = self.source_obj
-            self.connection.obj_2 = self.dest_obj
-            self.connection.port_1 = self.source_port
-            self.connection.port_2 = self.dest_port
+            await self.connection.dispatch_setter("obj_1", self.source_obj)
+            await self.connection.dispatch_setter("obj_2", self.dest_obj)
+            await self.connection.dispatch_setter("port_1", self.source_port)
+            await self.connection.dispatch_setter("port_2", self.dest_port)
 
         await self.connection.draw()
 
@@ -136,8 +146,9 @@ class ConnectionMode (InputMode):
         async def callback(txt):
             await self.set_port_key(int(txt))
 
-        if ((self.dest_obj is not None)
-            or (self.window.selected and self.window.selected[0] != self.source_obj)):
+        if (self.dest_obj is not None) or (
+            self.window.selected and self.window.selected[0] != self.source_obj
+        ):
             dirspec = "destination input"
         else:
             dirspec = "source output"
@@ -153,16 +164,16 @@ class ConnectionMode (InputMode):
         if not self.reverse and self.dest_obj is None and self.window.selected:
             self.dest_obj = self.window.selected[0]
 
-        if (self.source_obj and self.dest_obj
-            and self.connection and self.connection.obj_state != BaseElement.OBJ_DELETED
+        if (
+            self.source_obj
+            and self.dest_obj
+            and self.connection
+            and self.connection.obj_state != BaseElement.OBJ_DELETED
         ):
             if await MFPGUI().mfp.connect(
-                self.source_obj.obj_id,
-                self.source_port,
-                self.dest_obj.obj_id,
-                self.dest_port
+                self.source_obj.obj_id, self.source_port, self.dest_obj.obj_id, self.dest_port
             ):
-                self.connection.dashed = False
+                await self.connection.dispatch_setter("dashed", False)
                 if self.connection not in self.source_obj.connections_out:
                     self.source_obj.connections_out.append(self.connection)
                 if self.connection not in self.dest_obj.connections_in:
@@ -183,25 +194,27 @@ class ConnectionMode (InputMode):
     async def set_port_key(self, portnum):
         if self.reverse:
             if (
-                self.source_obj is None and self.window.selected and
-                self.window.selected[0] != self.dest_obj
+                self.source_obj is None
+                and self.window.selected
+                and self.window.selected[0] != self.dest_obj
             ):
                 self.source_obj = self.window.selected[0]
 
             if self.source_obj is not None:
-                self.source_port = max(0, min(portnum, self.source_obj.num_outlets-1))
+                self.source_port = max(0, min(portnum, self.source_obj.num_outlets - 1))
             else:
-                self.dest_port =  max(0, min(portnum, self.dest_obj.num_inlets-1))
+                self.dest_port = max(0, min(portnum, self.dest_obj.num_inlets - 1))
         else:
             if (
-                self.dest_obj is None and self.window.selected and
-                self.window.selected[0] != self.source_obj
+                self.dest_obj is None
+                and self.window.selected
+                and self.window.selected[0] != self.source_obj
             ):
                 self.dest_obj = self.window.selected[0]
 
             if self.dest_obj is not None:
-                self.dest_port = max(0, min(portnum, self.dest_obj.num_inlets-1))
+                self.dest_port = max(0, min(portnum, self.dest_obj.num_inlets - 1))
             else:
-                self.source_port = max(0, min(portnum, self.source_obj.num_outlets-1))
+                self.source_port = max(0, min(portnum, self.source_obj.num_outlets - 1))
         await self.update_connection()
         return True

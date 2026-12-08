@@ -33,9 +33,7 @@ class MessageElement(BaseElement):
     help_patch = "message.help.mfp"
     store_type = "MessageElement"
 
-    extra_params = {
-        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True),
-    }
+    extra_params = {"save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True)}
     store_attrs = {**BaseElement.store_attrs, **extra_params}
 
     label_off_x = 4
@@ -212,7 +210,9 @@ class TransientMessageElement(MessageElement):
 
     def _make_connections(self):
         for to in self.target_obj:
-            c = ConnectionElement.build(self.app_window, self, 0, to, self.target_port)
+            c = ConnectionElement.build(
+                self.app_window, obj_1=self, port_1=0, obj_2=to, port_2=self.target_port
+            )
             c.panel_enable = True
             c.move_to_layer(self.app_window.active_layer())
             self.app_window.register(c)
@@ -253,9 +253,7 @@ class TransientMessageElement(MessageElement):
             self.message_text = text
             for to in self.target_obj:
                 if to is not self:
-                    await MFPGUI().mfp.eval_and_send(
-                        to.obj_id, self.target_port, self.message_text
-                    )
+                    await MFPGUI().mfp.eval_and_send(to.obj_id, self.target_port, self.message_text)
         for to in self.target_obj:
             await self.app_window.select(to)
         self.message_text = None

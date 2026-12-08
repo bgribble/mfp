@@ -61,9 +61,7 @@ BASE_STORE_ATTRS = {
     "layer": ParamInfo(
         label="Layer",
         choices=lambda obj: (
-            [(layer.name, layer) for layer in obj.layer.patch.layers]
-            if obj and obj.layer
-            else []
+            [(layer.name, layer) for layer in obj.layer.patch.layers] if obj and obj.layer else []
         ),
         param_type=Layer,
     ),
@@ -129,11 +127,8 @@ class BaseElement(UndoableStore):
         if "id" not in kwargs:
             self.id = BaseElement.last_id + 1
             BaseElement.last_id = self.id
-            log.debug(f"[BaseElement] Auto ID allocation")
         else:
             self.id = kwargs["id"]
-
-        log.debug(f"[BaseElement] id={self.id} kwargs={kwargs}")
 
         # MFP object and UI descriptors
         self.obj_id = None
@@ -268,9 +263,7 @@ class BaseElement(UndoableStore):
         prev_width = kwargs.get("previous_width", self.width)
         prev_height = kwargs.get("previous_height", self.height)
         changed_w = not self.width or abs(width - self.width) > BaseElement.TINY_DELTA
-        changed_h = (
-            not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
-        )
+        changed_h = not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
 
         if self.width and self.height and not changed_w and not changed_h:
             return
@@ -281,19 +274,11 @@ class BaseElement(UndoableStore):
         if update_state:
             if changed_w:
                 await self.dispatch(
-                    self.action(
-                        self.SET_WIDTH,
-                        value=width,
-                    ),
-                    previous=dict(width=prev_width),
+                    self.action(self.SET_WIDTH, value=width), previous=dict(width=prev_width)
                 )
             if changed_h:
                 await self.dispatch(
-                    self.action(
-                        self.SET_HEIGHT,
-                        value=height,
-                    ),
-                    previous=dict(height=prev_height),
+                    self.action(self.SET_HEIGHT, value=height), previous=dict(height=prev_height)
                 )
         else:
             self.width = width
@@ -312,9 +297,7 @@ class BaseElement(UndoableStore):
         return (self.position_x, self.position_y)
 
     def get_fontspec(self):
-        return "{} {}px".format(
-            self.get_style("font-face"), self.get_style("font-size")
-        )
+        return "{} {}px".format(self.get_style("font-face"), self.get_style("font-size"))
 
     def get_color(self, colorspec):
         rgba = None
@@ -382,30 +365,23 @@ class BaseElement(UndoableStore):
 
     async def drag(self, dx, dy):
         if "drag" not in self.app_window.motion_overrides:
-            await self.move(
-                self.position_x + dx, self.position_y + dy, update_state=False
-            )
+            await self.move(self.position_x + dx, self.position_y + dy, update_state=False)
 
     async def move(self, x, y, **kwargs):
         update_state = kwargs.get("update_state", True)
         previous_x = kwargs.get("previous_x", self.position_x)
         previous_y = kwargs.get("previous_y", self.position_y)
+        undoable = kwargs.get("undoable", True)
 
         if update_state:
             if previous_x is None or abs(x - previous_x) > self.TINY_DELTA:
                 await self.dispatch(
-                    self.action(
-                        self.SET_POSITION_X,
-                        value=x,
-                    ),
+                    self.action(self.SET_POSITION_X, value=x, undoable=undoable),
                     previous=dict(position_x=previous_x),
                 )
             if previous_y is None or abs(y - previous_y) > self.TINY_DELTA:
                 await self.dispatch(
-                    self.action(
-                        self.SET_POSITION_Y,
-                        value=y,
-                    ),
+                    self.action(self.SET_POSITION_Y, value=y, undoable=undoable),
                     previous=dict(position_y=previous_y),
                 )
         else:
@@ -428,35 +404,22 @@ class BaseElement(UndoableStore):
 
         if self.layer.patch.panel_mode or not self.panel_enable:
             if "position_x" in state_diff:
-                yield self.action(
-                    self.SET_PANEL_X, value=self.position_x, undoable=False
-                )
+                yield self.action(self.SET_PANEL_X, value=self.position_x, undoable=False)
             if "position_y" in state_diff:
-                yield self.action(
-                    self.SET_PANEL_Y, value=self.position_y, undoable=False
-                )
+                yield self.action(self.SET_PANEL_Y, value=self.position_y, undoable=False)
             if "position_z" in state_diff:
-                yield self.action(
-                    self.SET_PANEL_Z, value=self.position_z, undoable=False
-                )
+                yield self.action(self.SET_PANEL_Z, value=self.position_z, undoable=False)
 
         if not self.layer.patch.panel_mode:
             if "position_x" in state_diff:
-                yield self.action(
-                    self.SET_PATCH_X, value=self.position_x, undoable=False
-                )
+                yield self.action(self.SET_PATCH_X, value=self.position_x, undoable=False)
             if "position_y" in state_diff:
-                yield self.action(
-                    self.SET_PATCH_Y, value=self.position_y, undoable=False
-                )
+                yield self.action(self.SET_PATCH_Y, value=self.position_y, undoable=False)
             if "position_z" in state_diff:
-                yield self.action(
-                    self.SET_PATCH_Z, value=self.position_z, undoable=False
-                )
+                yield self.action(self.SET_PATCH_Z, value=self.position_z, undoable=False)
         yield self.send_params()
 
     async def delete(self, delete_obj=True, **kwargs):
-        log.debug(f"DELETE: {self} {delete_obj} {kwargs}")
         MFPGUI().appwin.unregister(self)
         if isinstance(self.container, BaseElement) and self in self.container.children:
             self.container.children.remove(self)
@@ -476,7 +439,6 @@ class BaseElement(UndoableStore):
     @reducer("layer")
     def SET_LAYER(self, action, state, previous):
         new_layer = action.payload["value"]
-        log.debug(f"[SET_LAYER] moving {self} to {new_layer}")
         self.move_to_layer(new_layer)
         return new_layer
 
@@ -514,9 +476,7 @@ class BaseElement(UndoableStore):
         self.tags = {}
         self.update_badge()
         params = self.synced_params()
-        objinfo = await MFPGUI().mfp.create(
-            obj_type, init_args, patchname, scopename, name, params
-        )
+        objinfo = await MFPGUI().mfp.create(obj_type, init_args, patchname, scopename, name, params)
 
         if not objinfo or "obj_id" not in objinfo:
             self.app_window.hud_write("ERROR: Could not create, see log for details")
@@ -529,6 +489,8 @@ class BaseElement(UndoableStore):
             self.tags["errorcount"] = 1
             self.update_badge()
             return None
+        else:
+            self.obj_id = objinfo["obj_id"]
 
         if self.layer is not None and objinfo and isinstance(objinfo, dict):
             objinfo["layername"] = self.layer.name
@@ -577,8 +539,6 @@ class BaseElement(UndoableStore):
             await MFPGUI().mfp.set_gui_created(self.obj_id, True)
 
         self.app_window.refresh(self)
-
-        log.debug("ATOM: ending")
         await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
         return self.obj_id
 
@@ -698,10 +658,7 @@ class BaseElement(UndoableStore):
                         / (self.num_inlets - 1.0)
                     ),
                 )
-            return (
-                self.get_style("porthole-border") + spc * port_num + port_width / 2.0,
-                0,
-            )
+            return (self.get_style("porthole-border") + spc * port_num + port_width / 2.0, 0)
 
         # outlet
         if self.num_outlets < 2:
@@ -714,10 +671,7 @@ class BaseElement(UndoableStore):
                     / (self.num_outlets - 1.0)
                 ),
             )
-        return (
-            self.get_style("porthole-border") + spc * port_num + port_width / 2.0,
-            h,
-        )
+        return (self.get_style("porthole-border") + spc * port_num + port_width / 2.0, h)
 
     def port_alloc(self):
         space = self.get_style("porthole-minspace")
@@ -746,6 +700,7 @@ class BaseElement(UndoableStore):
         "patch_x",
         "patch_y",
         "patch_z",
+        undoable=False,
     )
     async def configure(self, params):
         self.num_inlets = params.get("num_inlets", 0)
@@ -908,12 +863,7 @@ class BaseElement(UndoableStore):
                 h += 4
                 if direction == self.PORT_IN:
                     y -= h - 2
-                if (
-                    (xpos >= x - 1)
-                    and (xpos <= x + w)
-                    and (ypos >= y)
-                    and (ypos <= y + h)
-                ):
+                if (xpos >= x - 1) and (xpos <= x + w) and (ypos >= y) and (ypos <= y + h):
                     tiptxt = await MFPGUI().mfp.get_tooltip(
                         self.obj_id, direction, port_num, details
                     )

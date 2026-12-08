@@ -4,10 +4,12 @@ connection_element.py -- connection between elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from flopsy import mutates
+from flopsy import mutates, saga
 from abc import ABCMeta, abstractmethod
+from mfp import log
 from mfp.gui_main import MFPGUI
 
+from .modes.connection import ConnectionMode
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement, ParamInfo
 
@@ -55,8 +57,11 @@ class ConnectionElement(BaseElement):
         return ConnectionElementImpl.get_backend(backend_name)
 
     @classmethod
-    def build(cls, *args, **kwargs):
-        window, obj_1, port_1, obj_2, port_2 = args
+    def build(cls, window, *args, **kwargs):
+        obj_1 = kwargs.get("obj_1")
+        port_1 = kwargs.get("port_1")
+        obj_2 = kwargs.get("obj_2")
+        port_2 = kwargs.get("port_2")
         dashed = kwargs.get("dashed", False)
 
         backend = cls.get_backend(MFPGUI().backend_name)
@@ -67,7 +72,7 @@ class ConnectionElement(BaseElement):
 
         return connection
 
-    @mutates('obj_1', 'obj_2', 'port_1', 'port_2', 'dashed', 'position_z')
+    @mutates("obj_1", "obj_2", "port_1", "port_2", "dashed", "position_z")
     def connect(self, obj_1, port_1, obj_2, port_2, dashed=False):
         self.obj_1 = obj_1
         self.port_1 = port_1
@@ -84,14 +89,40 @@ class ConnectionElement(BaseElement):
             self.dsp_connect = True
         self.redraw()
 
+    @saga("dashed")
+    async def reenable_connection(self, action, state_diff, previous):
+        """
+        SET_DASHED (False) is dispatched when we commit a connection
+        to reverse that we need to recreate the input mode
+        """
+        if action.type_name != "RESTORE_STATE":
+            return
+
+        trigger = action.payload.get("trigger").type_name
+
+        if trigger != "UNDO" or "dashed" not in state_diff:
+            yield None
+
+        if state_diff.get("dashed")[0] is False and self.dashed:
+            m = ConnectionMode(self.app_window, self.obj_1)
+            m.source_port = self.port_1
+            m.dest_obj = self.obj_2
+            m.dest_port = self.port_2
+            m.connection = self
+            self.app_window.input_mgr.enable_minor_mode(m)
+
     async def delete(self, delete_obj=True, **kwargs):
+        await super().delete(**kwargs)
         if (
-            delete_obj and not self.dashed and self.obj_1 and self.obj_2
-            and self.obj_1.obj_id is not None and self.obj_2.obj_id is not None
+            delete_obj
+            and not self.dashed
+            and self.obj_1
+            and self.obj_2
+            and self.obj_1.obj_id is not None
+            and self.obj_2.obj_id is not None
         ):
             await MFPGUI().mfp.disconnect(
-                self.obj_1.obj_id, self.port_1,
-                self.obj_2.obj_id, self.port_2
+                self.obj_1.obj_id, self.port_1, self.obj_2.obj_id, self.port_2
             )
         if self.obj_1 and self in self.obj_1.connections_out:
             self.obj_1.connections_out.remove(self)
@@ -100,7 +131,6 @@ class ConnectionElement(BaseElement):
 
         self.obj_1 = None
         self.obj_2 = None
-        await super().delete(**kwargs)
 
     def corners(self):
         if self.obj_1 and self.obj_2:

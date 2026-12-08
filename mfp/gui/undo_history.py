@@ -25,10 +25,6 @@ class UndoableStore(Store):
         diff = action.payload.get("state_diff")
         if state in diff:
             next_state = diff.get(state)[0 if trigger_type == "UNDO" else 1]
-            if previous != next_state:
-                log.debug(
-                    f"restore_state: {self.store_id()} {action.type_name} {state} {previous} --> {next_state}"
-                )
             return next_state
         return previous
 
@@ -59,6 +55,9 @@ class UndoHistory(UndoableStore):
         self.store_factories[store_type.store_type] = factory or store_type
         self.sagas[store_type.store_type] = store_type.install_saga(
             self.store_action, on_store_init=True
+        )
+        log.debug(
+            f"[undo_history] monitoring {list(self.sagas.keys())} {list(self.sagas.values())}"
         )
 
     def print(self):
@@ -91,9 +90,7 @@ class UndoHistory(UndoableStore):
     async def undoable_action(self, action, state_diff, previous):
         from contextlib import aclosing
 
-        async with aclosing(
-            self.store_action(self, action, state_diff, previous)
-        ) as gen:
+        async with aclosing(self.store_action(self, action, state_diff, previous)) as gen:
             try:
                 async for item in gen:
                     yield item
@@ -144,9 +141,7 @@ class UndoHistory(UndoableStore):
             state_diff = {"position": (position, position + 1)}
             position += 1
 
-            async with aclosing(
-                self.undo_redo_action(action, state_diff, previous)
-            ) as gen:
+            async with aclosing(self.undo_redo_action(action, state_diff, previous)) as gen:
                 try:
                     async for item in gen:
                         yield item
@@ -181,9 +176,7 @@ class UndoHistory(UndoableStore):
             state_diff = {"position": (position - 1, position)}
             position -= 1
 
-            async with aclosing(
-                self.undo_redo_action(action, state_diff, previous)
-            ) as gen:
+            async with aclosing(self.undo_redo_action(action, state_diff, previous)) as gen:
                 try:
                     async for item in gen:
                         yield item
@@ -212,30 +205,28 @@ class UndoHistory(UndoableStore):
 
         xdo_target = Store.find_store(xdo_target_id)
 
-        if (
-            action.type_name == UndoHistory.UNDO
-            and xdo_action.type_name == Store.STORE_INIT
-        ):
+        if action.type_name == UndoHistory.UNDO and xdo_action.type_name == Store.STORE_INIT:
             log.debug(f"[undo/redo] early delete 1")
             await xdo_target.delete(undoable=False)
             return
-        elif (
-            action.type_name == UndoHistory.REDO
-            and xdo_action.type_name == Store.STORE_DELETE
-        ):
+        elif action.type_name == UndoHistory.REDO and xdo_action.type_name == Store.STORE_DELETE:
             log.debug(f"[undo/redo] early delete 2")
             await xdo_target.delete(undoable=False)
             return
 
         if not xdo_target:
+            if action.type_name == UndoHistory.UNDO:
+                state_element = 0
+            else:
+                state_element = 1
+
             type_id, obj_id = xdo_target_id.split(":")
             type_ctor = self.store_factories.get(type_id)
             if not type_ctor:
-                log.debug(
-                    f"[undo/redo] early exit 3 {xdo_target_id} {xdo_target} {xdo_action}"
-                )
+                log.debug(f"[undo/redo] early exit 3 {xdo_target_id} {xdo_target} {xdo_action}")
                 return
-            kwargs = {"id": obj_id, **{k: v[1] for k, v in xdo_state_diff.items()}}
+
+            kwargs = {"id": obj_id, **{k: v[state_element] for k, v in xdo_state_diff.items()}}
             xdo_target = type_ctor(**kwargs)
             if xdo_action.type_name == Store.STORE_DELETE:
                 xdo_state_diff = xdo_action.payload.get("state_diff")
@@ -250,11 +241,7 @@ class UndoHistory(UndoableStore):
         yield restore
 
         if new_position == 0 and action.type_name == UndoHistory.UNDO:
-            yield self.action(
-                UndoHistory.PREPEND_HISTORY, value=hist_item, undoable=False
-            )
+            yield self.action(UndoHistory.PREPEND_HISTORY, value=hist_item, undoable=False)
             yield self.action(UndoHistory.SET_POSITION, value=1, undoable=False)
         else:
-            yield self.action(
-                UndoHistory.SET_POSITION, value=new_position, undoable=False
-            )
+            yield self.action(UndoHistory.SET_POSITION, value=new_position, undoable=False)
