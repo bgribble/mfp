@@ -181,6 +181,7 @@ def element_store_factory(element_type):
             kwargs.get("position_x", 0),
             kwargs.get("position_y", 0),
             id=kwargs.get("id", None),
+            undoable=False,
         )
         MFPGUI().remember(o)
         MFPGUI().appwin.refresh(o)

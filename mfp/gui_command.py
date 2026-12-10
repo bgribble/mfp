@@ -229,6 +229,8 @@ class GUICommand:
         c = ConnectionElement.build(
             MFPGUI().appwin, obj_1=obj_1, port_1=obj_1_port, obj_2=obj_2, port_2=obj_2_port
         )
+        await c.connect()
+
         MFPGUI().appwin.register(c)
         obj_1.connections_out.append(c)
         obj_2.connections_in.append(c)

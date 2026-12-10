@@ -440,6 +440,7 @@ class GlobalMode(InputMode):
         Pass args as additional binding args (may replace
         params the action usually gets by interactive prompt)
         """
+        extras = {"window": MFPGUI().appwin}
 
         async def cb(txt):
             if not txt:
@@ -447,7 +448,7 @@ class GlobalMode(InputMode):
                 return
 
             if txt.startswith("eval "):
-                resp = eval(txt[5:])
+                resp = eval(txt[5:], globals() | extras)
                 log.debug(f"[eval] {txt[5:]} --> {resp}")
             else:
                 cmd, *rest = txt.split(" ", 1)
@@ -457,7 +458,7 @@ class GlobalMode(InputMode):
                 mode_binding = self.window.input_mgr.binding_enabled(binding.mode, binding.keysym)
                 argtpl = ()
                 if rest and rest[0]:
-                    argtpl = eval(f"({rest[0]},)")
+                    argtpl = eval(f"({rest[0]},)", globals() | extras)
                 if mode_binding:
                     result = mode_binding.action(*argtpl)
                     if inspect.isawaitable(result):
@@ -819,6 +820,8 @@ class GlobalMode(InputMode):
         connection = ConnectionElement.build(
             self.window, obj_1=src_obj, port_1=src_port, obj_2=dest_obj, port_2=dest_port
         )
+        await connection.connect()
+
         self.window.register(connection)
         src_obj.connections_out.append(connection)
         dest_obj.connections_in.append(connection)

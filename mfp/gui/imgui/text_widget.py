@@ -89,9 +89,9 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
 
         self.cursor_pos = 0
         self.cursor_visible = False
-        self.cursor_color = self.container.get_color(
-            "text-cursor-color"
-        ) or ColorDB().find("default-cursor-color")
+        self.cursor_color = self.container.get_color("text-cursor-color") or ColorDB().find(
+            "default-cursor-color"
+        )
 
         self.visible = True
         self.use_markup = False
@@ -148,10 +148,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         font_key_stack = cls.imgui_currently_rendering.font_key_stack
         if not font_key_stack:
             font_key_stack.append(
-                (
-                    _font_key(imgui.get_current_context().font),
-                    imgui.get_current_context().font_size,
-                )
+                (_font_key(imgui.get_current_context().font), imgui.get_current_context().font_size)
             )
 
         font_key, font_size = list(f for f in font_key_stack if f)[-1]
@@ -209,10 +206,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 new_font_key = f"{font_name}__{font_weight}"
                 new_font = cls.imgui_font_atlas.get(new_font_key, None)
                 font_key_stack.append(
-                    (
-                        new_font_key if new_font else None,
-                        font_size * TextWidget.scale_factor,
-                    )
+                    (new_font_key if new_font else None, font_size * TextWidget.scale_factor)
                 )
                 if new_font:
                     imgui.push_font(new_font, font_size)
@@ -273,9 +267,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         match_pos = 0
         blocks = []
         for match in re.finditer(
-            r"(^```(.*?)\n```)|(^    [^ ].*?\n(^    .*?\n)+)",
-            md_text,
-            re.MULTILINE | re.DOTALL,
+            r"(^```(.*?)\n```)|(^    [^ ].*?\n(^    .*?\n)+)", md_text, re.MULTILINE | re.DOTALL
         ):
             if match_pos < match.span()[0]:
                 blocks.append((False, md_text[match_pos : match.span()[0]]))
@@ -336,9 +328,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         # single newlines with non-newline after are part of the
         # preceding paragraph, so replace newline with space -- unless it's
         # part of a table (starts with |) blockquote (>) or a list (starts with *)
-        md_text = re.sub(
-            "^([^>|*][^\n]*)\n(?=[^*>|\n])", r"\1 ", md_text, flags=re.MULTILINE
-        )
+        md_text = re.sub("^([^>|*][^\n]*)\n(?=[^*>|\n])", r"\1 ", md_text, flags=re.MULTILINE)
 
         # remove spaces at start of blockquote lines
         md_text = re.sub("^> ", ">", md_text, flags=re.MULTILINE)
@@ -346,22 +336,14 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         # paragraphs (two newlines in a row) need a <br> to give them
         # appropriate visual spacing
         md_text = re.sub(
-            "^([^>|*][^\n]*?)(?<!<br>)\n *\n",
-            "\\1\n<br>\n\n",
-            md_text,
-            flags=re.MULTILINE,
+            "^([^>|*][^\n]*?)(?<!<br>)\n *\n", "\\1\n<br>\n\n", md_text, flags=re.MULTILINE
         )
         md_text = re.sub(
-            "^([^>|*][^\n]*?)(?<!<br>)\n *\n",
-            "\\1\n<br>\n\n",
-            md_text,
-            flags=re.MULTILINE,
+            "^([^>|*][^\n]*?)(?<!<br>)\n *\n", "\\1\n<br>\n\n", md_text, flags=re.MULTILINE
         )
 
         # linebreak after last line of block quote
-        md_text = re.sub(
-            "^(>[^\n]*?)(?<!<br>)\n\n", "\\1\n\n<br>\n\n", md_text, flags=re.MULTILINE
-        )
+        md_text = re.sub("^(>[^\n]*?)(?<!<br>)\n\n", "\\1\n\n<br>\n\n", md_text, flags=re.MULTILINE)
 
         def displayable_width(val):
             vtxt = val
@@ -397,11 +379,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             pieces.append("\n</div>")
             return "\n".join(pieces)
 
-        md_text = re.sub(
-            r"(^|(\n\n))(\|[^\n]+\n)((\|[^\n]+\n)+)(\n|$)",
-            proctable,
-            md_text,
-        )
+        md_text = re.sub(r"(^|(\n\n))(\|[^\n]+\n)((\|[^\n]+\n)+)(\n|$)", proctable, md_text)
 
         # block highlight text with a different color
         if self.highlight_text:
@@ -426,36 +404,24 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
         )
 
         # <b>text</b> --> <div class="bold">text</div>
-        md_text = re.sub(
-            r"<b>(.*?)</b>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL
-        )
-        md_text = re.sub(
-            r"<em>(.*?)</em>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL
-        )
+        md_text = re.sub(r"<b>(.*?)</b>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL)
+        md_text = re.sub(r"<em>(.*?)</em>", r'<div class="bold">\1</div>', md_text, flags=re.DOTALL)
 
         # <i>text</i> --> *text*
-        md_text = re.sub(
-            r"<i>(.*?)</i>", r'<div class="italic">\1</div>', md_text, flags=re.DOTALL
-        )
+        md_text = re.sub(r"<i>(.*?)</i>", r'<div class="italic">\1</div>', md_text, flags=re.DOTALL)
 
         # <tt>text</tt> --> `text`
-        md_text = re.sub(
-            r"<tt>(.*?)</tt>", r"<div class='tt'>\1</div>", md_text, flags=re.DOTALL
-        )
+        md_text = re.sub(r"<tt>(.*?)</tt>", r"<div class='tt'>\1</div>", md_text, flags=re.DOTALL)
 
         # <small>text</small> --> <div class="size-small">text</div>
         md_text = re.sub(
-            r"<small>(.*?)</small>",
-            r'<div class="size-small">\1</div>',
-            md_text,
-            flags=re.DOTALL,
+            r"<small>(.*?)</small>", r'<div class="size-small">\1</div>', md_text, flags=re.DOTALL
         )
 
         # for some reason imgui_md doesn't parse divs that start at the
         # beginning of the line. luckily it also doesn't render &nbsp;
         md_text = re.sub(r"^( *>?)<", r"\1&nbsp;<", md_text, flags=re.MULTILINE)
 
-        log.debug(f"[transform] in='{text_in}' out='{md_text}'")
         return md_text
 
     def render_selection_box(self, label_text, pos_x, pos_y):
@@ -473,10 +439,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
 
         for line in lines:
             line_end_pos = line_start_pos + len(line)
-            if (
-                self.selection_start <= line_end_pos
-                and self.selection_end >= line_start_pos
-            ):
+            if self.selection_start <= line_end_pos and self.selection_end >= line_start_pos:
                 box_start = max(0, self.selection_start - line_start_pos)
                 box_end = min(len(line), self.selection_end - line_start_pos)
 
@@ -487,10 +450,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                 box_width_px, _ = imgui.calc_text_size(box_text)
                 draw_list.add_rect_filled(
                     (pos_x + box_start_px - 1, pos_y),
-                    (
-                        pos_x + box_start_px + box_width_px + 1,
-                        pos_y + self.font_height + 2,
-                    ),
+                    (pos_x + box_start_px + box_width_px + 1, pos_y + self.font_height + 2),
                     ColorDB().backend.im_col32(cursor_color),
                 )
             line_start_pos += len(line) + 1
@@ -576,17 +536,13 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
             if new_font:
                 imgui.push_font(new_font, new_size)
             else:
-                log.debug(
-                    f"[font] can't find {fkey} in {list(self.imgui_font_atlas.keys())}"
-                )
+                log.debug(f"[font] can't find {fkey} in {list(self.imgui_font_atlas.keys())}")
             w, h = imgui.calc_text_size("M")
             self.font_width = w
             self.font_height = h
 
             if self.multiline and wrap_width:
-                label_text = self.simple_wrap(
-                    self.text, int(wrap_width / self.font_width)
-                )
+                label_text = self.simple_wrap(self.text, int(wrap_width / self.font_width))
                 self.wrapped_text = label_text
             else:
                 self.wrapped_text = self.text
@@ -698,9 +654,7 @@ class ImguiTextWidgetImpl(TextWidget, TextWidgetImpl):
                     previous,
                     self.markdown_text,
                     imgui.calc_text_size(previous) if previous else (0, 0),
-                    imgui.calc_text_size(self.markdown_text)
-                    if self.markdown_text
-                    else (0, 0),
+                    imgui.calc_text_size(self.markdown_text) if self.markdown_text else (0, 0),
                 )
             )
 

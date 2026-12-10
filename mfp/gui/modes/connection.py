@@ -5,11 +5,11 @@ connection.py: ConnectionMode minor mode
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 """
 
-from ..input_mode import InputMode
-from ..base_element import BaseElement
-
-from mfp.gui_main import MFPGUI
 from mfp import log
+from mfp.gui_main import MFPGUI
+from ..base_element import BaseElement
+from ..input_mode import InputMode
+from ..undo_history import UndoHistory
 
 
 class ConnectionMode(InputMode):
@@ -73,6 +73,7 @@ class ConnectionMode(InputMode):
                 await self.connection.delete()
                 self.connection = None
             return True
+        await self.window.undo_history.dispatch_action(UndoHistory.ATOM_START)
 
         if self.connection is None or self.connection.obj_state == BaseElement.OBJ_DELETED:
             self.connection = ConnectionElement.build(
@@ -83,6 +84,7 @@ class ConnectionMode(InputMode):
                 port_2=self.dest_port,
                 dashed=True,
             )
+            await self.connection.connect()
             self.window.register(self.connection)
             self.source_obj.connections_out.append(self.connection)
             self.dest_obj.connections_in.append(self.connection)
@@ -102,6 +104,7 @@ class ConnectionMode(InputMode):
             await self.connection.dispatch_setter("port_1", self.source_port)
             await self.connection.dispatch_setter("port_2", self.dest_port)
 
+        await self.window.undo_history.dispatch_action(UndoHistory.ATOM_END)
         await self.connection.draw()
 
     async def select(self, obj):

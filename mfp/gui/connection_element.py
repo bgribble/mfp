@@ -58,32 +58,46 @@ class ConnectionElement(BaseElement):
 
     @classmethod
     def build(cls, window, *args, **kwargs):
-        obj_1 = kwargs.get("obj_1")
-        port_1 = kwargs.get("port_1")
-        obj_2 = kwargs.get("obj_2")
-        port_2 = kwargs.get("port_2")
-        dashed = kwargs.get("dashed", False)
-
         backend = cls.get_backend(MFPGUI().backend_name)
-        px, py = obj_1.get_position()
+        obj_1 = kwargs.get("obj_1")
+        px, py = obj_1.get_position() if obj_1 is not None else (0, 0)
+        id_arg = kwargs.get("id", None)
 
-        connection = backend(window, px, py)
-        connection.connect(obj_1, port_1, obj_2, port_2, dashed)
+        connection = backend(window, px, py, id=id_arg)
+        connection.obj_1 = obj_1
+        connection.port_1 = kwargs.get("port_1")
+        connection.obj_2 = kwargs.get("obj_2")
+        connection.port_2 = kwargs.get("port_2")
+        connection.dashed = kwargs.get("dashed", False)
 
         return connection
 
-    @mutates("obj_1", "obj_2", "port_1", "port_2", "dashed", "position_z")
-    def connect(self, obj_1, port_1, obj_2, port_2, dashed=False):
-        self.obj_1 = obj_1
-        self.port_1 = port_1
-        self.obj_2 = obj_2
-        self.port_2 = port_2
-        self.dashed = dashed
+    async def connect(self, obj_1=None, port_1=None, obj_2=None, port_2=None, dashed=None):
+        if obj_1 is None:
+            obj_1 = self.obj_1
+
+        if obj_2 is None:
+            obj_2 = self.obj_2
+
+        if port_1 is None:
+            port_1 = self.port_1
+
+        if port_2 is None:
+            port_2 = self.port_2
+
+        if dashed is None:
+            dashed = self.dashed
+
+        await self.dispatch_setter("obj_1", obj_1)
+        await self.dispatch_setter("port_1", port_1)
+        await self.dispatch_setter("obj_2", obj_2)
+        await self.dispatch_setter("port_2", port_2)
+        await self.dispatch_setter("dashed", dashed)
 
         if obj_1.layer and obj_1.layer != self.layer:
             self.move_to_layer(obj_1.layer)
 
-        self.position_z = self.obj_1.position_z
+        await self.dispatch_setter("position_z", obj_1.position_z)
 
         if port_1 in obj_1.dsp_outlets:
             self.dsp_connect = True
@@ -112,6 +126,12 @@ class ConnectionElement(BaseElement):
             self.app_window.input_mgr.enable_minor_mode(m)
 
     async def delete(self, delete_obj=True, **kwargs):
+        for mode in self.app_window.input_mgr.minor_modes:
+            if isinstance(mode, ConnectionMode) and mode.connection == self:
+                log.debug("[delete] connection mode is active")
+                mode.connection = None
+                self.app_window.input_mgr.disable_minor_mode(mode)
+
         await super().delete(**kwargs)
         if (
             delete_obj

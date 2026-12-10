@@ -56,9 +56,6 @@ class UndoHistory(UndoableStore):
         self.sagas[store_type.store_type] = store_type.install_saga(
             self.store_action, on_store_init=True
         )
-        log.debug(
-            f"[undo_history] monitoring {list(self.sagas.keys())} {list(self.sagas.values())}"
-        )
 
     def print(self):
         log.debug(f"HISTORY -- position={self.position} atoms={self.atoms_open}")
@@ -189,7 +186,6 @@ class UndoHistory(UndoableStore):
     async def undo_redo_action(self, action, state_diff, previous):
         old_position, new_position = state_diff[UndoHistory.POSITION]
 
-        log.debug(f"[undo/redo] {self} {action} {state_diff} pos={new_position}")
         if new_position is None or new_position > len(self.history):
             return
 
@@ -198,50 +194,58 @@ class UndoHistory(UndoableStore):
         else:
             hist_item = self.history[new_position]
 
-        log.debug(f"[undo/redo] item={hist_item}")
         xdo_target_id = hist_item[0]
         xdo_action = hist_item[1]
         xdo_state_diff = hist_item[2]
 
+        log.debug(f"[undo/redo] {action.type_name} {xdo_target_id} {xdo_action.type_name}")
         xdo_target = Store.find_store(xdo_target_id)
 
         if action.type_name == UndoHistory.UNDO and xdo_action.type_name == Store.STORE_INIT:
-            log.debug(f"[undo/redo] early delete 1")
+            log.debug(
+                f"[undo/redo] early delete 1 {action.type_name} {xdo_action.type_name} {xdo_target.store_id()}"
+            )
             await xdo_target.delete(undoable=False)
-            return
         elif action.type_name == UndoHistory.REDO and xdo_action.type_name == Store.STORE_DELETE:
-            log.debug(f"[undo/redo] early delete 2")
+            log.debug(
+                f"[undo/redo] early delete 2 {action.type_name} {xdo_action.type_name} {xdo_target.store_id()}"
+            )
             await xdo_target.delete(undoable=False)
-            return
+        else:
+            log.debug(f"[undo/redo] no store delete needed")
+            if not xdo_target:
+                log.debug(f"[undo/redo] No store {xdo_target_id}, building")
+                if action.type_name == UndoHistory.UNDO:
+                    state_element = 0
+                else:
+                    state_element = 1
 
-        if not xdo_target:
-            if action.type_name == UndoHistory.UNDO:
-                state_element = 0
-            else:
-                state_element = 1
+                type_id, obj_id = xdo_target_id.split(":")
+                type_ctor = self.store_factories.get(type_id)
+                if not type_ctor:
+                    log.debug(
+                        f"[undo/redo] early exit 3 {action.type_name} {xdo_action.type_name} {xdo_target_id}"
+                    )
+                    return
 
-            type_id, obj_id = xdo_target_id.split(":")
-            type_ctor = self.store_factories.get(type_id)
-            if not type_ctor:
-                log.debug(f"[undo/redo] early exit 3 {xdo_target_id} {xdo_target} {xdo_action}")
-                return
+                kwargs = {"id": obj_id, **{k: v[state_element] for k, v in xdo_state_diff.items()}}
+                xdo_target = type_ctor(**kwargs)
+                if xdo_action.type_name == Store.STORE_DELETE:
+                    xdo_state_diff = xdo_action.payload.get("state_diff")
 
-            kwargs = {"id": obj_id, **{k: v[state_element] for k, v in xdo_state_diff.items()}}
-            xdo_target = type_ctor(**kwargs)
-            if xdo_action.type_name == Store.STORE_DELETE:
-                xdo_state_diff = xdo_action.payload.get("state_diff")
-
-        restore = xdo_target.action(
-            UndoableStore.RESTORE_STATE,
-            trigger=action,
-            action=xdo_action,
-            state_diff=xdo_state_diff,
-        )
-        log.debug(f"[undo/redo] restore={restore}")
-        yield restore
+            restore = xdo_target.action(
+                UndoableStore.RESTORE_STATE,
+                trigger=action,
+                action=xdo_action,
+                state_diff=xdo_state_diff,
+            )
+            log.debug(f"[undo/redo] restore={restore}")
+            yield restore
 
         if new_position == 0 and action.type_name == UndoHistory.UNDO:
             yield self.action(UndoHistory.PREPEND_HISTORY, value=hist_item, undoable=False)
+            log.debug(f"[undo/redo] setting position to 1")
             yield self.action(UndoHistory.SET_POSITION, value=1, undoable=False)
         else:
+            log.debug(f"[undo/redo] setting position to {new_position}")
             yield self.action(UndoHistory.SET_POSITION, value=new_position, undoable=False)

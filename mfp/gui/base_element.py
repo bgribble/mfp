@@ -124,7 +124,7 @@ class BaseElement(UndoableStore):
     last_id = 0
 
     def __init__(self, window, x, y, **kwargs):
-        if "id" not in kwargs:
+        if "id" not in kwargs or kwargs["id"] is None:
             self.id = BaseElement.last_id + 1
             BaseElement.last_id = self.id
         else:
@@ -208,7 +208,11 @@ class BaseElement(UndoableStore):
         # for interactive search
         self.highlight_text = None
 
-        super().__init__(window, x, y, id=self.id)
+        parent_kwargs = {"id": self.id}
+        if "undoable" in kwargs:
+            parent_kwargs["undoable"] = kwargs["undoable"]
+
+        super().__init__(window, x, y, **parent_kwargs)
 
     def __repr__(self):
         return "<%s %s>" % (type(self).__name__, id(self))
@@ -771,7 +775,6 @@ class BaseElement(UndoableStore):
         self.draw_ports()
         self.app_window.refresh(self)
 
-    @mutates("layer")
     def move_to_layer(self, layer):
         layer_child = False
         if layer and layer == self.layer:
