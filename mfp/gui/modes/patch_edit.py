@@ -20,11 +20,7 @@ from ..plot_element import PlotElement
 from ..slidemeter_element import FaderElement, BarMeterElement, DialElement
 from ..via_element import SendViaElement, ReceiveViaElement
 from ..via_element import SendSignalViaElement, ReceiveSignalViaElement
-from ..button_element import (
-    BangButtonElement,
-    ToggleButtonElement,
-    ToggleIndicatorElement,
-)
+from ..button_element import BangButtonElement, ToggleButtonElement, ToggleIndicatorElement
 
 
 class PatchEditMode(InputMode):
@@ -43,18 +39,10 @@ class PatchEditMode(InputMode):
     @classmethod
     def init_bindings(cls):
         cls.bind(
-            "edit-undo",
-            cls.undo,
-            helptext="Undo last edit",
-            keysym="C-z",
-            menupath="Edit > Undo",
+            "edit-undo", cls.undo, helptext="Undo last edit", keysym="C-z", menupath="Edit > Undo"
         )
         cls.bind(
-            "edit-redo",
-            cls.redo,
-            helptext="Redo last undo",
-            keysym="C-Z",
-            menupath="Edit > Redo",
+            "edit-redo", cls.redo, helptext="Redo last undo", keysym="C-Z", menupath="Edit > Redo"
         )
         cls.bind(
             "edit-cut",
@@ -271,10 +259,19 @@ class PatchEditMode(InputMode):
         )
 
     async def undo(self):
-        await self.window.undo_history.action(UndoHistory.UNDO).dispatch()
+        hist = self.window.undo_history
+        if hist.position >= len(hist.history):
+            self.window.hud_write("Nothing to undo.")
+            return True
+
+        await hist.dispatch_action(UndoHistory.UNDO)
 
     async def redo(self):
-        await self.window.undo_history.action(UndoHistory.REDO).dispatch()
+        hist = self.window.undo_history
+        if hist.position <= 0:
+            self.window.hud_write("Nothing to redo.")
+            return True
+        await hist.dispatch_action(UndoHistory.REDO)
 
     async def control_mode(self):
         if (
@@ -397,8 +394,7 @@ class PatchEditMode(InputMode):
                 self.manager.enable_minor_mode(self.selection_edit_mode)
         else:
             if isinstance(
-                self.selection_edit_mode,
-                (SingleSelectionEditMode, MultiSelectionEditMode),
+                self.selection_edit_mode, (SingleSelectionEditMode, MultiSelectionEditMode)
             ):
                 self.manager.disable_minor_mode(self.selection_edit_mode)
                 self.selection_edit_mode = None
@@ -424,20 +420,14 @@ class PatchEditMode(InputMode):
         self.disable_selection_mode()
 
     async def cut(self):
-        return await self.window.clipboard_cut(
-            (self.manager.pointer_x, self.manager.pointer_y)
-        )
+        return await self.window.clipboard_cut((self.manager.pointer_x, self.manager.pointer_y))
 
     async def copy(self):
-        return await self.window.clipboard_copy(
-            (self.manager.pointer_x, self.manager.pointer_y)
-        )
+        return await self.window.clipboard_copy((self.manager.pointer_x, self.manager.pointer_y))
 
     async def paste(self):
         return await self.window.clipboard_paste()
 
     async def duplicate(self):
-        await self.window.clipboard_copy(
-            (self.manager.pointer_x, self.manager.pointer_y)
-        )
+        await self.window.clipboard_copy((self.manager.pointer_x, self.manager.pointer_y))
         return await self.window.clipboard_paste()

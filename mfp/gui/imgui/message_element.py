@@ -62,9 +62,7 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
             text_color = "text-color:lit"
             self.click_triggered = max(0, self.click_triggered - 1)
 
-        nedit.push_style_color(
-            nedit.StyleColor.node_bg, self.get_color(fill_color).to_rgbaf()
-        )
+        nedit.push_style_color(nedit.StyleColor.node_bg, self.get_color(fill_color).to_rgbaf())
         nedit.push_style_color(
             nedit.StyleColor.node_border, self.get_color(stroke_color).to_rgbaf()
         )
@@ -137,7 +135,6 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
     async def label_changed_cb(self, *args):
         pass
 
-    @mutates("width", "height")
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
 
@@ -148,16 +145,12 @@ class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageE
 
 
 class ImguiPatchMessageElementImpl(
-    PatchMessageElement,
-    ImguiMessageElementImpl,
-    PatchMessageElementImpl,
+    PatchMessageElement, ImguiMessageElementImpl, PatchMessageElementImpl
 ):
     backend_name = "imgui"
 
 
 class ImguiTransientMessageElementImpl(
-    TransientMessageElement,
-    ImguiMessageElementImpl,
-    TransientMessageElementImpl,
+    TransientMessageElement, ImguiMessageElementImpl, TransientMessageElementImpl
 ):
     backend_name = "imgui"

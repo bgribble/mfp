@@ -124,6 +124,10 @@ class UndoHistory(UndoableStore):
         position = self.position
         atoms_open = self.atoms_open
 
+        if position >= len(self.history):
+            log.warning("[undo] Attempt to undo past the end of history")
+            return
+
         for hist_item in self.history[position:]:
             hist_store, hist_action, hist_diff = hist_item
             if hist_action.type_name == UndoHistory.ATOM_END:
@@ -158,6 +162,10 @@ class UndoHistory(UndoableStore):
         actions_count = 1
         position = self.position - 1
         atoms_open = self.atoms_open
+
+        if position <= 0:
+            log.warning("[redo] Attempt to redo with nothing undone")
+            return
 
         for hist_item in self.history[position:0:-1]:
             hist_store, hist_action, hist_diff = hist_item

@@ -376,18 +376,27 @@ class BaseElement(UndoableStore):
         previous_x = kwargs.get("previous_x", self.position_x)
         previous_y = kwargs.get("previous_y", self.position_y)
         undoable = kwargs.get("undoable", True)
-
         if update_state:
-            if previous_x is None or abs(x - previous_x) > self.TINY_DELTA:
+            dispatch_x = previous_x is None or abs(x - previous_x) > self.TINY_DELTA
+            dispatch_y = previous_y is None or abs(y - previous_y) > self.TINY_DELTA
+
+            if undoable and (dispatch_x or dispatch_y):
+                await self.app_window.undo_history.dispatch_action(UndoHistory.ATOM_START)
+
+            if dispatch_x:
                 await self.dispatch(
                     self.action(self.SET_POSITION_X, value=x, undoable=undoable),
                     previous=dict(position_x=previous_x),
                 )
-            if previous_y is None or abs(y - previous_y) > self.TINY_DELTA:
+
+            if dispatch_y:
                 await self.dispatch(
                     self.action(self.SET_POSITION_Y, value=y, undoable=undoable),
                     previous=dict(position_y=previous_y),
                 )
+
+            if undoable and (dispatch_x or dispatch_y):
+                await self.app_window.undo_history.dispatch_action(UndoHistory.ATOM_END)
         else:
             self.position_x = x
             self.position_y = y
@@ -543,6 +552,7 @@ class BaseElement(UndoableStore):
             await MFPGUI().mfp.set_gui_created(self.obj_id, True)
 
         self.app_window.refresh(self)
+        log.debug(f"{self.store_id()} dispatching ATOPM_END")
         await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
         return self.obj_id
 
