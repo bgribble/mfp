@@ -140,7 +140,7 @@ class ProcessorElement(BaseElement):
             self.set_label_text()
 
         if self.obj_id is not None and self.obj_state != self.OBJ_COMPLETE:
-            self.obj_state = self.OBJ_COMPLETE
+            await self.dispatch_setter(self.OBJ_STATE, self.OBJ_COMPLETE)
 
         if not self.show_label and self.children:
             self.label.hide()
@@ -167,7 +167,7 @@ class ProcessorElement(BaseElement):
             else:
                 self.label.set_text(f"{self.obj_type} {self.obj_args}")
 
-    @mutates("panel_mode")
+    @mutates("panel_mode", "obj_state", undoable=False)
     async def configure(self, params):
         need_update = False
 

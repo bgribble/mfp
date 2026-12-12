@@ -175,7 +175,6 @@ class AppWindowImpl(BackendInterface, ABC):
 
 def element_store_factory(element_type):
     def _inner(**kwargs):
-        log.debug(f"[factory] {element_type} {kwargs}")
         o = element_type.build(
             MFPGUI().appwin,
             kwargs.get("position_x", 0),
@@ -183,8 +182,11 @@ def element_store_factory(element_type):
             id=kwargs.get("id", None),
             undoable=False,
         )
+        log.debug(f"[factory] {o} {element_type}")
+
         MFPGUI().remember(o)
         MFPGUI().appwin.refresh(o)
+
         return o
 
     return _inner
@@ -526,7 +528,7 @@ class AppWindow(SignalMixin):
                 if obj is None:
                     return True
                 if not isinstance(obj, PatchDisplay):
-                    obj.move_to_layer(self.selected_layer)
+                    await obj.dispatch_setter("layer", self.selected_layer)
                     if obj not in self.selected:
                         await self.select(MFPGUI().recall(o))
         return False

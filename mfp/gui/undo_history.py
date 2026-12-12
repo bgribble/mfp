@@ -1,7 +1,13 @@
+from flopsy.action import Action
 from flopsy.store import Store
 from flopsy.reducer import reducer
 from flopsy.saga import saga
 from mfp import log
+
+
+class StoreTag:
+    def __init__(self, store):
+        self.store_id = store.store_id()
 
 
 class UndoableStore(Store):
@@ -25,6 +31,10 @@ class UndoableStore(Store):
         diff = action.payload.get("state_diff")
         if state in diff:
             next_state = diff.get(state)[0 if trigger_type == "UNDO" else 1]
+            if isinstance(next_state, StoreTag):
+                search_id = next_state.store_id
+                next_state = Store.find_store(next_state.store_id)
+                log.debug(f"[restore] StoreTag {search_id} found {next_state}")
             return next_state
         return previous
 
@@ -68,16 +78,29 @@ class UndoHistory(UndoableStore):
             not in (UndoableStore.RESTORE_STATE, UndoHistory.UNDO, UndoHistory.REDO)
             and action.payload.get("undoable") is not False
         ):
+            log.debug(f"[store_action] {store.store_id()} {action} {state_diff}")
+            clean_diff = {}
+            for state_var, state_values in state_diff.items():
+                oldval, newval = state_values
+                clean_diff[state_var] = (
+                    oldval if not isinstance(oldval, Store) else StoreTag(oldval),
+                    newval if not isinstance(newval, Store) else StoreTag(newval),
+                )
+            if "value" in action.payload and isinstance(action.payload["value"], Store):
+                clean_payload = action.payload.copy()
+                clean_payload["value"] = StoreTag(clean_payload["value"])
+                action = store.action(action.type_name, **clean_payload)
+
             if self.position == 0:
                 yield self.action(
                     self.PREPEND_HISTORY,
-                    value=[store.store_id(), action, state_diff],
+                    value=[store.store_id(), action, clean_diff],
                     undoable=False,
                 )
             else:
                 yield self.action(
                     self.REPLACE_HISTORY,
-                    value=[store.store_id(), action, state_diff],
+                    value=[store.store_id(), action, clean_diff],
                     position=self.position,
                     undoable=False,
                 )
@@ -209,18 +232,11 @@ class UndoHistory(UndoableStore):
         log.debug(f"[undo/redo] {action.type_name} {xdo_target_id} {xdo_action.type_name}")
         xdo_target = Store.find_store(xdo_target_id)
 
-        if action.type_name == UndoHistory.UNDO and xdo_action.type_name == Store.STORE_INIT:
-            log.debug(
-                f"[undo/redo] early delete 1 {action.type_name} {xdo_action.type_name} {xdo_target.store_id()}"
-            )
-            await xdo_target.delete(undoable=False)
-        elif action.type_name == UndoHistory.REDO and xdo_action.type_name == Store.STORE_DELETE:
-            log.debug(
-                f"[undo/redo] early delete 2 {action.type_name} {xdo_action.type_name} {xdo_target.store_id()}"
-            )
+        if (action.type_name == UndoHistory.UNDO and xdo_action.type_name == Store.STORE_INIT) or (
+            action.type_name == UndoHistory.REDO and xdo_action.type_name == Store.STORE_DELETE
+        ):
             await xdo_target.delete(undoable=False)
         else:
-            log.debug(f"[undo/redo] no store delete needed")
             if not xdo_target:
                 log.debug(f"[undo/redo] No store {xdo_target_id}, building")
                 if action.type_name == UndoHistory.UNDO:

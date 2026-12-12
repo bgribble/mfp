@@ -252,6 +252,13 @@ class BaseElement(UndoableStore):
     def restore_state(self, action, state, previous):
         new_state = super().restore_state(self, action, state, previous)
 
+        trigger = action.payload.get("trigger")
+        trigger_action = action.payload.get("action")
+        log.debug(f"[restore] trigger={trigger_action}")
+
+        if trigger.type_name == "REDO" and trigger_action.type_name == Store.STORE_INIT:
+            MFPGUI().appwin.register(self)
+
         if state in ("position_x", "position_y", "position_z"):
             self.position_set = True
         elif state == "layer":
@@ -460,7 +467,7 @@ class BaseElement(UndoableStore):
         self._all_styles = self.combine_styles()
         yield self.send_params()
 
-    async def create(self, obj_type, init_args):
+    async def create(self, obj_type, init_args, undoable=True):
         scopename = self.layer.scope
         patchname = self.layer.patch.obj_name
         connections_out = self.connections_out
@@ -502,58 +509,54 @@ class BaseElement(UndoableStore):
             self.tags["errorcount"] = 1
             self.update_badge()
             return None
-        else:
-            self.obj_id = objinfo["obj_id"]
+
+        # await self.dispatch_setter("obj_id", objinfo["obj_id"])
 
         if self.layer is not None and objinfo and isinstance(objinfo, dict):
             objinfo["layername"] = self.layer.name
 
         objinfo["obj_type"] = obj_type
-        objinfo["obj_state"] = self.obj_state
+        # objinfo["obj_state"] = self.OBJ_COMPLETE
+        objinfo["undoable"] = undoable
 
         # init state from objinfo
         await self.dispatch(
-            Action(self, self.CREATE_OBJECT, objinfo), previous=dict(obj_state=None)
+            self.action(self.CREATE_OBJECT, **objinfo), previous=dict(obj_state=None, obj_id=None)
         )
 
-        if self.obj_id is not None:
-            MFPGUI().remember(self)
-            await self.configure(objinfo)
+        MFPGUI().remember(self)
+        await self.configure(objinfo)
 
-            # rebuild connections if necessary
-            for c in connections_in:
-                if c.obj_2 is self and c.port_2 >= self.num_inlets:
-                    c.obj_2 = None
-                    await c.delete()
-                elif c.obj_1 is None or c.obj_2 is None:
-                    await c.delete()
-                else:
-                    self.connections_in.append(c)
-                    if not c.dashed:
-                        await MFPGUI().mfp.connect(
-                            c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2
-                        )
+        # rebuild connections if necessary
+        for c in connections_in:
+            if c.obj_2 is self and c.port_2 >= self.num_inlets:
+                c.obj_2 = None
+                await c.delete()
+            elif c.obj_1 is None or c.obj_2 is None:
+                await c.delete()
+            else:
+                self.connections_in.append(c)
+                if not c.dashed:
+                    await MFPGUI().mfp.connect(c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2)
 
-            for c in connections_out:
-                if c.obj_1 is self and c.port_1 >= self.num_outlets:
-                    c.obj_1 = None
-                    await c.delete()
-                elif c.obj_1 is None or c.obj_2 is None:
-                    await c.delete()
-                else:
-                    self.connections_out.append(c)
-                    if not c.dashed:
-                        await MFPGUI().mfp.connect(
-                            c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2
-                        )
-            self.draw_ports()
-            self.send_params()
+        for c in connections_out:
+            if c.obj_1 is self and c.port_1 >= self.num_outlets:
+                c.obj_1 = None
+                await c.delete()
+            elif c.obj_1 is None or c.obj_2 is None:
+                await c.delete()
+            else:
+                self.connections_out.append(c)
+                if not c.dashed:
+                    await MFPGUI().mfp.connect(c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2)
+        self.draw_ports()
+        self.send_params()
 
-            await MFPGUI().mfp.set_gui_created(self.obj_id, True)
+        await MFPGUI().mfp.set_gui_created(self.obj_id, True)
 
         self.app_window.refresh(self)
-        log.debug(f"{self.store_id()} dispatching ATOPM_END")
-        await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
+        if undoable:
+            await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
         return self.obj_id
 
     @reducer(
@@ -574,6 +577,9 @@ class BaseElement(UndoableStore):
         Initialize store from creation payload
         """
         objinfo = action.payload
+        log.debug(
+            f"[CREATE_OBJECT] {action.type_name} {state} {objinfo.get(state)} was {previous_value}"
+        )
         if state in (
             "obj_id",
             "obj_type",

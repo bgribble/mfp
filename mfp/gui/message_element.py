@@ -73,8 +73,18 @@ class MessageElement(BaseElement):
         if "obj_state" in state_diff and state_diff["obj_state"][0] == None:
             return
 
+        if action.type_name == MessageElement.RESTORE_STATE:
+            undoable = False
+        else:
+            undoable = True
+
         if self.obj_type:
-            yield await self.label_edit_finish(None, f"{self.obj_args}")
+            log.debug(f"[message] recreate_element {action} {state_diff}")
+            yield await self.label_edit_finish(
+                None,
+                f"{self.obj_args}",
+                undoable=(action.type_name != MessageElement.RESTORE_STATE),
+            )
 
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
@@ -105,10 +115,11 @@ class MessageElement(BaseElement):
         self.obj_state = self.OBJ_HALFCREATED
         await self.update()
 
-    async def label_edit_finish(self, widget=None, text=None, aborted=False):
+    async def label_edit_finish(self, widget=None, text=None, aborted=False, undoable=True):
         if text is not None and not aborted and text != self.message_text:
             self.message_text = text
-            await self.create(self.proc_type, self.message_text)
+            log.debug("[message] label_edit_finish creating message obj")
+            await self.create(self.proc_type, self.message_text, undoable=undoable)
 
         if self.obj_id is not None:
             self.obj_state = self.OBJ_COMPLETE

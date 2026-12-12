@@ -62,8 +62,9 @@ class ConnectionElement(BaseElement):
         obj_1 = kwargs.get("obj_1")
         px, py = obj_1.get_position() if obj_1 is not None else (0, 0)
         id_arg = kwargs.get("id", None)
+        undoable = kwargs.get("undoable", True)
 
-        connection = backend(window, px, py, id=id_arg)
+        connection = backend(window, px, py, id=id_arg, undoable=undoable)
         connection.obj_1 = obj_1
         connection.port_1 = kwargs.get("port_1")
         connection.obj_2 = kwargs.get("obj_2")
@@ -95,7 +96,7 @@ class ConnectionElement(BaseElement):
         await self.dispatch_setter("dashed", dashed)
 
         if obj_1.layer and obj_1.layer != self.layer:
-            self.move_to_layer(obj_1.layer)
+            await self.dispatch_setter("layer", obj_1.layer)
 
         await self.dispatch_setter("position_z", obj_1.position_z)
 
