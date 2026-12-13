@@ -254,9 +254,12 @@ class BaseElement(UndoableStore):
 
         trigger = action.payload.get("trigger")
         trigger_action = action.payload.get("action")
-        log.debug(f"[restore] trigger={trigger_action}")
 
-        if trigger.type_name == "REDO" and trigger_action.type_name == Store.STORE_INIT:
+        if (
+            trigger.type_name == "REDO"
+            and trigger_action.type_name == Store.STORE_INIT
+            and state == "display_type"
+        ):
             MFPGUI().appwin.register(self)
 
         if state in ("position_x", "position_y", "position_z"):

@@ -186,7 +186,7 @@ class UndoHistory(UndoableStore):
         position = self.position - 1
         atoms_open = self.atoms_open
 
-        if position <= 0:
+        if position < 0:
             log.warning("[redo] Attempt to redo with nothing undone")
             return
 

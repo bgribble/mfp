@@ -70,6 +70,7 @@ class ConnectionMode(InputMode):
 
         if self.source_obj is None or self.dest_obj is None:
             if self.connection:
+                log.debug("[mode] update deleting connection")
                 await self.connection.delete()
                 self.connection = None
             return True

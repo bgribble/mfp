@@ -101,7 +101,9 @@ class ProcessorElement(BaseElement):
 
         if self.obj_type:
             args = f" {self.obj_args}" if self.obj_args is not None else ""
-            yield await self.label_edit_finish(None, f"{self.obj_type}{args}")
+            yield await self.label_edit_finish(
+                None, f"{self.obj_type}{args}", undoable=(action.type_name != self.RESTORE_STATE)
+            )
 
     @saga("show_label")
     async def change_label_offset(self, action, state_diff, previous):
@@ -115,7 +117,7 @@ class ProcessorElement(BaseElement):
                 child.export_offset_y -= 18
                 await child.move(child.position_x, child.position_y - 18)
 
-    async def label_edit_finish(self, widget, text=None, aborted=False):
+    async def label_edit_finish(self, widget, text=None, aborted=False, undoable=True):
         log.debug(f"[processor] label_edit_finish {self} {text}")
         if text is not None and not aborted:
             obj_type = None
@@ -135,7 +137,7 @@ class ProcessorElement(BaseElement):
                 else:
                     obj_args = None
 
-            await self.create(obj_type, obj_args)
+            await self.create(obj_type, obj_args, undoable=undoable)
 
             self.set_label_text()
 
