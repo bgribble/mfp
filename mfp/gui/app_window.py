@@ -443,6 +443,12 @@ class AppWindow(SignalMixin):
         self.refresh(b)
         await self.select(b)
         await b.begin_edit()
+
+        if not b.obj_ready:
+            await b.obj_ready_event.wait()
+
+        await self.undo_history.action(UndoHistory.ATOM_END).dispatch()
+
         return b
 
     async def quit(self, *rest):

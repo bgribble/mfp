@@ -6,6 +6,7 @@ A patch element is the parent of all GUI entities backed by MFP objects
 Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
 """
 
+import asyncio
 from abc import ABCMeta, abstractmethod
 from flopsy import Action, Store, mutates, reducer, saga
 from mfp.gui_main import MFPGUI
@@ -137,6 +138,8 @@ class BaseElement(UndoableStore):
         self.obj_type = None
         self.obj_args = None
         self.obj_state = self.OBJ_COMPLETE
+        self.obj_ready = False
+        self.obj_ready_event = asyncio.Event()
         self.scope = None
         self.num_inlets = 1
         self.num_outlets = 0
@@ -558,8 +561,10 @@ class BaseElement(UndoableStore):
         await MFPGUI().mfp.set_gui_created(self.obj_id, True)
 
         self.app_window.refresh(self)
-        if undoable:
-            await self.app_window.undo_history.action(UndoHistory.ATOM_END).dispatch()
+
+        self.obj_ready = True
+        self.obj_ready_event.set()
+
         return self.obj_id
 
     @reducer(
@@ -580,9 +585,6 @@ class BaseElement(UndoableStore):
         Initialize store from creation payload
         """
         objinfo = action.payload
-        log.debug(
-            f"[CREATE_OBJECT] {action.type_name} {state} {objinfo.get(state)} was {previous_value}"
-        )
         if state in (
             "obj_id",
             "obj_type",
