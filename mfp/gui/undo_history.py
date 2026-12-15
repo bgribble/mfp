@@ -78,7 +78,6 @@ class UndoHistory(UndoableStore):
             not in (UndoableStore.RESTORE_STATE, UndoHistory.UNDO, UndoHistory.REDO)
             and action.payload.get("undoable") is not False
         ):
-            log.debug(f"[store_action] {store.store_id()} {action} {state_diff}")
             clean_diff = {}
             for state_var, state_values in state_diff.items():
                 oldval, newval = state_values

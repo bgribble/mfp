@@ -516,19 +516,21 @@ class BaseElement(UndoableStore):
             self.update_badge()
             return None
 
-        # await self.dispatch_setter("obj_id", objinfo["obj_id"])
-
         if self.layer is not None and objinfo and isinstance(objinfo, dict):
             objinfo["layername"] = self.layer.name
 
         objinfo["obj_type"] = obj_type
         # objinfo["obj_state"] = self.OBJ_COMPLETE
         objinfo["undoable"] = undoable
+        new_obj_id = objinfo.get("obj_id")
+        del objinfo["obj_id"]
 
         # init state from objinfo
         await self.dispatch(
             self.action(self.CREATE_OBJECT, **objinfo), previous=dict(obj_state=None, obj_id=None)
         )
+
+        await self.dispatch(self.action(self.SET_OBJ_ID, value=new_obj_id, undoable=undoable))
 
         MFPGUI().remember(self)
         await self.configure(objinfo)
@@ -568,7 +570,6 @@ class BaseElement(UndoableStore):
         return self.obj_id
 
     @reducer(
-        "obj_id",
         "scope",
         "num_inlets",
         "num_outlets",
@@ -586,7 +587,6 @@ class BaseElement(UndoableStore):
         """
         objinfo = action.payload
         if state in (
-            "obj_id",
             "obj_type",
             "obj_state",
             "scope",
