@@ -102,6 +102,7 @@ class BaseElement(UndoableStore):
     """
 
     store_attrs = BASE_STORE_ATTRS
+    store_undoable = True
 
     style_defaults = {
         "porthole-width": 8,
@@ -213,7 +214,9 @@ class BaseElement(UndoableStore):
 
         parent_kwargs = {"id": self.id}
         if "undoable" in kwargs:
-            parent_kwargs["undoable"] = kwargs["undoable"]
+            parent_kwargs["undoable"] = kwargs["undoable"] and self.store_undoable
+        if not self.store_undoable:
+            parent_kwargs["undoable"] = False
 
         super().__init__(window, x, y, **parent_kwargs)
 
@@ -388,7 +391,8 @@ class BaseElement(UndoableStore):
         update_state = kwargs.get("update_state", True)
         previous_x = kwargs.get("previous_x", self.position_x)
         previous_y = kwargs.get("previous_y", self.position_y)
-        undoable = kwargs.get("undoable", True)
+        undoable = kwargs.get("undoable", True) and self.store_undoable
+
         if update_state:
             dispatch_x = previous_x is None or abs(x - previous_x) > self.TINY_DELTA
             dispatch_y = previous_y is None or abs(y - previous_y) > self.TINY_DELTA
@@ -446,21 +450,25 @@ class BaseElement(UndoableStore):
         yield self.send_params()
 
     async def delete(self, delete_obj=True, **kwargs):
+        undoable = kwargs.get("undoable", True) and self.store_undoable
         MFPGUI().appwin.unregister(self)
         if isinstance(self.container, BaseElement) and self in self.container.children:
             self.container.children.remove(self)
 
         for conn in [c for c in self.connections_out]:
-            await conn.delete(delete_obj=delete_obj)
+            await conn.delete(delete_obj=delete_obj, undoable=undoable)
         for conn in [c for c in self.connections_in]:
-            await conn.delete(delete_obj=delete_obj)
+            await conn.delete(delete_obj=delete_obj, undoable=undoable)
 
         if delete_obj and self.obj_id is not None and not self.is_export:
             await MFPGUI().mfp.delete(self.obj_id)
 
         self.obj_id = None
         self.obj_state = self.OBJ_DELETED
-        await super().delete(**kwargs)
+        parent_kwargs = kwargs.copy()
+        if not self.store_undoable:
+            parent_kwargs["undoable"] = False
+        await super().delete(**parent_kwargs)
 
     @reducer("layer")
     def SET_LAYER(self, action, state, previous):
@@ -480,6 +488,8 @@ class BaseElement(UndoableStore):
         connections_in = self.connections_in
         self.connections_out = []
         self.connections_in = []
+
+        undoable = undoable and self.store_undoable
 
         # FIXME: optional name-root argument?  Need to pass the number at all,
         # with the scope handling it?
@@ -520,7 +530,6 @@ class BaseElement(UndoableStore):
             objinfo["layername"] = self.layer.name
 
         objinfo["obj_type"] = obj_type
-        # objinfo["obj_state"] = self.OBJ_COMPLETE
         objinfo["undoable"] = undoable
         new_obj_id = objinfo.get("obj_id")
         del objinfo["obj_id"]

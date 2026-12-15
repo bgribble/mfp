@@ -90,7 +90,14 @@ class UndoHistory(UndoableStore):
                 clean_payload["value"] = StoreTag(clean_payload["value"])
                 action = store.action(action.type_name, **clean_payload)
 
-            if self.position == 0:
+            if (
+                self.position == 0
+                and action.type_name == self.ATOM_END
+                and self.history[0][1].type_name == self.ATOM_START
+            ):
+                # Remove an ATOM_START/ATOM_END pair (they are a no-op)
+                yield self.action(self.TRIM_HISTORY, position=self.position, undoable=False)
+            elif self.position == 0:
                 yield self.action(
                     self.PREPEND_HISTORY,
                     value=[store.store_id(), action, clean_diff],
@@ -134,6 +141,11 @@ class UndoHistory(UndoableStore):
         value = action.payload.get("value")
         position = action.payload.get("position")
         return [value] + previous[position:]
+
+    @reducer("history")
+    def trim_history(self, action, state, previous):
+        position = action.payload.get("position")
+        return previous[position + 1 :]
 
     @saga
     async def undo_atom(self, action, state_diff, previous):

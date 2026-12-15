@@ -195,6 +195,8 @@ class TransientMessageElementImpl(BackendInterface, metaclass=ABCMeta):
 
 
 class TransientMessageElement(MessageElement):
+    store_undoable = False
+
     ELBOW_ROOM = 40
 
     def __init__(self, window, x, y, **kwargs):
@@ -222,7 +224,12 @@ class TransientMessageElement(MessageElement):
     def _make_connections(self):
         for to in self.target_obj:
             c = ConnectionElement.build(
-                self.app_window, obj_1=self, port_1=0, obj_2=to, port_2=self.target_port
+                self.app_window,
+                obj_1=self,
+                port_1=0,
+                obj_2=to,
+                port_2=self.target_port,
+                undoable=False,
             )
             c.panel_enable = True
             c.move_to_layer(self.app_window.active_layer())
@@ -265,11 +272,14 @@ class TransientMessageElement(MessageElement):
             for to in self.target_obj:
                 if to is not self:
                     await MFPGUI().mfp.eval_and_send(to.obj_id, self.target_port, self.message_text)
+        self.obj_ready = True
+        self.obj_ready_event.set()
+
         for to in self.target_obj:
             await self.app_window.select(to)
         self.message_text = None
         await self.app_window.unselect(self)
-        await self.delete()
+        await self.delete(undoable=False)
         if isinstance(self.app_window.input_mgr.major_mode, PatchEditMode):
             self.app_window.input_mgr.major_mode.update_selection_mode()
 
