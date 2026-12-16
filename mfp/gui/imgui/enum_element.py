@@ -8,18 +8,13 @@ from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
 from flopsy import mutates
 
 from .base_element import ImguiBaseElementImpl
-from ..enum_element import (
-    EnumElement,
-    EnumElementImpl
-)
+from ..enum_element import EnumElement, EnumElementImpl
 
 
 class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
     backend_name = "imgui"
 
-    style_defaults = {
-        'padding': dict(left=12, top=2, right=4, bottom=2)
-    }
+    style_defaults = {"padding": dict(left=12, top=2, right=4, bottom=2)}
 
     def __init__(self, window, x, y, **kwargs):
         super().__init__(window, x, y, **kwargs)
@@ -27,7 +22,7 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
         self.min_width = self.width = 24
         self.min_height = self.height = 12
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates("position_x", "position_y", "width", "height", undoable=False)
     def render(self):
         """
         enum element
@@ -37,23 +32,19 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
         * semicircular ports
         """
         # style
-        padding = self.get_style('padding')
+        padding = self.get_style("padding")
         padding_tpl = (
-            padding.get('left', 0),
-            padding.get('top', 0),
-            padding.get('right', 0),
-            padding.get('bottom', 0)
+            padding.get("left", 0),
+            padding.get("top", 0),
+            padding.get("right", 0),
+            padding.get("bottom", 0),
         )
         nedit.push_style_var(nedit.StyleVar.node_rounding, 0.0)
         nedit.push_style_var(nedit.StyleVar.node_padding, ImVec4(*padding_tpl))
         nedit.push_style_var(nedit.StyleVar.node_border_width, 1.25)
+        nedit.push_style_color(nedit.StyleColor.node_bg, self.get_color("fill-color").to_rgbaf())
         nedit.push_style_color(
-            nedit.StyleColor.node_bg,
-            self.get_color('fill-color').to_rgbaf()
-        )
-        nedit.push_style_color(
-            nedit.StyleColor.node_border,
-            self.get_color('stroke-color').to_rgbaf()
+            nedit.StyleColor.node_border, self.get_color("stroke-color").to_rgbaf()
         )
 
         ##########################
@@ -61,10 +52,7 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
         if self.node_id is None:
             self.node_id = nedit.NodeId.create()
             self.position_set = False
-            nedit.set_node_position(
-                self.node_id,
-                (self.position_x, self.position_y)
-            )
+            nedit.set_node_position(self.node_id, (self.position_x, self.position_y))
             nedit.set_node_z_position(self.node_id, self.position_z)
 
         imgui.push_style_var(imgui.StyleVar_.item_spacing, (0.0, 0.0))
@@ -109,23 +97,22 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
         draw_list.add_convex_poly_filled(
             [
                 (p_tl[0] + caret_off, p_tl[1] + caret_off),
-                (p_tl[0] + caret_off + caret_width, p_tl[1] + self.height/2),
+                (p_tl[0] + caret_off + caret_width, p_tl[1] + self.height / 2),
                 (p_tl[0] + caret_off, p_tl[1] + self.height - caret_off),
             ],
-            imgui.IM_COL32(150, 150, 150, 255)
+            imgui.IM_COL32(150, 150, 150, 255),
         )
 
         # render
         ##########################
 
         imgui.pop_style_var()
-        nedit.pop_style_color(2) # color
+        nedit.pop_style_color(2)  # color
         nedit.pop_style_var(3)
 
     def draw_ports(self):
         super().draw_ports()
 
-    @mutates('position_x', 'position_y')
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 
@@ -138,7 +125,5 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
     async def label_changed_cb(self, *args):
         pass
 
-    @mutates('width', 'height')
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
-

@@ -1,10 +1,10 @@
 #! /usr/bin/env python
-'''
+"""
 enum_element.py
 A patch element corresponding to a number box or enum selector
 
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 from abc import ABCMeta, abstractmethod
 from flopsy import saga, mutates
@@ -24,18 +24,23 @@ class EnumElementImpl(BackendInterface, metaclass=ABCMeta):
         pass
 
 
-class EnumElement (BaseElement):
+class EnumElement(BaseElement):
     display_type = "enum"
     proc_type = "enum"
     help_patch = "number.help.mfp"
+
+    store_type = "EnumElement"
     store_attrs = {
         **BaseElement.store_attrs,
         **{
-            'digits': ParamInfo(label="Digits", param_type=int, show=True),
-            'min_value': ParamInfo(label="Min value", param_type=float, show=True, null=True),
-            'max_value': ParamInfo(label="Max value", param_type=float, show=True, null=True),
-            'scientific': ParamInfo(label="Use scientific notation", param_type=bool, show=True),
-        }
+            "digits": ParamInfo(label="Digits", param_type=int, show=True),
+            "value": ParamInfo(
+                label="Min value", param_type=float, show=True, null=False, default=0
+            ),
+            "min_value": ParamInfo(label="Min value", param_type=float, show=True, null=True),
+            "max_value": ParamInfo(label="Max value", param_type=float, show=True, null=True),
+            "scientific": ParamInfo(label="Use scientific notation", param_type=bool, show=True),
+        },
     }
     PORT_TWEAK = 7
 
@@ -59,34 +64,32 @@ class EnumElement (BaseElement):
         self.label = TextWidget.build(self)
         self.label.set_position(4, 1)
         self.label.set_font_name(self.get_fontspec())
-        self.label.set_color(self.get_color('text-color'))
-        self.label.signal_listen('text-changed', self.text_changed_cb)
+        self.label.set_color(self.get_color("text-color"))
+        self.label.signal_listen("text-changed", self.text_changed_cb)
         self.label.set_text(self.format_value(self.value))
 
     @classmethod
     def get_backend(cls, backend_name):
         return EnumElementImpl.get_backend(backend_name)
 
-    @saga('obj_type', 'obj_args')
+    @saga("obj_type", "obj_args")
     async def recreate_element(self, action, state_diff, previous):
-        if "obj_state" in state_diff and state_diff['obj_state'][0] is None:
+        if "obj_state" in state_diff and state_diff["obj_state"][0] is None:
             return
 
         if self.obj_type:
-            args = f" {self.obj_args}" if self.obj_args is not None else ''
-            yield await self.label_edit_finish(
-                None, f"{self.obj_type}{args}"
-            )
+            args = f" {self.obj_args}" if self.obj_args is not None else ""
+            yield await self.label_edit_finish(None, f"{self.obj_type}{args}")
 
-    @saga('min_value', 'max_value', 'digits', 'scientific')
+    @saga("min_value", "max_value", "digits", "scientific")
     async def reformat_label(self, action, state_diff, previous):
         self.format_update()
         yield await self.update_value(self.value)
 
-    @saga('style')
+    @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         yield None
 
     def format_update(self):
@@ -104,7 +107,7 @@ class EnumElement (BaseElement):
         return self.format_str % value
 
     async def text_changed_cb(self, *args):
-        lwidth = self.label.get_property('width')
+        lwidth = self.label.get_property("width")
         bwidth = self.width
 
         new_w = None
@@ -113,8 +116,8 @@ class EnumElement (BaseElement):
         elif (bwidth > 35) and (lwidth < (bwidth - 20)):
             new_w = max(35, lwidth + 20)
 
-        if new_w is not None:
-            await self.set_size(new_w, self.height)
+        if new_w is not None and new_w != self.width:
+            await self.set_size(new_w, self.height, undoable=False)
 
     async def create_obj(self):
         if self.obj_id is None:
@@ -123,22 +126,23 @@ class EnumElement (BaseElement):
             print("EnumElement: could not create var obj")
         else:
             await MFPGUI().mfp.set_do_onload(self.obj_id, True)
-            self.obj_state = self.OBJ_COMPLETE
+            await self.dispatch_setter(self.OBJ_STATE, self.OBJ_COMPLETE)
 
         self.draw_ports()
         self.redraw()
 
-    @mutates('min_value', 'max_value')
+    @mutates("min_value", "max_value")
     async def set_bounds(self, lower, upper):
         self.min_value = lower
         self.max_value = upper
 
-        if ((self.min_value is not None and self.value < self.min_value)
-                or (self.max_value is not None and self.value > self.max_value)):
+        if (self.min_value is not None and self.value < self.min_value) or (
+            self.max_value is not None and self.value > self.max_value
+        ):
             await self.update_value(self.value)
         self.send_params()
 
-    async def update_value(self, value):
+    async def update_value(self, value, undoable=True, previous=None):
         if self.min_value is not None and value < self.min_value:
             value = self.min_value
 
@@ -147,13 +151,20 @@ class EnumElement (BaseElement):
 
         # called by enumcontrolmode
         str_rep = self.format_value(value)
-        self.label.set_text(str_rep)
-        self.value = float(str_rep)
+
+        await self.dispatch(
+            self.action(self.SET_VALUE, value=float(str_rep), undoable=undoable),
+            previous=dict(value=previous if previous is not None else self.value),
+        )
 
         if self.obj_id is None:
             await self.create_obj()
         if self.obj_id is not None:
             await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+
+    @saga("value")
+    async def post_value_update(self, action, state_diff, previous):
+        self.label.set_text(self.format_value(self.value))
 
     async def update(self):
         self.label.set_text(self.format_value(self.value))
@@ -172,6 +183,7 @@ class EnumElement (BaseElement):
             await MFPGUI().mfp.send(self.obj_id, 0, self.value)
         self.redraw()
 
+    @mutates("value", "scientific", "digits", "width", "height", undoable=False)
     async def configure(self, params):
         fmt_changed = False
         val_changed = False
@@ -201,22 +213,22 @@ class EnumElement (BaseElement):
         if fmt_changed or val_changed:
             self.label.set_text(self.format_value(self.value))
 
-        if 'width' in params:
-            del params['width']
-        if 'height' in params:
-            del params['height']
+        if "width" in params:
+            del params["width"]
+        if "height" in params:
+            del params["height"]
 
         await super().configure(params)
         self.redraw()
 
     def select(self):
         BaseElement.select(self)
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         self.redraw()
 
     def unselect(self):
         BaseElement.unselect(self)
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         self.redraw()
 
     async def make_edit_mode(self):

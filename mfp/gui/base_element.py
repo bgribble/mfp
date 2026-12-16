@@ -285,6 +285,8 @@ class BaseElement(UndoableStore):
         changed_w = not self.width or abs(width - self.width) > BaseElement.TINY_DELTA
         changed_h = not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
 
+        undoable = kwargs.get("undoable", True)
+
         if self.width and self.height and not changed_w and not changed_h:
             return
 
@@ -294,11 +296,13 @@ class BaseElement(UndoableStore):
         if update_state:
             if changed_w:
                 await self.dispatch(
-                    self.action(self.SET_WIDTH, value=width), previous=dict(width=prev_width)
+                    self.action(self.SET_WIDTH, value=width, undoable=undoable),
+                    previous=dict(width=prev_width),
                 )
             if changed_h:
                 await self.dispatch(
-                    self.action(self.SET_HEIGHT, value=height), previous=dict(height=prev_height)
+                    self.action(self.SET_HEIGHT, value=height, undoable=undoable),
+                    previous=dict(height=prev_height),
                 )
         else:
             self.width = width
