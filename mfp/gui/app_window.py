@@ -430,7 +430,7 @@ class AppWindow(SignalMixin):
         if y is None:
             y = self.input_mgr.pointer_y
 
-        await self.undo_history.action(UndoHistory.ATOM_START).dispatch()
+        await self.undo_history.action(UndoHistory.ATOM_START, label="Create element").dispatch()
 
         try:
             b = factory(self, x, y)

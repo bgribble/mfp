@@ -402,7 +402,9 @@ class BaseElement(UndoableStore):
             dispatch_y = previous_y is None or abs(y - previous_y) > self.TINY_DELTA
 
             if undoable and (dispatch_x or dispatch_y):
-                await self.app_window.undo_history.dispatch_action(UndoHistory.ATOM_START)
+                await self.app_window.undo_history.dispatch_action(
+                    UndoHistory.ATOM_START, label="Move selected"
+                )
 
             if dispatch_x:
                 await self.dispatch(

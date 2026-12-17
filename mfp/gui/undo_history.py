@@ -1,8 +1,11 @@
+from contextlib import aclosing
 from flopsy.action import Action
-from flopsy.store import Store
 from flopsy.reducer import reducer
 from flopsy.saga import saga
+from flopsy.store import Store
+
 from mfp import log
+from mfp.gui_main import MFPGUI
 
 
 class StoreTag:
@@ -149,8 +152,6 @@ class UndoHistory(UndoableStore):
 
     @saga
     async def undo_atom(self, action, state_diff, previous):
-        from contextlib import aclosing
-
         if action.type_name != UndoHistory.UNDO:
             return
 
@@ -162,6 +163,8 @@ class UndoHistory(UndoableStore):
             log.warning("[undo] Attempt to undo past the end of history")
             return
 
+        action_name = self.history[position][1].type_name
+
         for hist_item in self.history[position:]:
             hist_store, hist_action, hist_diff = hist_item
             if hist_action.type_name == UndoHistory.ATOM_END:
@@ -169,8 +172,12 @@ class UndoHistory(UndoableStore):
             elif hist_action.type_name == UndoHistory.ATOM_START:
                 atoms_open -= 1
             if atoms_open == 0:
+                if "label" in hist_action.payload:
+                    action_name = hist_action.payload.get("label")
                 break
             actions_count += 1
+
+        MFPGUI().appwin.hud_write(f"Undo: {action_name}")
 
         for loopnum in range(actions_count):
             state_diff = {"position": (position, position + 1)}
@@ -188,8 +195,6 @@ class UndoHistory(UndoableStore):
 
     @saga
     async def redo_atom(self, action, state_diff, previous):
-        from contextlib import aclosing
-
         if action.type_name != UndoHistory.REDO:
             return
 
@@ -201,15 +206,21 @@ class UndoHistory(UndoableStore):
             log.warning("[redo] Attempt to redo with nothing undone")
             return
 
+        action_name = self.history[position][1].type_name
+
         for hist_item in self.history[position:0:-1]:
             hist_store, hist_action, hist_diff = hist_item
             if hist_action.type_name == UndoHistory.ATOM_END:
                 atoms_open -= 1
             elif hist_action.type_name == UndoHistory.ATOM_START:
+                if "label" in hist_action.payload:
+                    action_name = hist_action.payload.get("label")
                 atoms_open += 1
             if atoms_open == 0:
                 break
             actions_count += 1
+
+        MFPGUI().appwin.hud_write(f"Redo: {action_name}")
 
         for loopnum in range(actions_count):
             state_diff = {"position": (position - 1, position)}
