@@ -35,7 +35,7 @@ class EnumElement(BaseElement):
         **{
             "digits": ParamInfo(label="Digits", param_type=int, show=True),
             "value": ParamInfo(
-                label="Min value", param_type=float, show=True, null=False, default=0
+                label="Current value", param_type=float, show=True, null=False, default=0
             ),
             "min_value": ParamInfo(label="Min value", param_type=float, show=True, null=True),
             "max_value": ParamInfo(label="Max value", param_type=float, show=True, null=True),

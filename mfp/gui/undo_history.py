@@ -64,6 +64,7 @@ class UndoHistory(UndoableStore):
     def monitor(self, store_type, factory=None):
         if store_type.store_type in self.store_types:
             return
+        log.debug(f"[monitor] {store_type} {store_type.store_type}")
         self.store_types[store_type.store_type] = store_type
         self.store_factories[store_type.store_type] = factory or store_type
         self.sagas[store_type.store_type] = store_type.install_saga(
@@ -76,6 +77,7 @@ class UndoHistory(UndoableStore):
             log.debug(f"  {pos}: {h}")
 
     async def store_action(self, store, action, state_diff, previous):
+        log.debug(f"[store_action] {store.store_id()} {action}")
         if (
             action.type_name
             not in (UndoableStore.RESTORE_STATE, UndoHistory.UNDO, UndoHistory.REDO)

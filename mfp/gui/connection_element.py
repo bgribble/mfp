@@ -129,7 +129,6 @@ class ConnectionElement(BaseElement):
     async def delete(self, delete_obj=True, **kwargs):
         for mode in self.app_window.input_mgr.minor_modes:
             if isinstance(mode, ConnectionMode) and mode.connection == self:
-                log.debug("[delete] connection mode is active")
                 mode.connection = None
                 self.app_window.input_mgr.disable_minor_mode(mode)
 

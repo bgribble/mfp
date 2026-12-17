@@ -469,12 +469,12 @@ class BaseElement(UndoableStore):
         if delete_obj and self.obj_id is not None and not self.is_export:
             await MFPGUI().mfp.delete(self.obj_id)
 
-        self.obj_id = None
-        self.obj_state = self.OBJ_DELETED
         parent_kwargs = kwargs.copy()
         if not self.store_undoable:
             parent_kwargs["undoable"] = False
         await super().delete(**parent_kwargs)
+        self.obj_id = None
+        self.obj_state = self.OBJ_DELETED
 
     @reducer("layer")
     def SET_LAYER(self, action, state, previous):
