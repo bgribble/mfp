@@ -10,10 +10,7 @@ from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
 from mfp import log
 from mfp.gui.base_element import BaseElement
 from .base_element import ImguiBaseElementImpl
-from ..text_element import (
-    TextElement,
-    TextElementImpl
-)
+from ..text_element import TextElement, TextElementImpl
 
 
 class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
@@ -23,28 +20,23 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
 
     def __init__(self, window, x, y, **kwargs):
         super().__init__(window, x, y, **kwargs)
-
         self.update_required = True
         self.min_width = 12
         self.min_height = 12
         self.position_set = False
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates("position_x", "position_y", "width", "height", undoable=False)
     def render(self):
         # style
         nedit.push_style_var(nedit.StyleVar.node_rounding, 1.0)
         nedit.push_style_var(nedit.StyleVar.node_padding, ImVec4(4, 2, 4, 2))
+        nedit.push_style_color(nedit.StyleColor.node_bg, self.get_color("fill-color").to_rgbaf())
         nedit.push_style_color(
-            nedit.StyleColor.node_bg,
-            self.get_color('fill-color').to_rgbaf()
-        )
-        nedit.push_style_color(
-            nedit.StyleColor.node_border,
-            self.get_color('stroke-color').to_rgbaf()
+            nedit.StyleColor.node_border, self.get_color("stroke-color").to_rgbaf()
         )
         imgui.push_style_var(imgui.StyleVar_.item_spacing, (0.0, 0.0))
 
-        if self.clickchange or self.get_style('border'):
+        if self.clickchange or self.get_style("border"):
             nedit.push_style_var(nedit.StyleVar.node_border_width, 1.0)
         else:
             nedit.push_style_var(nedit.StyleVar.node_border_width, 0)
@@ -54,10 +46,7 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
         if self.node_id is None:
             self.node_id = nedit.NodeId.create()
             self.position_set = False
-            nedit.set_node_position(
-                self.node_id,
-                (self.position_x, self.position_y)
-            )
+            nedit.set_node_position(self.node_id, (self.position_x, self.position_y))
             nedit.set_node_z_position(self.node_id, self.position_z)
 
         self.render_sync_with_imgui()
@@ -81,19 +70,13 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
             if self.min_width > self.MIN_WIDTH_THRESH:
                 available = self.min_width + padding
         else:
-            available = min(max(self.width, self.min_width), self.max_width)
+            available = min(max(self.width or 0, self.min_width), self.max_width)
             padding = 8
 
-        wrap_width = max(
-            min(self.max_width, available - padding),
-            self.min_width
-        )
+        wrap_width = max(min(self.max_width, available - padding), self.min_width)
 
         imgui.begin_table(
-            f"##{self.node_id}__table",
-            1,
-            imgui.TableFlags_.sizing_fixed_fit,
-            (wrap_width, 0)
+            f"##{self.node_id}__table", 1, imgui.TableFlags_.sizing_fixed_fit, (wrap_width, 0)
         )
         imgui.table_setup_column("content", 0, wrap_width)
         imgui.table_next_row()
@@ -163,6 +146,5 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
     async def label_changed_cb(self, *args):
         pass
 
-    @mutates('width', 'height')
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)

@@ -320,8 +320,8 @@ class AppWindow(SignalMixin):
 
         self.signal_listen("add", self.new_element_handler)
 
-    def new_element_handler(self, target, signal, status):
-        log.debug(f"new_element: {target} {signal} {status}")
+    def new_element_handler(self, target, signal, element):
+        log.debug(f"new_element: {target} {signal} {element}")
 
     def freewheel_handler(self, target, signal, status):
         self.freewheel_in_progress = status

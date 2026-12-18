@@ -431,7 +431,7 @@ class BaseElement(UndoableStore):
 
     @saga("code", "properties", "panel_enable")
     async def params_changed(self, action, state_diff, previous):
-        yield self.send_params()
+        self.send_params()
 
     @saga("position_x", "position_y", "position_z")
     async def position_changed(self, action, state_diff, previous):
@@ -453,7 +453,7 @@ class BaseElement(UndoableStore):
                 yield self.action(self.SET_PATCH_Y, value=self.position_y, undoable=False)
             if "position_z" in state_diff:
                 yield self.action(self.SET_PATCH_Z, value=self.position_z, undoable=False)
-        yield self.send_params()
+        self.send_params()
 
     async def delete(self, delete_obj=True, **kwargs):
         undoable = kwargs.get("undoable", True) and self.store_undoable
@@ -485,7 +485,7 @@ class BaseElement(UndoableStore):
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
-        yield self.send_params()
+        self.send_params()
 
     async def create(self, obj_type, init_args, undoable=True):
         scopename = self.layer.scope
