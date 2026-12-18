@@ -35,9 +35,7 @@ class UndoableStore(Store):
         if state in diff:
             next_state = diff.get(state)[0 if trigger_type == "UNDO" else 1]
             if isinstance(next_state, StoreTag):
-                search_id = next_state.store_id
                 next_state = Store.find_store(next_state.store_id)
-                log.debug(f"[restore] StoreTag {search_id} found {next_state}")
             return next_state
         return previous
 
@@ -64,7 +62,6 @@ class UndoHistory(UndoableStore):
     def monitor(self, store_type, factory=None):
         if store_type.store_type in self.store_types:
             return
-        log.debug(f"[monitor] {store_type} {store_type.store_type}")
         self.store_types[store_type.store_type] = store_type
         self.store_factories[store_type.store_type] = factory or store_type
         self.sagas[store_type.store_type] = store_type.install_saga(

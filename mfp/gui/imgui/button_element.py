@@ -27,9 +27,7 @@ from ..button_element import (
 class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElement):
     backend_name = "imgui"
 
-    style_defaults = {
-        'padding': dict(left=8, top=10, right=8, bottom=6)
-    }
+    style_defaults = {"padding": dict(left=8, top=10, right=8, bottom=6)}
 
     def __init__(self, window, x, y, **kwargs):
         super().__init__(window, x, y, **kwargs)
@@ -41,7 +39,7 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         self.position_set = False
         self.indicator_triggered = 0
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates("position_x", "position_y", "width", "height", undoable=False)
     def render(self):
         """
         button element: similar to a message, but with an inner
@@ -52,28 +50,22 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         inset_size = 3
 
         # style
-        padding = self.get_style('padding')
+        padding = self.get_style("padding")
         padding_tpl = (
-            padding.get('left', 0),
-            padding.get('top', 0),
-            padding.get('right', 0),
-            padding.get('bottom', 0)
+            padding.get("left", 0),
+            padding.get("top", 0),
+            padding.get("right", 0),
+            padding.get("bottom", 0),
         )
         nedit.push_style_var(nedit.StyleVar.node_rounding, border_round)
         nedit.push_style_var(nedit.StyleVar.node_padding, ImVec4(*padding_tpl))
         nedit.push_style_var(nedit.StyleVar.node_border_width, border_width)
 
-        nedit.push_style_color(
-            nedit.StyleColor.node_bg,
-            self.get_color('fill-color').to_rgbaf()
-        )
-        stroke_color = self.get_color('stroke-color')
-        fill_color = self.get_color('fill-color:lit')
+        nedit.push_style_color(nedit.StyleColor.node_bg, self.get_color("fill-color").to_rgbaf())
+        stroke_color = self.get_color("stroke-color")
+        fill_color = self.get_color("fill-color:lit")
 
-        nedit.push_style_color(
-            nedit.StyleColor.node_border,
-            stroke_color.to_rgbaf()
-        )
+        nedit.push_style_color(nedit.StyleColor.node_border, stroke_color.to_rgbaf())
         need_recenter = False
 
         ##########################
@@ -81,10 +73,7 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         if self.node_id is None:
             self.node_id = nedit.NodeId.create()
             self.position_set = False
-            nedit.set_node_position(
-                self.node_id,
-                (self.position_x, self.position_y)
-            )
+            nedit.set_node_position(self.node_id, (self.position_x, self.position_y))
             nedit.set_node_z_position(self.node_id, self.position_z)
             need_recenter = True
 
@@ -100,16 +89,16 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         draw_list = imgui.get_window_draw_list()
 
         # draw the box
-        corner = max(2, 0.1*min(self.width, self.height))
+        corner = max(2, 0.1 * min(self.width, self.height))
         if self.indicator or self.indicator_triggered:
             draw_list.add_rect_filled(
                 [
                     self.position_x + inset_size + border_width,
-                    self.position_y + inset_size + border_width
+                    self.position_y + inset_size + border_width,
                 ],
                 [
                     self.position_x + self.width - inset_size - border_width,
-                    self.position_y + self.height - inset_size - border_width
+                    self.position_y + self.height - inset_size - border_width,
                 ],
                 ColorDB().backend.im_col32(fill_color),
                 rounding=corner,
@@ -119,53 +108,44 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
             draw_list.add_rect_filled(
                 [
                     self.position_x + inset_size + border_width,
-                    self.position_y + inset_size + border_width
+                    self.position_y + inset_size + border_width,
                 ],
                 [
                     self.position_x + self.width - inset_size - border_width,
-                    self.position_y + self.height - inset_size - border_width
+                    self.position_y + self.height - inset_size - border_width,
                 ],
-                ColorDB().backend.im_col32(
-                    ColorDB().find(0xff, 0xff, 0xff, 0x50)
-                ),
+                ColorDB().backend.im_col32(ColorDB().find(0xFF, 0xFF, 0xFF, 0x50)),
                 rounding=corner,
                 flags=0,
             )
             draw_list.add_rect(
-                [
-                    self.position_x + inset_size,
-                    self.position_y + inset_size
-                ],
+                [self.position_x + inset_size, self.position_y + inset_size],
                 [
                     self.position_x + self.width - inset_size,
-                    self.position_y + self.height - inset_size
+                    self.position_y + self.height - inset_size,
                 ],
                 ColorDB().backend.im_col32(fill_color),
                 rounding=corner,
                 flags=0,
-                thickness=border_width
+                thickness=border_width,
             )
 
         # render the label. It gets moved around to be centered.
         if self.indicator or self.indicator_triggered:
-            self.label.set_color(self.get_color('text-color:lit'))
+            self.label.set_color(self.get_color("text-color:lit"))
         else:
-            self.label.set_color(self.get_color('text-color'))
+            self.label.set_color(self.get_color("text-color"))
 
         label_rendered = True
         imgui.begin_group()
         if self.label_text or (self.edit_mode and self.edit_mode.enabled):
-            imgui.set_cursor_pos((
-                self.position_x + self.label.position_x,
-                self.position_y + self.label.position_y
-            ))
+            imgui.set_cursor_pos(
+                (self.position_x + self.label.position_x, self.position_y + self.label.position_y)
+            )
             self.label.render()
         else:
             label_rendered = False
-            imgui.set_cursor_pos((
-                self.position_x,
-                self.position_y
-            ))
+            imgui.set_cursor_pos((self.position_x, self.position_y))
             imgui.dummy([1, 1])
         imgui.end_group()
 
@@ -221,7 +201,6 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         self.indicator_triggered = 2
         return False
 
-    @mutates('position_x', 'position_y')
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 
@@ -239,7 +218,9 @@ class ImguiBangButtonElementImpl(ImguiButtonElementImpl, BangButtonElement, Bang
     backend_name = "imgui"
 
 
-class ImguiToggleButtonElementImpl(ImguiButtonElementImpl, ToggleButtonElement, ToggleButtonElementImpl):
+class ImguiToggleButtonElementImpl(
+    ImguiButtonElementImpl, ToggleButtonElement, ToggleButtonElementImpl
+):
     backend_name = "imgui"
 
 

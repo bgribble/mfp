@@ -1,10 +1,10 @@
 #! /usr/bin/env python
-'''
+"""
 button_element.py
 A patch element corresponding to a "bang" or "toggle" style button
 
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 from abc import ABCMeta, abstractmethod
 from flopsy import saga, mutates
@@ -39,26 +39,23 @@ class ToggleIndicatorElementImpl(BackendInterface, metaclass=ABCMeta):
     pass
 
 
-class ButtonElement (BaseElement):
+class ButtonElement(BaseElement):
     proc_type = "var"
     help_patch = "button.help.mfp"
     style_defaults = {
-        'porthole-height': 3,
-        'porthole-width': 6,
-        'porthole-minspace': 8,
-        'porthole-border': 2,
-        'padding': dict(top=0, bottom=0, left=0, right=0),
+        "porthole-height": 3,
+        "porthole-width": 6,
+        "porthole-minspace": 8,
+        "porthole-border": 2,
+        "padding": dict(top=0, bottom=0, left=0, right=0),
     }
 
     extra_params = {
-        'label_text': ParamInfo(label="Button label", param_type=str, show=True),
-        'save_in_preset': ParamInfo(label="Save in preset", param_type=bool, show=True),
-        'message': ParamInfo(label="Message on click", param_type=str, show=True),
+        "label_text": ParamInfo(label="Button label", param_type=str, show=True),
+        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True),
+        "message": ParamInfo(label="Message on click", param_type=str, show=True),
     }
-    store_attrs = {
-        **BaseElement.store_attrs, **extra_params
-    }
-    dddebug = True
+    store_attrs = {**BaseElement.store_attrs, **extra_params}
 
     def __init__(self, window, x, y, **kwargs):
         super().__init__(window, x, y, **kwargs)
@@ -67,15 +64,15 @@ class ButtonElement (BaseElement):
         self.message = None
         self.value = None
 
-        padding = self.get_style('padding') or {}
+        padding = self.get_style("padding") or {}
         self.label = TextWidget.build(self)
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         self.label.set_font_name(self.get_fontspec())
-        self.label.signal_listen('text-changed', self.label_changed_cb)
+        self.label.signal_listen("text-changed", self.label_changed_cb)
         self.label.set_reactive(False)
-        self.label.set_position(padding.get('left', 0), padding.get('top', 0))
+        self.label.set_position(padding.get("left", 0), padding.get("top", 0))
 
-        self.label_text = ''
+        self.label_text = ""
         self.save_in_preset = False
         self.extra_action = None
 
@@ -87,26 +84,29 @@ class ButtonElement (BaseElement):
         return ButtonElementImpl.get_backend(backend_name)
 
     async def center_label(self):
-        label_halfwidth = self.label.get_property('width')/2.0
-        label_halfheight = self.label.get_property('height')/2.0
+        label_halfwidth = self.label.get_property("width") / 2.0
+        label_halfheight = self.label.get_property("height") / 2.0
 
-        padding = self.get_style('padding') or {}
+        padding = self.get_style("padding") or {}
         nwidth = self.width
         nheight = self.height
 
         if label_halfwidth > 1:
-            nwidth = max(self.width, 2*label_halfwidth + padding.get('left', 0) + padding.get('right', 0))
-            nheight = max(self.height, 2*label_halfheight + padding.get('top', 0) + padding.get('bottom', 0))
+            nwidth = max(
+                self.width, 2 * label_halfwidth + padding.get("left", 0) + padding.get("right", 0)
+            )
+            nheight = max(
+                self.height, 2 * label_halfheight + padding.get("top", 0) + padding.get("bottom", 0)
+            )
             if nwidth != self.width or nheight != self.height:
                 await self.set_size(nwidth, nheight)
 
         if nwidth and nheight:
             self.label.set_position(
-                nwidth/2.0-label_halfwidth,
-                nheight/2.0-label_halfheight-2
+                nwidth / 2.0 - label_halfwidth, nheight / 2.0 - label_halfheight - 2
             )
 
-    @saga('message', on_init=True)
+    @saga("message", on_init=True)
     async def message_changed(self, action, state_diff, previous):
         if "message" in state_diff:
             MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 1, self.message))
@@ -118,7 +118,7 @@ class ButtonElement (BaseElement):
         if self.label_text:
             self.label.set_markup(f"<b>{self.label_text}</b>")
         else:
-            self.label.set_markup('')
+            self.label.set_markup("")
         yield None
 
     @catchall
@@ -137,7 +137,7 @@ class ButtonElement (BaseElement):
             await self.center_label()
         self.redraw()
 
-    @mutates("message", "label_text")
+    @mutates("message", "label_text", undoable=False)
     async def configure(self, params):
         set_text = False
         if "value" in params and "message" not in params:
@@ -147,7 +147,7 @@ class ButtonElement (BaseElement):
             self.message = params.get("message")
 
         if "label_text" in params:
-            self.label_text = params.get("label_text", '')
+            self.label_text = params.get("label_text", "")
             set_text = True
 
         if set_text:
@@ -166,10 +166,10 @@ class ButtonElement (BaseElement):
         BaseElement.unselect(self)
         self.redraw()
 
-    @saga('style')
+    @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
-        self.label.set_color(self.get_color('text-color'))
+        self.label.set_color(self.get_color("text-color"))
         yield None
 
     async def make_edit_mode(self):
@@ -189,8 +189,9 @@ class ButtonElement (BaseElement):
         return ClickableControlMode(self.app_window, self, "Button control")
 
 
-class BangButtonElement (ButtonElement):
+class BangButtonElement(ButtonElement):
     display_type = "button"
+    store_type = "BangButtonElement"
 
     def __init__(self, window, x, y, **kwargs):
         self.message = Bang
@@ -216,18 +217,18 @@ class BangButtonElement (ButtonElement):
         return False
 
 
-class ToggleButtonElement (ButtonElement):
+class ToggleButtonElement(ButtonElement):
     display_type = "toggle"
 
     extra_params = {
-        'on_message': ParamInfo(label="Message on enable", param_type=PyLiteral, show=True),
-        'off_message': ParamInfo(label="Message on disable", param_type=PyLiteral, show=True),
-        'send_on_click': ParamInfo(label="Emit message when click-toggled", param_type=bool, show=True),
+        "on_message": ParamInfo(label="Message on enable", param_type=PyLiteral, show=True),
+        "off_message": ParamInfo(label="Message on disable", param_type=PyLiteral, show=True),
+        "send_on_click": ParamInfo(
+            label="Emit message when click-toggled", param_type=bool, show=True
+        ),
     }
-    store_attrs = {
-        **ButtonElement.store_attrs,
-        **extra_params
-    }
+    store_attrs = {**ButtonElement.store_attrs, **extra_params}
+    store_type = "ToggleButtonElement"
 
     def __init__(self, window, x, y, **kwargs):
         super().__init__(window, x, y, **kwargs)
@@ -239,6 +240,17 @@ class ToggleButtonElement (ButtonElement):
     def get_backend(cls, backend_name):
         return ToggleButtonElementImpl.get_backend(backend_name)
 
+    @saga("message")
+    async def post_message_update(self, action, state_diff, previous):
+        if self.obj_id is None:
+            return
+
+        if self.send_on_click:
+            MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 0, self.message))
+        else:
+            MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 1, self.message))
+        self.redraw()
+
     async def clicked(self, *args):
         message = None
         if self.indicator:
@@ -248,15 +260,10 @@ class ToggleButtonElement (ButtonElement):
             message = self.on_message
             self.indicator = True
 
-        if self.obj_id is not None:
-            if self.send_on_click:
-                MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 0, message))
-            else:
-                MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 1, message))
-        self.redraw()
+        await self.dispatch_setter(self.MESSAGE, message)
         return False
 
-    @mutates("on_message", "off_message", "send_on_click", "message", "value")
+    @mutates("on_message", "off_message", "send_on_click", "message", "value", undoable=False)
     async def configure(self, params):
         await super().configure(params)
 
@@ -271,7 +278,7 @@ class ToggleButtonElement (ButtonElement):
         if "value" in params:
             self.message = params.get("value")
         if "value" in params or "message" in params:
-            self.indicator = (self.message == self.on_message)
+            self.indicator = self.message == self.on_message
 
     async def create(self, init_type, init_args):
         await super().create(init_type, init_args)
@@ -282,7 +289,7 @@ class ToggleButtonElement (ButtonElement):
         return False
 
 
-class ToggleIndicatorElement (ToggleButtonElement):
+class ToggleIndicatorElement(ToggleButtonElement):
     display_type = "indicator"
 
     @classmethod
