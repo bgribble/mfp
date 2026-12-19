@@ -118,7 +118,6 @@ class ProcessorElement(BaseElement):
                 await child.move(child.position_x, child.position_y - 18)
 
     async def label_edit_finish(self, widget, text=None, aborted=False, undoable=True):
-        log.debug(f"[processor] label_edit_finish {self} {text}")
         if text is not None and not aborted:
             obj_type = None
             obj_args = None

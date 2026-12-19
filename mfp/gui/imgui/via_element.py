@@ -5,6 +5,7 @@ send/receive, signal/control - 4 types total
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
+
 from flopsy import mutates
 from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
 from ..colordb import ColorDB
@@ -17,7 +18,7 @@ from ..via_element import (
     ReceiveViaElement,
     ReceiveViaElementImpl,
     ReceiveSignalViaElement,
-    ReceiveSignalViaElementImpl
+    ReceiveSignalViaElementImpl,
 )
 from .base_element import ImguiBaseElementImpl
 
@@ -32,10 +33,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
     LABEL_FUDGE = 0
     LABEL_Y = 0
 
-    style_defaults = {
-        'porthole-width': 8,
-        'porthole-height': 8,
-    }
+    style_defaults = {"porthole-width": 8, "porthole-height": 8}
 
     def __init__(self, window, x, y, **kwargs):
         self.label = None
@@ -45,7 +43,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         self.position_remainder = 0.0
         self.position_set = False
 
-    @mutates('position_x')
+    @mutates("position_x", undoable=False)
     def recenter_label(self, *args):
         if not args:
             return
@@ -57,7 +55,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
             self.position_x = float(int(desired))
             self.position_set = True
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates("position_x", "position_y", "width", "height", undoable=False)
     def render(self):
         """
         via element - no node drawn, just the label and the port
@@ -69,14 +67,9 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         nedit.push_style_var(nedit.StyleVar.selected_node_border_width, 0.0)
         nedit.push_style_var(nedit.StyleVar.node_padding, ImVec4(4, 2, 4, 2))
         imgui.push_style_var(imgui.StyleVar_.item_spacing, (0.0, 0.0))
+        nedit.push_style_color(nedit.StyleColor.node_bg, ColorDB().find("transparent").to_rgbaf())
         nedit.push_style_color(
-            nedit.StyleColor.node_bg,
-            ColorDB().find('transparent').to_rgbaf()
-
-        )
-        nedit.push_style_color(
-            nedit.StyleColor.node_border,
-            ColorDB().find('transparent').to_rgbaf()
+            nedit.StyleColor.node_border, ColorDB().find("transparent").to_rgbaf()
         )
 
         ##########################
@@ -84,10 +77,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         if self.node_id is None:
             self.node_id = nedit.NodeId.create()
             self.position_set = False
-            nedit.set_node_position(
-                self.node_id,
-                (self.position_x, self.position_y)
-            )
+            nedit.set_node_position(self.node_id, (self.position_x, self.position_y))
             nedit.set_node_z_position(self.node_id, self.position_z)
 
         self.render_sync_with_imgui()
@@ -96,11 +86,11 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
 
         # node content: label plus space for the via blob
         imgui.begin_group()
-        if self.display_type in ('sendvia', 'sendsignalvia'):
+        if self.display_type in ("sendvia", "sendsignalvia"):
             imgui.dummy((1, self.VIA_SIZE - 1))
         self.label.render()
 
-        if self.display_type in ('recvvia', 'recvsignalvia'):
+        if self.display_type in ("recvvia", "recvsignalvia"):
             imgui.dummy((1, self.VIA_SIZE))
         imgui.end_group()
 
@@ -141,10 +131,10 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         draw_list = imgui.get_window_draw_list()
 
         outport = False
-        pw = self.get_style('porthole-width')
-        half_height = self.get_style('porthole-height') / 2.0
+        pw = self.get_style("porthole-width")
+        half_height = self.get_style("porthole-height") / 2.0
 
-        stroke_color = imgui.IM_COL32(*self.get_color('stroke-color').to_rgba())
+        stroke_color = imgui.IM_COL32(*self.get_color("stroke-color").to_rgba())
 
         if self.GLYPH_STYLE in ("empty_circled", "filled_circled"):
             arcsize = self.VIA_SIZE / 3.5
@@ -154,11 +144,11 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
             linewidth = 3
 
         if port_id[0] == BaseElement.PORT_IN:
-            if self.display_type in ('recvvia', 'recvsignalvia'):
+            if self.display_type in ("recvvia", "recvsignalvia"):
                 return
         elif port_id[0] == BaseElement.PORT_OUT:
             outport = True
-            if self.display_type in ('sendvia', 'sendsignalvia'):
+            if self.display_type in ("sendvia", "sendsignalvia"):
                 return
 
         if self.GLYPH_STYLE.startswith("empty"):
@@ -167,14 +157,11 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
                 arcsize,
                 stroke_color,
                 24,
-                linewidth
+                linewidth,
             )
         else:
             draw_list.add_circle_filled(
-                (px + pw / 2, py + half_height * (-1 if outport else 1)),
-                arcsize,
-                stroke_color,
-                24
+                (px + pw / 2, py + half_height * (-1 if outport else 1)), arcsize, stroke_color, 24
             )
 
         if self.GLYPH_STYLE.endswith("circled"):
@@ -183,7 +170,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
                 self.VIA_SIZE / 2.0,
                 stroke_color,
                 24,
-                linewidth
+                linewidth,
             )
 
     def port_position(self, port_dir, port_num):
@@ -201,7 +188,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         pos_x, pos_y = self.get_stage_position()
 
         ppos = self.port_position(port_dir, port_num)
-        pw = self.get_style('porthole-width')
+        pw = self.get_style("porthole-width")
         xoff = 0 if port_dir == BaseElement.PORT_OUT else pw
         return pos_x + self.width / 2 - xoff, pos_y + ppos[1]
 
@@ -221,14 +208,13 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         nedit.push_style_var(nedit.StyleVar.pin_border_width, 1)
         nedit.begin_pin(
             pin_id,
-            nedit.PinKind.input if port_id[0] == BaseElement.PORT_IN else nedit.PinKind.output
+            nedit.PinKind.input if port_id[0] == BaseElement.PORT_IN else nedit.PinKind.output,
         )
 
-        pw = self.get_style('porthole-width')
-        ph = self.get_style('porthole-height')
+        pw = self.get_style("porthole-width")
+        ph = self.get_style("porthole-height")
 
         outport = port_id[0] == BaseElement.PORT_OUT
-
 
         if self.GLYPH_STYLE in ("empty_circled", "filled_circled"):
             offset = 1 if not outport else -1
@@ -236,22 +222,19 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
             offset = 0
 
         nedit.pin_rect(
-            (px, py - (ph if outport else 0)),
-            (px + pw, py + ph - (ph if outport else 0)),
+            (px, py - (ph if outport else 0)), (px + pw, py + ph - (ph if outport else 0))
         )
-        nedit.pin_pivot_rect(
-            (px + pw/2, py + offset),
-            (px + pw/2, py + offset)
-        )
+        nedit.pin_pivot_rect((px + pw / 2, py + offset), (px + pw / 2, py + offset))
         port_rule = self.get_style("draw-ports") or "always"
-        draw_ports = port_rule != "never" and (port_rule != "selected" or self.selected) and port_id[1] == 0
+        draw_ports = (
+            port_rule != "never" and (port_rule != "selected" or self.selected) and port_id[1] == 0
+        )
         if draw_ports:
             self.render_port(port_id, px, py, dsp_port)
         nedit.end_pin()
         nedit.pop_style_var()
 
-
-    @mutates('position_x', 'position_y')
+    @mutates("position_x", "position_y")
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 
@@ -264,7 +247,6 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
     async def label_changed_cb(self, *args):
         pass
 
-    @mutates('width', 'height')
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
 
@@ -290,9 +272,7 @@ class ImguiSendSignalViaElementImpl(
         ImguiBaseViaElementImpl.redraw(self)
 
 
-class ImguiReceiveViaElementImpl(
-    ReceiveViaElementImpl, ImguiBaseViaElementImpl, ReceiveViaElement
-):
+class ImguiReceiveViaElementImpl(ReceiveViaElementImpl, ImguiBaseViaElementImpl, ReceiveViaElement):
     GLYPH_STYLE = "filled"
     LABEL_Y = 0
     LABEL_FUDGE = 2.5
