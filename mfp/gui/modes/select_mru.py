@@ -7,6 +7,7 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 from ..input_mode import InputMode
 
+from mfp import log
 from mfp.gui_main import MFPGUI
 
 

@@ -123,7 +123,7 @@ class MFPCommand:
         obj = MFPApp().recall(obj_id)
         if isinstance(obj, Processor):
             await obj.send(
-                MethodCall("add_output", port, from_lv2(event)),
+                MethodCall("add_output", port, from_lv2(data)),
                 port
             )
         return True
