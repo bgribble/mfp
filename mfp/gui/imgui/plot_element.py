@@ -110,7 +110,7 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
         self.send_params()
 
     # methods useful for interaction
-    @mutates('x_min', 'x_max', 'y_min', 'y_max')
+    @mutates('x_min', 'x_max', 'y_min', 'y_max', undoable=False)
     def set_bounds(self, x_min, y_min, x_max, y_max):
         if x_min is not None and x_min != self.x_min:
             self.x_min = x_min
@@ -135,7 +135,7 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
 
         return spec
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates('position_x', 'position_y', 'width', 'height', undoable=False)
     def render(self):
         """
         plot element

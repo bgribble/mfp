@@ -7,6 +7,8 @@ from PIL import Image
 
 from imgui_bundle import imgui, ImVec2
 
+from mfp import log as mfplog
+
 
 def create_glfw_window(name, width, height, icon_path):
     import glfw
