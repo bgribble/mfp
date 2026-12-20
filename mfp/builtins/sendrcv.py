@@ -1,9 +1,9 @@
 #! /usr/bin/env python
-'''
+"""
 sendrcv.py: Bus/virtual wire objects.
 
 Copyright (c) 2012-2015 Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 import asyncio
 import inspect
@@ -14,7 +14,7 @@ from .. import Uninit
 from mfp import log
 
 
-class Send (Processor):
+class Send(Processor):
     display_type = "sendvia"
     doc_tooltip_obj = "Send messages to a named receiver (create with 'send via' GUI object)"
     doc_tooltip_inlet = ["Message to send", "Update receiver (default: initarg 0)"]
@@ -33,7 +33,7 @@ class Send (Processor):
         # needed so that name changes happen timely
         self.hot_inlets = [0, 1]
 
-        extra=defs or {}
+        extra = defs or {}
         initargs, kwargs = self.parse_args(init_args, **extra)
         if len(initargs) > 1:
             self.dest_inlet = initargs[1]
@@ -43,7 +43,7 @@ class Send (Processor):
     def _mkdispname(self):
         nm = self.dest_name
         if self.dest_inlet:
-            nm += '/{}'.format(self.dest_inlet)
+            nm += "/{}".format(self.dest_inlet)
         return nm
 
     async def onload(self, phase):
@@ -61,8 +61,8 @@ class Send (Processor):
 
     def load(self, params):
         Processor.load(self, params)
-        gp = params.get('gui_params', {})
-        self.gui_params['label_text'] = gp.get("label_text") or self._mkdispname()
+        gp = params.get("gui_params", {})
+        self.gui_params["label_text"] = gp.get("label_text") or self._mkdispname()
 
     def save(self):
         prms = Processor.save(self)
@@ -73,9 +73,9 @@ class Send (Processor):
             name = label
             if "/" in label:
                 name, port = label.split("/", 1)
-            prms["initargs"] = f"\'{name}\', {port}"
+            prms["initargs"] = f"'{name}', {port}"
 
-        conns = prms['connections']
+        conns = prms["connections"]
         if conns and self.dest_obj:
             pruned = []
             for objid, port in conns[0]:
@@ -93,6 +93,7 @@ class Send (Processor):
     async def _wait_connect(self):
         async def send_recheck():
             return await self._connect(self.dest_name, self.dest_inlet, False)
+
         conn = None
         while not conn:
             await asyncio.sleep(0.1)
@@ -121,14 +122,13 @@ class Send (Processor):
         if obj is None:
             # usually we create a bus if needed.  if it's a reference to
             # another top-level patch, create it there
-            if ':' in self.dest_name:
-                patch_name, rest = self.dest_name.split(':', 1)
+            if ":" in self.dest_name:
+                patch_name, rest = self.dest_name.split(":", 1)
                 patch = MFPApp().patches.get(patch_name)
 
                 if patch:
                     self.dest_obj = await MFPApp().create(
-                        self.bus_type, "",
-                        patch, patch.default_scope, rest
+                        self.bus_type, "", patch, patch.default_scope, rest
                     )
                     self.dest_obj_owned = True
                 else:
@@ -141,8 +141,7 @@ class Send (Processor):
                 return False
             else:
                 self.dest_obj = await MFPApp().create(
-                    self.bus_type, "",
-                    self.patch, self.scope, self.dest_name
+                    self.bus_type, "", self.patch, self.scope, self.dest_name
                 )
                 self.dest_obj_owned = True
         else:
@@ -151,12 +150,12 @@ class Send (Processor):
 
         if self.dest_obj:
             if (
-                len(self.dest_obj.connections_in) < self.dest_inlet+1
+                len(self.dest_obj.connections_in) < self.dest_inlet + 1
                 or [self, 0] not in self.dest_obj.connections_in[self.dest_inlet]
             ):
                 await self.connect(0, self.dest_obj, self.dest_inlet, False)
 
-        #self.init_args = '"%s", %s' % (self.dest_name, self.dest_inlet)
+        # self.init_args = '"%s", %s' % (self.dest_name, self.dest_inlet)
 
         if self.inlets[0] is not Uninit:
             await self.trigger()
@@ -190,11 +189,13 @@ class Send (Processor):
 
     def tooltip_extra(self):
         return "<b>Connected to:</b> %s/%s (%s)" % (
-            self.dest_name, self.dest_inlet,
-            self.dest_obj.obj_id if self.dest_obj else "none")
+            self.dest_name,
+            self.dest_inlet,
+            self.dest_obj.obj_id if self.dest_obj else "none",
+        )
 
 
-class SendSignal (Send):
+class SendSignal(Send):
     doc_tooltip_obj = "Send signals to the specified name"
     display_type = "sendsignalvia"
     bus_type = "bus~"
@@ -213,7 +214,7 @@ class SendSignal (Send):
         # needed so that name changes happen timely
         self.hot_inlets = [0, 1]
 
-        extra=defs or {}
+        extra = defs or {}
         initargs, kwargs = self.parse_args(init_args, **extra)
         if len(initargs) > 1:
             self.dest_inlet = initargs[1]
@@ -226,7 +227,7 @@ class SendSignal (Send):
         await self.dsp_init("noop~")
 
 
-class MessageBus (Processor):
+class MessageBus(Processor):
     display_type = "hidden"
     do_onload = False
     save_to_patch = False
@@ -255,7 +256,7 @@ class MessageBus (Processor):
                 await rv
 
 
-class SignalBus (Processor):
+class SignalBus(Processor):
     display_type = "hidden"
     do_onload = False
     save_to_patch = False
@@ -272,18 +273,18 @@ class SignalBus (Processor):
         self.outlets[0] = self.inlets[0]
 
 
-class Recv (Processor):
+class Recv(Processor):
     display_type = "recvvia"
 
     clone_connect_inbound = False
 
-    doc_tooltip_obj = "Receive messages to the specified name"
+    doc_tooltip_obj = "Receive messages from the specified name"
     doc_tooltip_inlet = ["Passthru input"]
     doc_tooltip_outlet = ["Passthru output"]
 
     def __init__(self, init_type, init_args, patch, scope, name, defs=None):
         Processor.__init__(self, 2, 1, init_type, init_args, patch, scope, name, defs)
-        extra=defs or {}
+        extra = defs or {}
         initargs, kwargs = self.parse_args(init_args, **extra)
 
         self.src_name = self.name
@@ -309,7 +310,7 @@ class Recv (Processor):
     def _mkdispname(self):
         nm = self.src_name
         if self.src_outlet:
-            nm += '/{}'.format(self.src_outlet)
+            nm += "/{}".format(self.src_outlet)
         return nm
 
     async def method(self, message, inlet):
@@ -323,8 +324,8 @@ class Recv (Processor):
 
     def load(self, params):
         Processor.load(self, params)
-        gp = params.get('gui_params', {})
-        self.gui_params['label_text'] = gp.get("label_text") or self._mkdispname()
+        gp = params.get("gui_params", {})
+        self.gui_params["label_text"] = gp.get("label_text") or self._mkdispname()
 
     def save(self):
         prms = Processor.save(self)
@@ -335,7 +336,7 @@ class Recv (Processor):
             name = label
             if "/" in label:
                 name, port = label.split("/", 1)
-            prms["initargs"] = f"\'{name}\', {port}"
+            prms["initargs"] = f"'{name}', {port}"
         return prms
 
     async def _wait_connect(self):
@@ -348,6 +349,11 @@ class Recv (Processor):
             conn = await recv_recheck()
 
     async def _connect(self, src_name, src_outlet, wait=True):
+        # disconnect existing if needed
+        if self.src_obj is not None:
+            await self.src_obj.disconnect(self.src_outlet, self, 0)
+            self.src_obj = None
+
         src_obj = MFPApp().resolve(src_name, self, True)
         if src_obj:
             self.src_obj = src_obj
@@ -387,17 +393,19 @@ class Recv (Processor):
 
     def tooltip_extra(self):
         return "<b>Connected to:</b> %s/%s (%s)" % (
-            self.src_name, self.src_outlet,
-            self.src_obj.obj_id if self.src_obj else "none")
+            self.src_name,
+            self.src_outlet,
+            self.src_obj.obj_id if self.src_obj else "none",
+        )
 
 
-class RecvSignal (Recv):
+class RecvSignal(Recv):
     display_type = "recvsignalvia"
     doc_tooltip_obj = "Receive signals to the specified name"
 
     def __init__(self, init_type, init_args, patch, scope, name, defs=None):
         super().__init__(init_type, init_args, patch, scope, name, defs)
-        extra=defs or {}
+        extra = defs or {}
         initargs, kwargs = self.parse_args(init_args, **extra)
 
         self.src_name = None
