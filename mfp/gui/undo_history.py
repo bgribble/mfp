@@ -1,4 +1,4 @@
-from contextlib import aclosing
+from contextlib import aclosing, contextmanager
 from flopsy.action import Action
 from flopsy.reducer import reducer
 from flopsy.saga import saga
@@ -52,12 +52,86 @@ class UndoHistory(UndoableStore):
         self.position = None
         self.history = []
         self.atoms_open = 0
+        self._suppress_depth = 0
 
         self.sagas = {}
         self.store_types = {}
         self.store_factories = {}
 
         super().__init__()
+
+    def suppress_begin(self):
+        self._suppress_depth += 1
+
+    def suppress_end(self):
+        self._suppress_depth = max(0, self._suppress_depth - 1)
+
+    @contextmanager
+    def suppress(self):
+        self.suppress_begin()
+        try:
+            yield
+        finally:
+            self.suppress_end()
+
+    def reset(self):
+        # Internal maintenance; do not dispatch an action (which could be recorded).
+        self.history = []
+        self.position = 0
+        self.atoms_open = 0
+
+    def purge_stores(self, store_ids):
+        """Drop history entries belonging to stores that no longer exist."""
+        if not store_ids or not self.history:
+            return
+
+        old_history = self.history
+        old_position = self.position if self.position is not None else 0
+        kept = [
+            (idx, item)
+            for idx, item in enumerate(old_history)
+            if item[0] not in store_ids
+        ]
+        if len(kept) == len(old_history):
+            return
+
+        undo_store_id = self.store_id()
+
+        def is_atom_marker(item):
+            return item[0] == undo_store_id and item[1].type_name in (
+                self.ATOM_START,
+                self.ATOM_END,
+            )
+
+        # Compact away atom marker pairs that no longer enclose any actions.
+        chrono = list(reversed(kept))
+        keep_flags = [True] * len(chrono)
+        atom_stack = []
+        for pos, (_, item) in enumerate(chrono):
+            if is_atom_marker(item):
+                if item[1].type_name == self.ATOM_START:
+                    atom_stack.append([pos, False])
+                elif atom_stack:
+                    start_pos, has_content = atom_stack.pop()
+                    if not has_content:
+                        keep_flags[start_pos] = False
+                        keep_flags[pos] = False
+                    elif atom_stack:
+                        for entry in atom_stack:
+                            entry[1] = True
+                else:
+                    keep_flags[pos] = False
+            else:
+                for entry in atom_stack:
+                    entry[1] = True
+
+        for start_pos, _ in atom_stack:
+            keep_flags[start_pos] = False
+
+        new_chrono = [pair for pos, pair in enumerate(chrono) if keep_flags[pos]]
+        new_position = sum(1 for old_idx, _ in new_chrono if old_idx < old_position)
+        self.history = [item for _, item in reversed(new_chrono)]
+        self.position = min(new_position, len(self.history))
 
     def monitor(self, store_type, factory=None):
         if store_type.store_type in self.store_types:
@@ -74,6 +148,8 @@ class UndoHistory(UndoableStore):
             log.debug(f"  {pos}: {h}")
 
     async def store_action(self, store, action, state_diff, previous):
+        if self._suppress_depth > 0:
+            return
         log.debug(f"[store_action] {store.store_id()} {action}")
         if (
             action.type_name

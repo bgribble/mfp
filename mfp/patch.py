@@ -477,27 +477,28 @@ class Patch(Processor):
 
         if self.gui_params.get("top_level"):
             await MFPApp().gui_command.load_start()
+            try:
+                for oid, obj in list(self.objects.items()):
+                    if obj.display_type != "hidden":
+                        await obj.create_gui()
 
-            for oid, obj in list(self.objects.items()):
-                if obj.display_type != "hidden":
-                    await obj.create_gui()
-
-            for oid, obj in self.objects.items():
-                for srcport, connections in enumerate(obj.connections_out):
-                    for dstobj, dstport in connections:
-                        if (
-                            dstobj.gui_created
-                            and obj.display_type not in (
-                                "hidden", "sendvia", "sendsignalvia"
-                            )
-                            and dstobj.display_type not in (
-                                "hidden", "recvvia", "recvsignalvia"
-                            )
-                        ):
-                            await MFPApp().gui_command.connect(
-                                obj.obj_id, srcport, dstobj.obj_id, dstport
-                            )
-            await MFPApp().gui_command.load_complete()
+                for oid, obj in self.objects.items():
+                    for srcport, connections in enumerate(obj.connections_out):
+                        for dstobj, dstport in connections:
+                            if (
+                                dstobj.gui_created
+                                and obj.display_type not in (
+                                    "hidden", "sendvia", "sendsignalvia"
+                                )
+                                and dstobj.display_type not in (
+                                    "hidden", "recvvia", "recvsignalvia"
+                                )
+                            ):
+                                await MFPApp().gui_command.connect(
+                                    obj.obj_id, srcport, dstobj.obj_id, dstport
+                                )
+            finally:
+                await MFPApp().gui_command.load_complete()
             await MFPApp().gui_command.select(self.obj_id)
         else:
             await self.create_export_gui()
@@ -663,10 +664,12 @@ class Patch(Processor):
         from .mfp_app import MFPApp
         # non-toplevel Patch means show the Export UI layer only
         await MFPApp().gui_command.load_start()
-        for oid, obj in list(self.objects.items()):
-            if self.obj_is_exportable(obj):
-                await obj.create_gui(is_export=True)
-        await MFPApp().gui_command.load_complete()
+        try:
+            for oid, obj in list(self.objects.items()):
+                if self.obj_is_exportable(obj):
+                    await obj.create_gui(is_export=True)
+        finally:
+            await MFPApp().gui_command.load_complete()
 
     async def delete(self):
         from .mfp_app import MFPApp

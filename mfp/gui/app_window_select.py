@@ -62,10 +62,28 @@ async def patch_close(self, patch=None, delete_obj=True, allow_quit=True):
         p = self.selected_patch
 
     if p and p.deletable:
+        store_ids = set()
+        for layer in p.layers:
+            for o in layer.objects:
+                if hasattr(o, "store_id"):
+                    store_ids.add(o.store_id())
+                for c in getattr(o, "connections_out", ()) + getattr(o, "connections_in", ()):
+                    if hasattr(c, "store_id"):
+                        store_ids.add(c.store_id())
+                for child in getattr(o, "children", ()):
+                    if hasattr(child, "store_id"):
+                        store_ids.add(child.store_id())
+
         self.patch_select_next()
         if p in self.patches:
             self.patches.remove(p)
-        await p.delete(delete_obj=delete_obj)
+        with self.undo_history.suppress():
+            try:
+                await p.delete(delete_obj=delete_obj)
+            finally:
+                self.undo_history.purge_stores(store_ids)
+                if not self.patches:
+                    self.undo_history.reset()
     else:
         log.debug("Cannot close window. Close UI via plugin host Edit button")
 

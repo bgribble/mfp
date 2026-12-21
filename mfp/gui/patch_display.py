@@ -161,9 +161,9 @@ class PatchDisplay(Store):
         # delete connections first -- they can cross layers,
         # leading to some error conditions
         for o in conn_to_delete:
-            await o.delete(delete_obj=delete_obj)
+            await o.delete(delete_obj=delete_obj, undoable=False)
         for o in proc_to_delete:
-            await o.delete(delete_obj=delete_obj)
+            await o.delete(delete_obj=delete_obj, undoable=False)
         for layer in self.layers:
             layer.delete()
 

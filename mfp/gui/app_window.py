@@ -344,8 +344,12 @@ class AppWindow(SignalMixin):
 
     def load_start(self):
         self.load_in_progress += 1
+        if getattr(self, "undo_history", None):
+            self.undo_history.suppress_begin()
 
     def load_complete(self):
+        if getattr(self, "undo_history", None):
+            self.undo_history.suppress_end()
         self.load_in_progress -= 1
         if self.load_in_progress <= 0:
             if self.selected_layer is None and self.selected_patch is not None:
