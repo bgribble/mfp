@@ -5,36 +5,39 @@ main.py: main routine for mfp
 Copyright (c) 2010-2016 Bill Gribble <grib@billgribble.com>
 '''
 
+import argparse
 import asyncio
 import math
+import os
 import random
 import re
 import string
 import sys
-import os
-import argparse
 import threading
-
 from datetime import datetime, timedelta
 
 import mfp
-from .evaluator import Evaluator, LazyExpr
-from .utils import QuittableThread
+
+from . import builtins, log, scale, utils
 from .bang import Bang, Uninit
-from .method import MethodCall
-from .midi import (
-    NoteOn, NoteOff, NotePress,
-    MidiCC, MidiUndef, MidiPitchbend, MidiPgmChange,
-    MidiClock, MidiSPP, MidiQFrame, MidiSysex
-)
 from .builtins.file import EOF
-
+from .evaluator import Evaluator, LazyExpr
+from .method import MethodCall
 from .mfp_app import MFPApp, StartupError
-
-from . import log
-from . import builtins
-from . import utils
-from . import scale
+from .midi import (
+    MidiCC,
+    MidiClock,
+    MidiPgmChange,
+    MidiPitchbend,
+    MidiQFrame,
+    MidiSPP,
+    MidiSysex,
+    MidiUndef,
+    NoteOff,
+    NoteOn,
+    NotePress,
+)
+from .utils import QuittableThread
 
 mfp_banner = "MFP - Music For Programmers, version %s"
 
@@ -114,15 +117,15 @@ def test_imports(cmdline_args):
             gi.require_version('Gtk', '3.0')
             gi.require_version('GtkClutter', '1.0')
             gi.require_version('Clutter', '1.0')
-            from gi.repository import Clutter, GObject, Gtk, Gdk, GtkClutter, Pango  # noqa: F401
+            from gi.repository import Clutter, Gdk, GObject, Gtk, GtkClutter, Pango  # noqa: F401
 
         if backend == "imgui":
             import imgui_bundle
 
-        import simplejson  # noqa: F401
-        import numpy  # noqa: F401
         import nose  # noqa: F401
+        import numpy  # noqa: F401
         import posix_ipc  # noqa: F401
+        import simplejson  # noqa: F401
     except Exception:
         import traceback
         traceback.print_exc()

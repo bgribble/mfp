@@ -5,9 +5,10 @@ breakpoint.py: [bp] builting for step execution
 Copyright (c) 2023 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
 from mfp.bang import Uninit
+from mfp.processor import Processor
+
+from ..mfp_app import MFPApp
 
 
 class Breakpoint(Processor):

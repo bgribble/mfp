@@ -4,10 +4,11 @@ patch_clonescope.py: methods for cloning a scope within a patch
 (aka hygienic subpatch copying)
 '''
 
-from .utils import extends
-from .patch import Patch
 from . import log
 from .bang import Uninit
+from .patch import Patch
+from .utils import extends
+
 
 @extends(Patch)
 async def clonescope(self, scopename, num_copies, **kwargs):

@@ -5,8 +5,9 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import asyncio
-import threading
 import inspect
+import threading
+
 from mfp import log
 
 help_message = """Step debugger help

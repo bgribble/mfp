@@ -4,11 +4,12 @@ imgui/enum_element.py -- imgui backend for numeric/enumerated elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
 from flopsy import mutates
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
 
-from .base_element import ImguiBaseElementImpl
 from ..enum_element import EnumElement, EnumElementImpl
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):

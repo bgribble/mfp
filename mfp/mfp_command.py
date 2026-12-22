@@ -5,12 +5,14 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import json
+
 from carp.service import apiclass, noresp
 
 from mfp import log
+
 from .bang import Bang, Unbound
-from .patch import Patch
 from .method import MethodCall
+from .patch import Patch
 from .processor import Processor
 
 
@@ -220,8 +222,8 @@ class MFPCommand:
             return ''
 
     def get_buffer_info(self):
-        from mfp.builtins.buffer import Buffer
         from mfp.buffer_info import BufferInfo
+        from mfp.builtins.buffer import Buffer
         response = []
         for shm_id, buf in Buffer.registry.items():
             response.append(dict(
@@ -361,8 +363,8 @@ class MFPCommand:
         return False
 
     async def load_context(self, file_name, node_id, context_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPContext
+        from .mfp_app import MFPApp
         log.debug(f"load_context: loading {file_name} in context node={node_id} ctxt_id={context_id}")
         ctxt = DSPContext.lookup(node_id, context_id)
         patch = await MFPApp().open_file(file_name, ctxt, False)
@@ -372,8 +374,8 @@ class MFPCommand:
         return patch.obj_id
 
     async def close_context(self, node_id, context_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPContext
+        from .mfp_app import MFPApp
         ctxt = DSPContext.lookup(node_id, context_id)
 
         to_delete = []
@@ -392,8 +394,8 @@ class MFPCommand:
             return None
 
     async def freewheel(self, patch_id, num_frames):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPObject
+        from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         dsp_factory = await MFPApp().rpc_host.require(
             DSPObject, host_id=patch.context.node_id
@@ -402,8 +404,8 @@ class MFPCommand:
         await dsp_factory.freewheel(patch_id, context_id, num_frames)
 
     async def dsp_load(self, patch_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPObject
+        from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         if not patch or not MFPApp().rpc_host:
             return 0

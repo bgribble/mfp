@@ -8,16 +8,18 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 import inspect
 from contextlib import nullcontext
 
-import mfp
-from mfp.gui_main import MFPGUI, backend_name
-from mfp import log
 from flopsy import Action
-from ..input_mode import InputMode
-from .label_edit import LabelEditMode
-from .transient import TransientMessageEditMode
-from .enum_control import EnumEditMode
-from .tile_manager import TileManagerMode
+
+import mfp
+from mfp import log
+from mfp.gui_main import MFPGUI, backend_name
+
 from ..input_manager import InputManager
+from ..input_mode import InputMode
+from .enum_control import EnumEditMode
+from .label_edit import LabelEditMode
+from .tile_manager import TileManagerMode
+from .transient import TransientMessageEditMode
 
 
 class GlobalMode(InputMode):

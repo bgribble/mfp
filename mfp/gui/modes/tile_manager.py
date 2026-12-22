@@ -10,6 +10,7 @@ import dataclasses
 
 from mfp import log
 from mfp.gui_main import MFPGUI
+
 from ..input_mode import InputMode
 from ..tile_manager import TileManager
 

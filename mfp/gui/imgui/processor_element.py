@@ -4,12 +4,15 @@ imgui/processor_element.py -- imgui backend for processor elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from mfp import log
 from flopsy import mutates
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
+
+from mfp import log
 from mfp.gui.colordb import ColorDB
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
-from .base_element import ImguiBaseElementImpl
+
 from ..processor_element import ProcessorElement, ProcessorElementImpl
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiProcessorElementImpl(ProcessorElementImpl, ImguiBaseElementImpl, ProcessorElement):

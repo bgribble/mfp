@@ -9,12 +9,15 @@ Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
 import asyncio
 from abc import ABCMeta, abstractmethod
 from contextlib import nullcontext
+
 from flopsy import Action, Store, mutates, reducer, saga
-from mfp.gui_main import MFPGUI
+
 from mfp import log
+from mfp.gui_main import MFPGUI
+
 from .colordb import ColorDB
-from .param_info import ParamInfo, ListOfInt, CodeBlock, DictOfProperty
 from .layer import Layer
+from .param_info import CodeBlock, DictOfProperty, ListOfInt, ParamInfo
 from .undo_history import UndoableStore
 
 

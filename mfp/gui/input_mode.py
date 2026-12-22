@@ -4,10 +4,12 @@ input_mode.py: InputMode parent class for managing key/mouse bindings and intera
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
-import inspect
 import dataclasses
+import inspect
 from dataclasses import dataclass
+
 from mfp import log
+
 
 @dataclass
 class Binding:

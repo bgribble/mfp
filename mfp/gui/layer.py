@@ -4,8 +4,10 @@ layer.py
 A layer in the patch window
 '''
 from abc import ABC, abstractmethod
-from .backend_interfaces import BackendInterface
+
 from ..gui_main import MFPGUI
+from .backend_interfaces import BackendInterface
+
 
 class LayerImpl(ABC):
     @abstractmethod

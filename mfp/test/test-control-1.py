@@ -1,15 +1,15 @@
 """
 test-control-1 -- test basic control builtins
 """
-import threading
 import asyncio
+import threading
 from unittest import IsolatedAsyncioTestCase
 
+from mfp import builtins, log
+from mfp.bang import Bang, Uninit
 from mfp.mfp_app import MFPApp
 from mfp.patch import Patch
 from mfp.scope import NaiveScope
-from mfp.bang import Bang, Uninit
-from mfp import log, builtins
 
 
 async def mkproc(testcase, init_type, init_args=None):

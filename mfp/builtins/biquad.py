@@ -5,11 +5,14 @@ biquad.py: Biquad filter implementation
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
-from mfp import log
 import math
+
+from mfp import log
+from mfp.processor import Processor
+
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+
 
 class Biquad(Processor):
     doc_tooltip_obj = "Biquad filter (5-parameter normalized form)"

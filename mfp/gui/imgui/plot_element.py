@@ -4,24 +4,23 @@ imgui/plot_element.py -- imgui backend for x/y plot elements, using implot
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from datetime import datetime
 import asyncio
 import os
+from datetime import datetime
 
-from flopsy import mutates, saga
 import numpy as np
+from flopsy import mutates, saga
+from imgui_bundle import ImVec4, imgui, implot
+from imgui_bundle import imgui_node_editor as nedit
 from posix_ipc import SharedMemory
 
-from imgui_bundle import imgui_node_editor as nedit, ImVec4, implot, imgui
-from mfp.gui_main import MFPGUI
 from mfp import log
 from mfp.gui.colordb import ColorDB
 from mfp.gui.modes.table_control import TableControlMode
+from mfp.gui_main import MFPGUI
+
+from ..plot_element import PlotElement, PlotElementImpl
 from .base_element import ImguiBaseElementImpl
-from ..plot_element import (
-    PlotElement,
-    PlotElementImpl
-)
 
 
 def find_data_bounds(data_array, point_accessor):

@@ -4,24 +4,26 @@ Main window class for ImGui backend
 """
 
 import asyncio
-import sys
 import re
+import sys
 from datetime import datetime, timedelta
-from flopsy import Store
 
-from imgui_bundle import imgui, imgui_node_editor as nedit
-from imgui_bundle import imgui_md as markdown
 import OpenGL.GL as gl
+from flopsy import Store
+from imgui_bundle import imgui
+from imgui_bundle import imgui_md as markdown
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
-from mfp.gui_main import MFPGUI
+from mfp.gui.app_window import AppWindow, AppWindowImpl
 from mfp.gui.colordb import ColorDB
 from mfp.gui.event import EnterEvent, LeaveEvent
-from mfp.gui.app_window import AppWindow, AppWindowImpl
-from mfp.gui.tile_manager import TileManager, Tile
-from ..inputs import imgui_process_inputs, imgui_key_map
+from mfp.gui.tile_manager import Tile, TileManager
+from mfp.gui_main import MFPGUI
+
+from ..inputs import imgui_key_map, imgui_process_inputs
 from ..sdl2_renderer import ImguiSDL2Renderer as ImguiRenderer
-from . import menu_bar, canvas_panel, info_panel, console_panel, status_line
+from . import canvas_panel, console_panel, info_panel, menu_bar, status_line
 
 MAX_RENDER_US = 200000
 PEAK_FPS = 60
@@ -876,9 +878,9 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
             self.zone_select(zone_name)
 
     def zone_select(self, zone_name):
-        from mfp.gui.modes.resize_modes import InfoResizeMode, ConsoleResizeMode
-        from mfp.gui.modes.console_mode import ConsoleMode, ConsoleMajorMode
         from mfp.gui.modes.buffer_edit import BufferEditMode
+        from mfp.gui.modes.console_mode import ConsoleMajorMode, ConsoleMode
+        from mfp.gui.modes.resize_modes import ConsoleResizeMode, InfoResizeMode
 
         if zone_name == self.zone_selected:
             return

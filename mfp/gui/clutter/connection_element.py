@@ -5,16 +5,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 import math
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
 
-from ..colordb import ColorDB
 from ..base_element import BaseElement
-from .base_element import ClutterBaseElementImpl
+from ..colordb import ColorDB
 from ..connection_element import (
     ConnectionElement,
     ConnectionElementImpl,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterConnectionElementImpl(ConnectionElementImpl, ClutterBaseElementImpl, ConnectionElement):

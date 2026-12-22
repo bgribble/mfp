@@ -5,10 +5,11 @@ Extra methods to manage the layer display in the main window
 '''
 
 from mfp import log
-from ..utils import extends
+
 from ..gui_main import MFPGUI
-from .event import PatchSelectEvent
+from ..utils import extends
 from .app_window import AppWindow
+from .event import PatchSelectEvent
 from .layer import Layer
 
 

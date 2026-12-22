@@ -7,18 +7,20 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 """
 
 from abc import ABCMeta, abstractmethod
-from flopsy import saga, mutates
+
+from flopsy import mutates, saga
 
 from mfp import log
 from mfp.utils import catchall
-from .text_widget import TextWidget
+
+from ..bang import Bang
+from ..gui_main import MFPGUI
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement
 from .modes.clickable import ClickableControlMode
 from .modes.label_edit import LabelEditMode
 from .param_info import ParamInfo, PyLiteral
-from ..gui_main import MFPGUI
-from ..bang import Bang
+from .text_widget import TextWidget
 
 
 class ButtonElementImpl(BackendInterface, metaclass=ABCMeta):

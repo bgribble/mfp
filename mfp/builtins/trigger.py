@@ -5,9 +5,9 @@ trigger.py: Repeat input on multiple outputs
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
+from ..bang import Bang, Uninit
 from ..mfp_app import MFPApp
-from ..bang import Uninit, Bang
+from ..processor import Processor
 
 
 class Trigger (Processor):

@@ -5,9 +5,9 @@ var.py: Variable holder
 Copyright (c) 2010-2015 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from .. import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Var (Processor):

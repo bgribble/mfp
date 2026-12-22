@@ -6,6 +6,7 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 from imgui_bundle import imgui
 
 from mfp import log
+
 from ..colordb import ColorDBBackend, RGBAColor
 
 

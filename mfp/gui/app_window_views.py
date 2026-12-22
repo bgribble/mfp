@@ -4,13 +4,14 @@ app_window_views.py -- manage object and layer views
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from mfp.gui_main import MFPGUI
 from mfp import log
+from mfp.gui_main import MFPGUI
+
 from ..utils import extends
 from .app_window import AppWindow
 from .base_element import BaseElement
-from .patch_display import PatchDisplay
 from .layer import Layer
+from .patch_display import PatchDisplay
 
 
 @extends(AppWindow)

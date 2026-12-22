@@ -1,7 +1,8 @@
 
 
-from unittest import TestCase 
-from subprocess import Popen, PIPE
+from subprocess import PIPE, Popen
+from unittest import TestCase
+
 
 class e2eIntegration(TestCase):
     def setUp(self):

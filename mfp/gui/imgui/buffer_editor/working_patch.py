@@ -7,8 +7,10 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 import asyncio
 
 from posix_ipc import SharedMemory
+
 from mfp import log
 from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
 
 

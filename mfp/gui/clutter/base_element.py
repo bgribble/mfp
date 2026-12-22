@@ -5,11 +5,13 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import math
-from gi.repository import Clutter
-from flopsy import mutates, saga
 
-from mfp.gui_main import MFPGUI
+from flopsy import mutates, saga
+from gi.repository import Clutter
+
 from mfp.gui.base_element import BaseElement, BaseElementImpl
+from mfp.gui_main import MFPGUI
+
 from ..colordb import ColorDB
 
 

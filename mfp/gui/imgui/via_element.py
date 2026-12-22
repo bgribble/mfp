@@ -7,18 +7,20 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from flopsy import mutates
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
-from ..colordb import ColorDB
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
+
 from ..base_element import BaseElement
+from ..colordb import ColorDB
 from ..via_element import (
-    SendViaElement,
-    SendViaElementImpl,
-    SendSignalViaElement,
-    SendSignalViaElementImpl,
-    ReceiveViaElement,
-    ReceiveViaElementImpl,
     ReceiveSignalViaElement,
     ReceiveSignalViaElementImpl,
+    ReceiveViaElement,
+    ReceiveViaElementImpl,
+    SendSignalViaElement,
+    SendSignalViaElementImpl,
+    SendViaElement,
+    SendViaElementImpl,
 )
 from .base_element import ImguiBaseElementImpl
 

@@ -8,15 +8,17 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 import math
 from abc import ABCMeta
+
 from flopsy import Action, mutates, saga
 
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui.colordb import ColorDB
+from mfp.gui_main import MFPGUI
+
+from . import ticks
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement, ParamInfo
-from .modes.slider import SliderEditMode, SliderControlMode, DialEditMode, DialControlMode
-from . import ticks
+from .modes.slider import DialControlMode, DialEditMode, SliderControlMode, SliderEditMode
 
 
 class SlideMeterElement(BaseElement):

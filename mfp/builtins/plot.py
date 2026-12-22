@@ -7,13 +7,14 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 import inspect
 from datetime import datetime
-from ..processor import Processor
-from ..mfp_app import MFPApp
+
+from mfp import log
+
 from .. import Bang, Uninit
 from ..method import MethodCall
-
+from ..mfp_app import MFPApp
+from ..processor import Processor
 from .buffer import BufferInfo
-from mfp import log
 
 
 class Scope (Processor):

@@ -15,10 +15,9 @@ from mfp.gui.text_widget import TextWidget
 from mfp.gui.tile_manager import Tile
 from mfp.gui_main import MFPGUI
 
-from ..connection_element import ConnectionElement
 from ..base_element import BaseElement
+from ..connection_element import ConnectionElement
 from ..patch_display import PatchDisplay
-
 from .event import repeat_event
 from .tree_display import TreeDisplay
 
@@ -532,12 +531,12 @@ class ClutterAppWindowImpl (AppWindow, AppWindowImpl):
             self.selection_box = None
 
     def clipboard_get(self):
-        from gi.repository import Gtk, Gdk
+        from gi.repository import Gdk, Gtk
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         return clipboard.wait_for_text()
 
     def clipboard_set(self, cliptxt):
-        from gi.repository import Gtk, Gdk
+        from gi.repository import Gdk, Gtk
         clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
         if cliptxt:
             clipboard.set_text(cliptxt, -1)

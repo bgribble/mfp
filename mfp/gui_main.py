@@ -16,15 +16,15 @@ from carp.host import Host
 from flopsy import Store
 
 from mfp import log
+from mfp.gui.colordb import ColorDB, RGBAColor
+from mfp.gui.param_info import ListOfInt, ParamInfo
+from mfp.interpreter import InterpreterResponse
 from mfp.utils import AsyncTaskManager
 
-from mfp.gui.colordb import ColorDB, RGBAColor
-from mfp.gui.param_info import ParamInfo, ListOfInt
-from mfp.interpreter import InterpreterResponse
-from .singleton import Singleton
-from .mfp_command import MFPCommand
 from .gui_command import GUICommand
-from .gui_themes import theme_dusk, theme_dark, theme_light
+from .gui_themes import theme_dark, theme_dusk, theme_light
+from .mfp_command import MFPCommand
+from .singleton import Singleton
 
 backend_name = None
 

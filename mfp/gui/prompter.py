@@ -5,9 +5,11 @@ prompter.py -- Prompted input manager for MFP patch window
 Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 import inspect
-from .modes.label_edit import LabelEditMode
+
 from mfp import log
 from mfp.trie import Trie
+
+from .modes.label_edit import LabelEditMode
 
 
 class Prompter (object):

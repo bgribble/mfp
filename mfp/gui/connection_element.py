@@ -4,14 +4,16 @@ connection_element.py -- connection between elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from flopsy import mutates, saga
 from abc import ABCMeta, abstractmethod
+
+from flopsy import mutates, saga
+
 from mfp import log
 from mfp.gui_main import MFPGUI
 
-from .modes.connection import ConnectionMode
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement, ParamInfo
+from .modes.connection import ConnectionMode
 
 
 class ConnectionElementImpl(BackendInterface, metaclass=ABCMeta):

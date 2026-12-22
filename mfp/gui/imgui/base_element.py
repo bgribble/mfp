@@ -6,16 +6,18 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 import math
 from datetime import datetime
-from imgui_bundle import imgui, imgui_node_editor as nedit
+
 from flopsy import mutates, reducer
+from imgui_bundle import imgui
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
-from mfp.gui_main import MFPGUI
-from mfp.gui.event import EnterEvent, LeaveEvent
 from mfp.gui.base_element import BaseElement, BaseElementImpl
-from ..colordb import ColorDB
-from .app_window.menu_bar import load_menupaths, add_menu_items
+from mfp.gui.event import EnterEvent, LeaveEvent
+from mfp.gui_main import MFPGUI
 
+from ..colordb import ColorDB
+from .app_window.menu_bar import add_menu_items, load_menupaths
 
 jump_logline = None
 

@@ -6,13 +6,14 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import asyncio
-from threading import Lock
 from datetime import datetime
+from threading import Lock
+
 import alsa_midi
-from . import lv2midi
-from . import log
-from .utils import isiterable
+
+from . import log, lv2midi
 from .patch_json import ext_encode
+from .utils import isiterable
 
 
 class LV2MidiEvent:
@@ -566,6 +567,7 @@ class MFPMidiManager:
 
     def register(self, callback, data=None, filters=None):
         import copy
+
         from .utils import isiterable
         if filters is None:
             filters = {}

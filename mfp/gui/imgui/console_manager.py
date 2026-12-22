@@ -4,8 +4,9 @@ imgui/console_manager.py -- REPL handling in imgui backend
 from imgui_bundle import imgui
 
 from mfp import log
-from ..event import KeyPressEvent
+
 from ..console_manager import ConsoleManager, ConsoleManagerImpl
+from ..event import KeyPressEvent
 from ..key_defs import *  # noqa
 
 

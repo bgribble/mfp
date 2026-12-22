@@ -6,9 +6,10 @@ Input mode to automatically select a location for the next-created GUI item
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
+from mfp import log
+
 from ..input_mode import InputMode
 from .connection import ConnectionMode
-from mfp import log
 
 
 class AutoplaceMode (InputMode):

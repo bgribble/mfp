@@ -8,10 +8,12 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 from flopsy import Action, Store, mutates, reducer, saga
+
 from mfp import log
+
 from ..gui_main import MFPGUI
 from .layer import Layer
-from .param_info import ParamInfo, ListOfInt, CodeBlock, DictOfProperty
+from .param_info import CodeBlock, DictOfProperty, ListOfInt, ParamInfo
 
 
 class PatchDisplay(Store):

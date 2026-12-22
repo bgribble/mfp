@@ -1,11 +1,12 @@
-import threading
 import asyncio
+import threading
 from unittest import IsolatedAsyncioTestCase
+
+from mfp import Bang, builtins, log
 from mfp.mfp_app import MFPApp
 from mfp.patch import Patch
-from mfp.scope import NaiveScope
-from mfp import Bang, log, builtins
 from mfp.processor import Processor
+from mfp.scope import NaiveScope
 
 
 async def mkproc(case, init_type, init_args=None):

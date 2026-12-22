@@ -10,6 +10,7 @@ from datetime import datetime
 
 from mfp import log
 
+
 class MultiTimer:
     def __init__(self):
         self.next_id = 0

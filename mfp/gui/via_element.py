@@ -7,15 +7,17 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from abc import ABCMeta, abstractmethod
-from flopsy import saga, mutates
+
+from flopsy import mutates, saga
+
 from mfp import log
 from mfp.gui_main import MFPGUI
-from .text_widget import TextWidget
-from .base_element import BaseElement
-from .param_info import ParamInfo
-from .modes.label_edit import LabelEditMode
 
 from .backend_interfaces import BackendInterface
+from .base_element import BaseElement
+from .modes.label_edit import LabelEditMode
+from .param_info import ParamInfo
+from .text_widget import TextWidget
 
 
 class ViaElement(BaseElement):

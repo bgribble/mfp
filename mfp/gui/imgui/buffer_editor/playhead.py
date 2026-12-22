@@ -5,14 +5,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import asyncio
-from datetime import datetime
 import math
+from datetime import datetime
+
 import numpy as np
-from posix_ipc import SharedMemory
 from imgui_bundle import implot
+from posix_ipc import SharedMemory
 
 from mfp import log
 from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
 
 

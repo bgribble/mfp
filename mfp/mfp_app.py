@@ -5,28 +5,26 @@ Declare the main MFPApp object that holds app state in the GUI process
 """
 
 import asyncio
+import configparser
 import inspect
 import os
 import os.path
 import sys
-import configparser
-import simplejson as json
 
-from .patch import Patch
-from .patch_json import ExtendedEncoder, extended_decoder_hook
-from .scope import LexicalScope
-from .singleton import Singleton
-from .interpreter import Interpreter
-from .processor import Processor
-from .method import MethodCall
-from .utils import QuittableThread, AsyncExecMonitor, AsyncTaskManager, SignalMixin
-from .bang import Unbound
+import simplejson as json
 
 from pluginfo import PlugInfo
 
-from . import log
-from . import builtins
-from . import utils
+from . import builtins, log, utils
+from .bang import Unbound
+from .interpreter import Interpreter
+from .method import MethodCall
+from .patch import Patch
+from .patch_json import ExtendedEncoder, extended_decoder_hook
+from .processor import Processor
+from .scope import LexicalScope
+from .singleton import Singleton
+from .utils import AsyncExecMonitor, AsyncTaskManager, QuittableThread, SignalMixin
 
 
 class StartupError(Exception):
@@ -104,11 +102,12 @@ class MFPApp (Singleton, SignalMixin):
         self.async_task = AsyncTaskManager()
 
     async def setup(self):
-        from .mfp_command import MFPCommand
-        from .gui_command import GUICommand
-        from .mfp_main import version
         from carp.channel import UnixSocketChannel
         from carp.host import Host
+
+        from .gui_command import GUICommand
+        from .mfp_command import MFPCommand
+        from .mfp_main import version
 
         log.info(f"Starting MFP v{version()} pid={os.getpid()}")
 
@@ -263,7 +262,7 @@ class MFPApp (Singleton, SignalMixin):
         log.debug("MIDI started (ALSA Sequencer)")
 
     async def start_dsp(self, connect_io=False):
-        from .dsp_object import DSPObject, DSPContext
+        from .dsp_object import DSPContext, DSPObject
         if self.dsp_process is not None:
             log.debug("Terminating old DSP process...")
             await self.dsp_process.cancel()

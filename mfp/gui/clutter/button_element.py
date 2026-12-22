@@ -5,22 +5,24 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import math
-from gi.repository import Clutter
+
 import cairo
+from gi.repository import Clutter
 
 from mfp.utils import catchall
-from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
+
 from ..button_element import (
-    ButtonElement,
-    ButtonElementImpl,
     BangButtonElement,
     BangButtonElementImpl,
+    ButtonElement,
+    ButtonElementImpl,
     ToggleButtonElement,
     ToggleButtonElementImpl,
     ToggleIndicatorElement,
     ToggleIndicatorElementImpl,
 )
+from ..colordb import ColorDB
+from .base_element import ClutterBaseElementImpl
 
 
 def circle(ctx, xorig, yorig, w, h):

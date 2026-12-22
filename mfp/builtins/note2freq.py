@@ -5,11 +5,10 @@ p_note2freq.py:  Convert a NoteOn or note number to freq in Hz
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
+from .. import Bang, Uninit, midi, scale
 from ..mfp_app import MFPApp
-from .. import Bang, Uninit
-from .. import scale
-from .. import midi
+from ..processor import Processor
+
 
 class Note2Freq(Processor):
     '''

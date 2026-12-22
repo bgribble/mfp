@@ -5,18 +5,19 @@ processor_element.py
 A patch element corresponding to a signal or control processor
 """
 
-from abc import ABCMeta, abstractmethod
 import re
+from abc import ABCMeta, abstractmethod
 
-from flopsy import saga, mutates
+from flopsy import mutates, saga
 
 from mfp import log
-from .text_widget import TextWidget
-from .modes.label_edit import LabelEditMode
+
 from ..gui_main import MFPGUI
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement
+from .modes.label_edit import LabelEditMode
 from .param_info import ParamInfo
+from .text_widget import TextWidget
 
 
 class ProcessorElementImpl(BackendInterface, metaclass=ABCMeta):

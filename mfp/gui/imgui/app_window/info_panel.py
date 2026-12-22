@@ -5,22 +5,25 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from datetime import datetime
-from imgui_bundle import imgui, imgui_color_text_edit as ed
+
+from imgui_bundle import imgui
+from imgui_bundle import imgui_color_text_edit as ed
+
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui import image_utils
-from mfp.gui.colordb import ColorDB, RGBAColor
 from mfp.gui.base_element import BaseElement
+from mfp.gui.colordb import ColorDB, RGBAColor
 from mfp.gui.param_info import (
-    ParamInfo,
     BitArray,
+    CodeBlock,
+    DictOfProperty,
+    DictOfRGBAColor,
     ListOfInt,
     ListOfPairs,
-    DictOfRGBAColor,
-    DictOfProperty,
+    ParamInfo,
     PyLiteral,
-    CodeBlock,
 )
+from mfp.gui_main import MFPGUI
 
 single_params = [
     'obj_type',

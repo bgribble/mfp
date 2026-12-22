@@ -5,8 +5,8 @@ osc.py: OSC server for MFP
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from .utils import QuittableThread
 from . import log
+from .utils import QuittableThread
 
 try:
     import liblo

@@ -9,15 +9,15 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 import os
 from datetime import datetime
 
-from .processor import Processor, AsyncOutput
-from .evaluator import Evaluator
-from .scope import LexicalScope
-from .bang import Uninit, Unbound
-from .utils import TaskNibbler
-from .step_debugger import StepDebugger
+from mfp import log
 from mfp.gui.param_info import ParamInfo
 
-from mfp import log
+from .bang import Unbound, Uninit
+from .evaluator import Evaluator
+from .processor import AsyncOutput, Processor
+from .scope import LexicalScope
+from .step_debugger import StepDebugger
+from .utils import TaskNibbler
 
 
 class Patch(Processor):
@@ -258,9 +258,9 @@ class Patch(Processor):
     #############################
 
     async def trigger(self):
+        from .dsp_object import DSPObject
         from .mfp_app import MFPApp
         from .midi import MidiEvent
-        from .dsp_object import DSPObject
         from .processor import MultiOutput
 
         inlist = list(range(len(self.inlets)))

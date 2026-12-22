@@ -7,6 +7,7 @@ Copyright (c) 2014 Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp.processor import Processor
+
 from ..mfp_app import MFPApp
 
 

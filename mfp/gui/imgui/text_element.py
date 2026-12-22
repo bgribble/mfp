@@ -5,12 +5,14 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from flopsy import mutates
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
 from mfp.gui.base_element import BaseElement
-from .base_element import ImguiBaseElementImpl
+
 from ..text_element import TextElement, TextElementImpl
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):

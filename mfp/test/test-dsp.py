@@ -1,13 +1,11 @@
 import asyncio
 import threading
-
 from unittest import IsolatedAsyncioTestCase
 
+from mfp import builtins, log
 from mfp.mfp_app import MFPApp
 from mfp.patch import Patch
 from mfp.scope import NaiveScope
-from mfp import builtins
-from mfp import log
 
 
 async def mkproc(testcase, init_type, init_args=None):

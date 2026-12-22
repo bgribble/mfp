@@ -6,24 +6,25 @@ The main MFP window and associated code
 
 import asyncio
 from abc import ABC, abstractmethod
-from mfp import log
 
-from mfp.utils import SignalMixin
+from mfp import log
 from mfp.gui.collision import collision_check
+from mfp.utils import SignalMixin
+
 from ..gui_main import MFPGUI
 from .backend_interfaces import BackendInterface
+from .base_element import BaseElement
+from .colordb import ColorDB, RGBAColor
+from .console_manager import ConsoleManager
 from .event import PatchSelectEvent
 from .input_manager import InputManager
 from .input_mode import InputMode
 from .layer import Layer
-from .console_manager import ConsoleManager
-from .prompter import Prompter
-from .colordb import ColorDB, RGBAColor
-from .base_element import BaseElement
-from .text_widget import TextWidget
 from .modes.global_mode import GlobalMode
-from .modes.patch_edit import PatchEditMode
 from .modes.patch_control import PatchControlMode
+from .modes.patch_edit import PatchEditMode
+from .prompter import Prompter
+from .text_widget import TextWidget
 from .undo_history import UndoHistory
 
 

@@ -4,17 +4,20 @@ imgui/slidemeter_element.py -- imgui backend for fader and dial elements
 
 import math
 
-from mfp import log
 from flopsy import mutates
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
+
+from mfp import log
+
 from ..colordb import ColorDB
 from ..slidemeter_element import (
-    FaderElement,
-    FaderElementImpl,
     BarMeterElement,
     BarMeterElementImpl,
     DialElement,
     DialElementImpl,
+    FaderElement,
+    FaderElementImpl,
 )
 from .base_element import ImguiBaseElementImpl
 

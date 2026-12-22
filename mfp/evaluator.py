@@ -5,8 +5,8 @@ evaluator.py:  Augmented Python eval for strings in user interface
 Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
 '''
 
-import tokenize
 import inspect
+import tokenize
 from io import StringIO
 
 from mfp import log

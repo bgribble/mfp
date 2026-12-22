@@ -4,7 +4,9 @@ clutter/event.py -- utils for canonicalizing Clutter events
 
 
 from functools import wraps
+
 from gi.repository import Clutter
+
 from mfp import log
 from mfp.gui_main import MFPGUI
 
@@ -16,7 +18,7 @@ from ..event import (
     KeyReleaseEvent,
     LeaveEvent,
     MotionEvent,
-    ScrollEvent
+    ScrollEvent,
 )
 
 

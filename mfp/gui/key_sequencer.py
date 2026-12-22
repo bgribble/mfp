@@ -6,15 +6,15 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp import log
-from . import key_defs
 
+from . import key_defs
 from .event import (
     ButtonPressEvent,
     ButtonReleaseEvent,
     KeyPressEvent,
     KeyReleaseEvent,
     MotionEvent,
-    ScrollEvent
+    ScrollEvent,
 )
 
 

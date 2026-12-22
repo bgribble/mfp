@@ -1,8 +1,8 @@
 import asyncio
 import functools
 import inspect
-
 from datetime import datetime
+
 from carp.service import apiclass, noresp
 
 
@@ -138,21 +138,28 @@ class GUICommand:
 
     @suppress_undo_history
     async def create(self, obj_type, obj_args, obj_id, parent_id, params):
-        from .gui_main import MFPGUI
-        from .gui.patch_display import PatchDisplay
-        from .gui.base_element import BaseElement
-        from .gui.processor_element import ProcessorElement
-        from .gui.message_element import MessageElement, PatchMessageElement
-        from .gui.text_element import TextElement
-        from .gui.enum_element import EnumElement
-        from .gui.plot_element import PlotElement
-        from .gui.slidemeter_element import FaderElement, BarMeterElement, DialElement
-        from .gui.via_element import SendViaElement, ReceiveViaElement
-        from .gui.via_element import SendSignalViaElement, ReceiveSignalViaElement
-        from .gui.button_element import ToggleButtonElement
-        from .gui.button_element import ToggleIndicatorElement
-        from .gui.button_element import BangButtonElement
         from mfp import log
+
+        from .gui.base_element import BaseElement
+        from .gui.button_element import (
+            BangButtonElement,
+            ToggleButtonElement,
+            ToggleIndicatorElement,
+        )
+        from .gui.enum_element import EnumElement
+        from .gui.message_element import MessageElement, PatchMessageElement
+        from .gui.patch_display import PatchDisplay
+        from .gui.plot_element import PlotElement
+        from .gui.processor_element import ProcessorElement
+        from .gui.slidemeter_element import BarMeterElement, DialElement, FaderElement
+        from .gui.text_element import TextElement
+        from .gui.via_element import (
+            ReceiveSignalViaElement,
+            ReceiveViaElement,
+            SendSignalViaElement,
+            SendViaElement,
+        )
+        from .gui_main import MFPGUI
 
         MFPGUI().appwin.last_activity_time = datetime.now()
 
@@ -236,10 +243,11 @@ class GUICommand:
 
     @suppress_undo_history
     async def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
-        from .gui_main import MFPGUI
+        from mfp import log
+
         from .gui.connection_element import ConnectionElement
         from .gui.patch_display import PatchDisplay
-        from mfp import log
+        from .gui_main import MFPGUI
 
         MFPGUI().appwin.last_activity_time = datetime.now()
 
@@ -280,9 +288,10 @@ class GUICommand:
 
     @suppress_undo_history
     async def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
-        from .gui_main import MFPGUI
-        from .gui.patch_display import PatchDisplay
         from mfp import log
+
+        from .gui.patch_display import PatchDisplay
+        from .gui_main import MFPGUI
 
         MFPGUI().appwin.last_activity_time = datetime.now()
 
@@ -312,8 +321,8 @@ class GUICommand:
 
     @suppress_undo_history
     async def delete(self, obj_id):
-        from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
+        from .gui_main import MFPGUI
 
         MFPGUI().appwin.last_activity_time = datetime.now()
 
@@ -324,8 +333,8 @@ class GUICommand:
             await obj.delete(delete_obj=False, undoable=False)
 
     async def select(self, obj_id, layer_name=None):
-        from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
+        from .gui_main import MFPGUI
 
         MFPGUI().appwin.last_activity_time = datetime.now()
         obj = MFPGUI().recall(obj_id)

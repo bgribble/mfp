@@ -8,15 +8,16 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 
 from abc import ABCMeta, abstractmethod
 from contextlib import nullcontext
-from flopsy import saga, mutates
+
+from flopsy import mutates, saga
 
 from mfp.gui_main import MFPGUI
-from .backend_interfaces import BackendInterface
-from .text_widget import TextWidget
-from .base_element import BaseElement
-from .modes.enum_control import EnumEditMode, EnumControlMode
 
+from .backend_interfaces import BackendInterface
+from .base_element import BaseElement
+from .modes.enum_control import EnumControlMode, EnumEditMode
 from .param_info import ParamInfo
+from .text_widget import TextWidget
 
 
 class EnumElementImpl(BackendInterface, metaclass=ABCMeta):

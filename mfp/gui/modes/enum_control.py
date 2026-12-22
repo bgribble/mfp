@@ -6,6 +6,7 @@ Copyright Bill Gribble <grib@billgribble.com>
 """
 
 import math
+
 from ..input_mode import InputMode
 from .label_edit import LabelEditMode
 

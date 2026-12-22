@@ -5,22 +5,21 @@ buffer.py:  Builtin POSIX shared memory buffer
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-import os
 import asyncio
+import os
 from pathlib import Path
 from threading import Thread
 
+import numpy
 from posix_ipc import SharedMemory
 
-import numpy
-from mfp import Bang, Uninit
-from mfp import log
-
-from mfp.gui.param_info import ParamInfo, BitArray
+from mfp import Bang, Uninit, log
+from mfp.gui.param_info import BitArray, ParamInfo
 from mfp.processor import Processor
-from ..mfp_app import MFPApp
+
 from ..buffer_info import BufferInfo
 from ..method import MethodCall
+from ..mfp_app import MFPApp
 
 
 class Buffer(Processor):
@@ -167,8 +166,8 @@ class Buffer(Processor):
         loop = asyncio.get_event_loop()
 
         def _read_helper():
-            import soundfile as sf
             import samplerate as rateconv
+            import soundfile as sf
             self.file_ready = False
             clean_name = Path(self.file_name).expanduser().resolve()
             log.debug(f"[buffer] Opening file '{self.file_name}' ('{clean_name}')...")

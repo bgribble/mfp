@@ -4,18 +4,18 @@ clutter/message_element.py -- clutter backend for message elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
 
-from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..base_element import BaseElement
+from ..colordb import ColorDB
 from ..message_element import (
     MessageElement,
     MessageElementImpl,
     TransientMessageElement,
     TransientMessageElementImpl,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterMessageElementImpl(MessageElementImpl, ClutterBaseElementImpl, MessageElement):

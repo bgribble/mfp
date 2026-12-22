@@ -5,10 +5,11 @@ dispatch.py: Method dispatch builtins for user patches
 Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
 from ..method import MethodCall
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class Dispatch (Processor):
     doc_tooltip_obj = "Receive method call objects for the patch"

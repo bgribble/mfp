@@ -5,9 +5,10 @@ ampl.py:  Detector (peak/rms)
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
 from mfp import log
+from mfp.processor import Processor
+
+from ..mfp_app import MFPApp
 
 
 class Ampl(Processor):

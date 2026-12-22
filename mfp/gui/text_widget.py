@@ -5,9 +5,11 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from abc import ABCMeta, abstractmethod
+
 from mfp.utils import SignalMixin
-from .backend_interfaces import BackendInterface
+
 from ..gui_main import MFPGUI
+from .backend_interfaces import BackendInterface
 
 
 class TextWidget(SignalMixin):

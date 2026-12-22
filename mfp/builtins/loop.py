@@ -5,8 +5,9 @@ loop.py:  Builtin iteration constructs
 Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
 from mfp.bang import Bang, Uninit
+from mfp.processor import Processor
+
 from ..mfp_app import MFPApp
 
 

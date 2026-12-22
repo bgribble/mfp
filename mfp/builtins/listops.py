@@ -4,10 +4,12 @@ p_listops.py: Wrappers for common list operations
 
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
-from mfp import log, Bang
-from ..processor import Processor
-from ..mfp_app import MFPApp
+from mfp import Bang, log
+
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class Pack (Processor):
     doc_tooltip_obj = "Collect inputs into a list"

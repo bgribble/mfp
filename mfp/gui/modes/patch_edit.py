@@ -7,20 +7,25 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 from mfp import log
 from mfp.gui_main import MFPGUI
-from ..input_mode import InputMode
-from ..undo_history import UndoHistory
-from .autoplace import AutoplaceMode
-from .selection import SingleSelectionEditMode, MultiSelectionEditMode
+
 from ..base_element import BaseElement
-from ..text_element import TextElement
-from ..processor_element import ProcessorElement
-from ..message_element import MessageElement, PatchMessageElement
-from ..enum_element import EnumElement
-from ..plot_element import PlotElement
-from ..slidemeter_element import FaderElement, BarMeterElement, DialElement
-from ..via_element import SendViaElement, ReceiveViaElement
-from ..via_element import SendSignalViaElement, ReceiveSignalViaElement
 from ..button_element import BangButtonElement, ToggleButtonElement, ToggleIndicatorElement
+from ..enum_element import EnumElement
+from ..input_mode import InputMode
+from ..message_element import MessageElement, PatchMessageElement
+from ..plot_element import PlotElement
+from ..processor_element import ProcessorElement
+from ..slidemeter_element import BarMeterElement, DialElement, FaderElement
+from ..text_element import TextElement
+from ..undo_history import UndoHistory
+from ..via_element import (
+    ReceiveSignalViaElement,
+    ReceiveViaElement,
+    SendSignalViaElement,
+    SendViaElement,
+)
+from .autoplace import AutoplaceMode
+from .selection import MultiSelectionEditMode, SingleSelectionEditMode
 
 
 class PatchEditMode(InputMode):

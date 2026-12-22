@@ -5,9 +5,9 @@ audio.py:  Builtin AudioOut/AudioIn DSP objects
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class AudioOut(Processor):

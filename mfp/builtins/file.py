@@ -1,9 +1,10 @@
 import inspect
 import io
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class EOF:
     pass

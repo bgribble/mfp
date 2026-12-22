@@ -6,6 +6,7 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp import log
+
 from ..input_mode import InputMode
 from .connection import ConnectionMode
 

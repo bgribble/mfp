@@ -2,10 +2,10 @@
 Helper to create raw GLFW window
 """
 import os
-import OpenGL.GL as gl
-from PIL import Image
 
-from imgui_bundle import imgui, ImVec2
+import OpenGL.GL as gl
+from imgui_bundle import ImVec2, imgui
+from PIL import Image
 
 from mfp import log as mfplog
 

@@ -5,9 +5,9 @@ p_route.py: Route inputs to an output based on "address" in first element
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from .. import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Route (Processor):

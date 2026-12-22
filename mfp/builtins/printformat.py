@@ -5,10 +5,11 @@ printformat.py: Debugging print processor
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
-from ..bang import Uninit
 from mfp import log
+
+from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Print (Processor):

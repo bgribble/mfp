@@ -9,9 +9,10 @@ Copyright (c) 2014 Bill Gribble <grib@billgribble.com>
 from .patch import Patch
 from .utils import extends
 
+
 def find_mfplib():
-    from subprocess import Popen, PIPE
     import re
+    from subprocess import PIPE, Popen
     sub = Popen(['/bin/bash', '-c',
                  "ldd `type -p mfpdsp` | grep libmfpdsp | cut -d '>' -f 2"],
                 stdout=PIPE, stderr=PIPE)
@@ -46,9 +47,10 @@ def create_path(fullpath):
 
 @extends(Patch)
 def lv2_create_dir(self, plugname):
-    from .mfp_app import MFPApp
     import os
     import os.path
+
+    from .mfp_app import MFPApp
 
     lv2_basedir = MFPApp().lv2_savepath
     lv2_dirname = plugname + ".lv2"
@@ -164,7 +166,8 @@ def lv2_write_ttl(self, ttlpath, plugname, filename):
         ttlfile.write(ttl_template % ttl_params)
 
     # make the symlink to libmfpdsp.sp
-    import os, os.path
+    import os
+    import os.path
     ttldir = os.path.dirname(ttlpath)
     mfplib_path = os.path.relpath(find_mfplib(), ttldir)
     if not mfplib_path:

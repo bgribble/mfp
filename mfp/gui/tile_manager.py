@@ -3,6 +3,7 @@ Helper to track and manipulate tiles in a tmux style
 """
 import math
 from dataclasses import dataclass, field
+
 from mfp import log
 
 FUZZ = 0.5

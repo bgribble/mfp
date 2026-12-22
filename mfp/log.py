@@ -1,7 +1,7 @@
 import asyncio
 import inspect
-import sys
 import string
+import sys
 import threading
 from datetime import datetime
 

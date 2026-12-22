@@ -4,24 +4,24 @@ clutter/slidemeter_element.py -- backend for fader and dial slider/meter types
 
 import math
 
-from gi.repository import Clutter
 import cairo
-
-from flopsy import saga, mutates
+from flopsy import mutates, saga
+from gi.repository import Clutter
 
 from mfp import log
 from mfp.utils import catchall
+
 from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..slidemeter_element import (
-    FaderElement,
-    FaderElementImpl,
     BarMeterElement,
     BarMeterElementImpl,
     DialElement,
     DialElementImpl,
+    FaderElement,
+    FaderElementImpl,
     SlideMeterElement,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterSlideMeterElementImpl(ClutterBaseElementImpl):

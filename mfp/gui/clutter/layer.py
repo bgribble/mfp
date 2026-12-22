@@ -1,4 +1,5 @@
 from gi.repository import Clutter
+
 from mfp.gui.base_element import BaseElement
 from mfp.gui.layer import Layer, LayerImpl
 

@@ -6,11 +6,13 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 import asyncio
+
 from mfp import log
 from mfp.gui_main import MFPGUI
 from mfp.trie import Trie
-from ..input_mode import InputMode
+
 from ..colordb import ColorDB
+from ..input_mode import InputMode
 
 
 def editpoint(s1, s2, editpos=None):

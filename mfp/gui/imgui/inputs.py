@@ -3,16 +3,19 @@ input handling for imgui window
 """
 
 from datetime import datetime, timedelta
+
+from imgui_bundle import imgui
+
 from mfp import log
 from mfp.gui import key_defs
 from mfp.gui_main import MFPGUI
+
 from ..event import (
     ButtonPressEvent,
     ButtonReleaseEvent,
     KeyPressEvent,
     KeyReleaseEvent,
 )
-from imgui_bundle import imgui
 
 KEY_REPEAT_DELAY_US = 250000
 KEY_REPEAT_INTERVAL_US = 50000

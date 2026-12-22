@@ -7,12 +7,12 @@ Copyright (c) 2010-2017 Bill Gribble <grib@billgribble.com>
 import copy
 import inspect
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
-from ..method import MethodCall
-from ..bang import Bang, Uninit
-
 from mfp import log
+
+from ..bang import Bang, Uninit
+from ..method import MethodCall
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 def get_arglist(thunk):
@@ -530,9 +530,10 @@ def mk_cmproute(pyfunc, name, doc=None):
     MFPApp().register(name, factory)
 
 
-import operator
-import math
 import cmath
+import math
+import operator
+
 
 def make_date(args):
     import datetime

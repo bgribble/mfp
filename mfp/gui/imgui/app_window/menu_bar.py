@@ -3,8 +3,10 @@ menu_bar.py -- main menu
 """
 
 import re
-from mfp import log
+
 from imgui_bundle import imgui
+
+from mfp import log
 from mfp.gui.input_mode import InputMode
 
 # items with checkmarks maintain their state here

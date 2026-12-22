@@ -5,10 +5,12 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from flopsy import mutates
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
+
 from mfp import log
 from mfp.gui_main import MFPGUI
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
-from .base_element import ImguiBaseElementImpl
+
 from ..message_element import (
     MessageElement,
     MessageElementImpl,
@@ -17,6 +19,7 @@ from ..message_element import (
     TransientMessageElement,
     TransientMessageElementImpl,
 )
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiMessageElementImpl(MessageElementImpl, ImguiBaseElementImpl, MessageElement):

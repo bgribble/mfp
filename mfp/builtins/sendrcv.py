@@ -7,11 +7,12 @@ Copyright (c) 2012-2015 Bill Gribble <grib@billgribble.com>
 
 import asyncio
 import inspect
-from ..processor import Processor
-from ..mfp_app import MFPApp
-from .. import Uninit
 
 from mfp import log
+
+from .. import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Send(Processor):

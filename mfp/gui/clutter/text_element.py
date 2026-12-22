@@ -4,16 +4,14 @@ clutter/text_element.py -- clutter backend for text (comment) elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
 
 from mfp.utils import catchall
+
 from ..colordb import ColorDB
+from ..text_element import TextElement, TextElementImpl
 from .base_element import ClutterBaseElementImpl
-from ..text_element import (
-    TextElement,
-    TextElementImpl
-)
 
 
 class ClutterTextElementImpl(TextElementImpl, ClutterBaseElementImpl, TextElement):

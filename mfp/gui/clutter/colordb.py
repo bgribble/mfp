@@ -4,6 +4,7 @@ clutter/colordb.py -- Clutter backend for color database
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 from gi.repository import Clutter
+
 from ..colordb import ColorDBBackend
 
 

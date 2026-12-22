@@ -5,10 +5,10 @@ select_mru.py: SelectMRUMode minor mode
 
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
-from ..input_mode import InputMode
-
 from mfp import log
 from mfp.gui_main import MFPGUI
+
+from ..input_mode import InputMode
 
 
 class SelectMRUMode (InputMode):

@@ -6,25 +6,25 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import asyncio
-from datetime import datetime, timedelta
 import inspect
+from datetime import datetime, timedelta
 
 from mfp import log
 
-from .input_mode import InputMode
-from .key_sequencer import KeySequencer
+from ..gui_main import MFPGUI
 from .event import (
-    KeyPressEvent,
-    KeyReleaseEvent,
     ButtonPressEvent,
     ButtonReleaseEvent,
+    EnterEvent,
+    KeyPressEvent,
+    KeyReleaseEvent,
+    LeaveEvent,
+    MotionEvent,
     PatchSelectEvent,
     ScrollEvent,
-    MotionEvent,
-    EnterEvent,
-    LeaveEvent,
 )
-from ..gui_main import MFPGUI
+from .input_mode import InputMode
+from .key_sequencer import KeySequencer
 
 
 class InputManager:

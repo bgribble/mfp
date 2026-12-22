@@ -4,24 +4,25 @@ imgui/button_element.py -- imgui backend for button elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
 from flopsy import mutates
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
 from mfp.gui_main import MFPGUI
-from ..colordb import ColorDB
-from .base_element import ImguiBaseElementImpl
 
 from ..button_element import (
-    ButtonElement,
-    ButtonElementImpl,
     BangButtonElement,
     BangButtonElementImpl,
+    ButtonElement,
+    ButtonElementImpl,
     ToggleButtonElement,
     ToggleButtonElementImpl,
     ToggleIndicatorElement,
     ToggleIndicatorElementImpl,
 )
+from ..colordb import ColorDB
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElement):

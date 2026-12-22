@@ -4,14 +4,16 @@ imgui/connection_element.py -- imgui backend for connection elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from imgui_bundle import imgui, imgui_node_editor as nedit
+from imgui_bundle import imgui
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
-from mfp.gui_main import MFPGUI
-from mfp.gui.colordb import ColorDB
 from mfp.gui.base_element import BaseElement
-from .base_element import ImguiBaseElementImpl
+from mfp.gui.colordb import ColorDB
 from mfp.gui.connection_element import ConnectionElement, ConnectionElementImpl
+from mfp.gui_main import MFPGUI
+
+from .base_element import ImguiBaseElementImpl
 
 
 class ImguiConnectionElementImpl(ConnectionElementImpl, ImguiBaseElementImpl, ConnectionElement):

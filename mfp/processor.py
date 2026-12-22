@@ -5,17 +5,17 @@ processor.py: Parent class of all processors
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-import inspect
 import asyncio
+import inspect
 
-from .dsp_object import DSPObject
-from .method import MethodCall
-from .evaluator import LazyExpr
-from .bang import Uninit, Bang
-from .scope import LexicalScope
-from .utils import isiterable
-from .step_debugger import StepDebugger
 from . import log
+from .bang import Bang, Uninit
+from .dsp_object import DSPObject
+from .evaluator import LazyExpr
+from .method import MethodCall
+from .scope import LexicalScope
+from .step_debugger import StepDebugger
+from .utils import isiterable
 
 
 class AsyncOutput:
@@ -526,7 +526,7 @@ class Processor:
 
     def _midi_learn_handler(self, event, mode):
         from .mfp_app import MFPApp
-        from .midi import Note, NotePress, NoteOff, NoteOn, MidiCC, MidiPgmChange
+        from .midi import MidiCC, MidiPgmChange, Note, NoteOff, NoteOn, NotePress
 
         filters = {}
         port, etype, channel, unit = event.source()
@@ -1093,8 +1093,8 @@ class Processor:
         return StepDebugger()
 
     def parse_args(self, pystr, **extra_bindings):
-        from .patch import Patch
         from .evaluator import Evaluator
+        from .patch import Patch
 
         if "scope" not in extra_bindings:
             extra_bindings["scope"] = self.scope
@@ -1113,8 +1113,8 @@ class Processor:
         return e.eval_arglist(pystr, **extra_bindings)
 
     def parse_obj(self, pystr, **extra_bindings):
-        from .patch import Patch
         from .evaluator import Evaluator
+        from .patch import Patch
 
         if "scope" not in extra_bindings:
             extra_bindings["scope"] = self.scope

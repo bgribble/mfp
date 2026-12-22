@@ -5,12 +5,15 @@ metro.py: Metronome control processor
 Copyright (c) 2010-2016 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..timer import MultiTimer
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from datetime import datetime, timedelta
-from .. import Bang, Uninit
+
 from mfp import log
+
+from .. import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+from ..timer import MultiTimer
+
 
 class TimerTick (object):
     def __init__(self, payload=None):

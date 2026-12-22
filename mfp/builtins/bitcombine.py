@@ -6,9 +6,11 @@ Copyright (c) 2017 Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp import log
-from ..processor import Processor
-from ..mfp_app import MFPApp
+
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class BitCombine (Processor):
     doc_tooltip_obj = "Combine bits into a numeric value" 

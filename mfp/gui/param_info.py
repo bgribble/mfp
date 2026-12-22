@@ -3,7 +3,9 @@ Helper class for representing parameter and style variables
 """
 
 from carp.serializer import Serializable
+
 from mfp import log
+
 
 class ParamInfo(Serializable):
     def __init__(self, *args, **kwargs):

@@ -5,9 +5,9 @@ vcq12.py: 12TET quantizer for V/oct control voltages
 Copyright (c) 2020 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class VCQ12(Processor):

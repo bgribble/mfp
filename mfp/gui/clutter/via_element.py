@@ -10,17 +10,17 @@ import math
 from gi.repository import Clutter
 
 from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..via_element import (
-    SendViaElement,
-    SendViaElementImpl,
-    SendSignalViaElement,
-    SendSignalViaElementImpl,
+    ReceiveSignalViaElement,
+    ReceiveSignalViaElementImpl,
     ReceiveViaElement,
     ReceiveViaElementImpl,
-    ReceiveSignalViaElement,
-    ReceiveSignalViaElementImpl
+    SendSignalViaElement,
+    SendSignalViaElementImpl,
+    SendViaElement,
+    SendViaElementImpl,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterBaseViaElementImpl(ClutterBaseElementImpl):

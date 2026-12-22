@@ -1,9 +1,10 @@
 from datetime import datetime
 
 from imgui_bundle import imgui
+from imgui_bundle import portable_file_dialogs as pfd
+
 from mfp import log
 from mfp.gui.modes.global_mode import GlobalMode
-from imgui_bundle import portable_file_dialogs as pfd
 
 CHAR_PIXELS = 7
 

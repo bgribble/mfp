@@ -8,11 +8,14 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import os
+
 import numpy
 from gi.repository import Clutter
 from posix_ipc import SharedMemory
+
 from mfp import log
 from mfp.utils import catchall
+
 from .xyplot import XYPlot
 
 

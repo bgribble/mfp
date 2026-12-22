@@ -8,6 +8,7 @@ import numpy as np
 
 from mfp import log
 from mfp.gui_main import MFPGUI
+
 from ..input_mode import InputMode
 
 

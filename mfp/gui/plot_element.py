@@ -6,15 +6,17 @@ A patch element corresponding to an XY scatter or line plot
 
 
 from abc import ABCMeta
-from flopsy import saga, mutates
+
+from flopsy import mutates, saga
 
 from mfp import log
 from mfp.gui_main import MFPGUI
+
 from .backend_interfaces import BackendInterface
 from .base_element import BaseElement
 from .colordb import ColorDB
 from .modes.label_edit import LabelEditMode
-from .param_info import ParamInfo, DictOfRGBAColor
+from .param_info import DictOfRGBAColor, ParamInfo
 from .text_widget import TextWidget
 
 

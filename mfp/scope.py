@@ -6,8 +6,10 @@ Lexical scope helper
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-import re 
-from .bang import Unbound 
+import re
+
+from .bang import Unbound
+
 
 class LexicalScope (object):
     def __init__(self, name, clonenum=0):

@@ -3,13 +3,15 @@ imgui/text_widget.py -- backend implementation of TextWidget for Imgui
 """
 
 import re
+
 from imgui_bundle import imgui
-from imgui_bundle import imgui_node_editor as nedit
 from imgui_bundle import imgui_md as markdown
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui.colordb import ColorDB
+from mfp.gui_main import MFPGUI
+
 from ..text_widget import TextWidget, TextWidgetImpl
 
 # FIXME -- config

@@ -7,18 +7,20 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 """
 
 from abc import ABCMeta, abstractmethod
+
 from flopsy import saga
 
 from mfp import log
 from mfp.gui_main import MFPGUI
-from .text_widget import TextWidget
+
+from .backend_interfaces import BackendInterface
 from .base_element import BaseElement
 from .connection_element import ConnectionElement
-from .backend_interfaces import BackendInterface
-from .param_info import ParamInfo
+from .modes.clickable import ClickableControlMode
 from .modes.label_edit import LabelEditMode
 from .modes.transient import TransientMessageEditMode
-from .modes.clickable import ClickableControlMode
+from .param_info import ParamInfo
+from .text_widget import TextWidget
 
 
 class MessageElementImpl(BackendInterface, metaclass=ABCMeta):

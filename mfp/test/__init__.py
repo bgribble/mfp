@@ -1,5 +1,5 @@
-from mfp.mfp_app import MFPApp
 from mfp import builtins
+from mfp.mfp_app import MFPApp
 
 
 async def asyncSetup():

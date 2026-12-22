@@ -6,13 +6,14 @@ Helper methods for patch window selection
 Copyright (c) 2012-2013 Bill Gribble <grib@billgribble.com>
 '''
 
+from mfp import log
+
+from ..gui_main import MFPGUI
 from ..utils import extends
 from .app_window import AppWindow
 from .base_element import BaseElement
 from .connection_element import ConnectionElement
 from .modes.select_mru import SelectMRUMode
-from ..gui_main import MFPGUI
-from mfp import log
 
 
 @extends(AppWindow)

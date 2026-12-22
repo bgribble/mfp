@@ -6,12 +6,15 @@ Clutter widget supporting scatter, line, and roll plots
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from gi.repository import Clutter
 import math
-from  mfp.gui import ticks
+
+from gi.repository import Clutter
+
+from mfp.gui import ticks
 from mfp.gui.colordb import ColorDB
 
 from .quilt import Quilt
+
 
 class XYPlot (Clutter.Group):
     '''
