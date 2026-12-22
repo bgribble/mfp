@@ -8,13 +8,14 @@ Copyright (c) 2011 Bill Gribble <grib@billgribble.com>
 
 import asyncio
 from abc import ABCMeta, abstractmethod
+from contextlib import nullcontext
 from flopsy import Action, Store, mutates, reducer, saga
 from mfp.gui_main import MFPGUI
 from mfp import log
 from .colordb import ColorDB
 from .param_info import ParamInfo, ListOfInt, CodeBlock, DictOfProperty
 from .layer import Layer
-from .undo_history import UndoHistory, UndoableStore
+from .undo_history import UndoableStore
 
 
 class BaseElementImpl(metaclass=ABCMeta):
@@ -407,25 +408,19 @@ class BaseElement(UndoableStore):
                 and getattr(undo_history, "atoms_open", 0) <= 0
             )
 
-            if wrap_atom:
-                await undo_history.dispatch_action(
-                    UndoHistory.ATOM_START, label="Move selected"
-                )
+            atom = undo_history.atom("Move selected") if wrap_atom else nullcontext()
+            async with atom:
+                if dispatch_x:
+                    await self.dispatch(
+                        self.action(self.SET_POSITION_X, value=x, undoable=undoable),
+                        previous=dict(position_x=previous_x),
+                    )
 
-            if dispatch_x:
-                await self.dispatch(
-                    self.action(self.SET_POSITION_X, value=x, undoable=undoable),
-                    previous=dict(position_x=previous_x),
-                )
-
-            if dispatch_y:
-                await self.dispatch(
-                    self.action(self.SET_POSITION_Y, value=y, undoable=undoable),
-                    previous=dict(position_y=previous_y),
-                )
-
-            if wrap_atom:
-                await undo_history.dispatch_action(UndoHistory.ATOM_END)
+                if dispatch_y:
+                    await self.dispatch(
+                        self.action(self.SET_POSITION_Y, value=y, undoable=undoable),
+                        previous=dict(position_y=previous_y),
+                    )
         else:
             self.position_x = x
             self.position_y = y

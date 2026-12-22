@@ -9,7 +9,6 @@ from mfp import log
 from mfp.gui_main import MFPGUI
 from ..base_element import BaseElement
 from ..input_mode import InputMode
-from ..undo_history import UndoHistory
 
 
 class ConnectionMode(InputMode):
@@ -74,40 +73,36 @@ class ConnectionMode(InputMode):
                 await self.connection.delete()
                 self.connection = None
             return True
-        await self.window.undo_history.dispatch_action(
-            UndoHistory.ATOM_START, label="Make connection"
-        )
-
-        if self.connection is None or self.connection.obj_state == BaseElement.OBJ_DELETED:
-            self.connection = ConnectionElement.build(
-                self.window,
-                obj_1=self.source_obj,
-                port_1=self.source_port,
-                obj_2=self.dest_obj,
-                port_2=self.dest_port,
-                dashed=True,
-            )
-            await self.connection.connect()
-            self.window.register(self.connection)
-            self.source_obj.connections_out.append(self.connection)
-            self.dest_obj.connections_in.append(self.connection)
-        else:
-            if self.connection.obj_1 and self.connection.obj_1 != self.source_obj:
-                if self.connection in self.connection.obj_1.connections_out:
-                    self.connection.obj_1.connections_out.remove(self.connection)
+        async with self.window.undo_history.atom("Make connection"):
+            if self.connection is None or self.connection.obj_state == BaseElement.OBJ_DELETED:
+                self.connection = ConnectionElement.build(
+                    self.window,
+                    obj_1=self.source_obj,
+                    port_1=self.source_port,
+                    obj_2=self.dest_obj,
+                    port_2=self.dest_port,
+                    dashed=True,
+                )
+                await self.connection.connect()
+                self.window.register(self.connection)
                 self.source_obj.connections_out.append(self.connection)
-
-            if self.connection.obj_2 and self.connection.obj_2 != self.dest_obj:
-                if self.connection in self.connection.obj_2.connections_in:
-                    self.connection.obj_2.connections_in.remove(self.connection)
                 self.dest_obj.connections_in.append(self.connection)
+            else:
+                if self.connection.obj_1 and self.connection.obj_1 != self.source_obj:
+                    if self.connection in self.connection.obj_1.connections_out:
+                        self.connection.obj_1.connections_out.remove(self.connection)
+                    self.source_obj.connections_out.append(self.connection)
 
-            await self.connection.dispatch_setter("obj_1", self.source_obj)
-            await self.connection.dispatch_setter("obj_2", self.dest_obj)
-            await self.connection.dispatch_setter("port_1", self.source_port)
-            await self.connection.dispatch_setter("port_2", self.dest_port)
+                if self.connection.obj_2 and self.connection.obj_2 != self.dest_obj:
+                    if self.connection in self.connection.obj_2.connections_in:
+                        self.connection.obj_2.connections_in.remove(self.connection)
+                    self.dest_obj.connections_in.append(self.connection)
 
-        await self.window.undo_history.dispatch_action(UndoHistory.ATOM_END)
+                await self.connection.dispatch_setter("obj_1", self.source_obj)
+                await self.connection.dispatch_setter("obj_2", self.dest_obj)
+                await self.connection.dispatch_setter("port_1", self.source_port)
+                await self.connection.dispatch_setter("port_2", self.dest_port)
+
         await self.connection.draw()
 
     async def select(self, obj):
@@ -179,11 +174,8 @@ class ConnectionMode(InputMode):
             if await MFPGUI().mfp.connect(
                 self.source_obj.obj_id, self.source_port, self.dest_obj.obj_id, self.dest_port
             ):
-                await self.window.undo_history.dispatch_action(
-                    UndoHistory.ATOM_START, label="Accept connection"
-                )
-                await self.connection.dispatch_setter("dashed", False)
-                await self.window.undo_history.dispatch_action(UndoHistory.ATOM_END)
+                async with self.window.undo_history.atom("Accept connection"):
+                    await self.connection.dispatch_setter("dashed", False)
 
                 if self.connection not in self.source_obj.connections_out:
                     self.source_obj.connections_out.append(self.connection)

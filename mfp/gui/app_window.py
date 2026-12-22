@@ -434,24 +434,21 @@ class AppWindow(SignalMixin):
         if y is None:
             y = self.input_mgr.pointer_y
 
-        await self.undo_history.action(UndoHistory.ATOM_START, label="Create element").dispatch()
+        async with self.undo_history.atom("Create element"):
+            try:
+                b = factory(self, x, y)
+            except Exception as e:
+                log.debug(f"Error in factory: {e}")
+                return True
 
-        try:
-            b = factory(self, x, y)
-        except Exception as e:
-            log.debug(f"Error in factory: {e}")
-            return True
+            self.active_layer().add(b)
+            self.register(b)
+            self.refresh(b)
+            await self.select(b)
+            await b.begin_edit()
 
-        self.active_layer().add(b)
-        self.register(b)
-        self.refresh(b)
-        await self.select(b)
-        await b.begin_edit()
-
-        if not b.obj_ready:
-            await b.obj_ready_event.wait()
-
-        await self.undo_history.action(UndoHistory.ATOM_END).dispatch()
+            if not b.obj_ready:
+                await b.obj_ready_event.wait()
 
         return b
 
