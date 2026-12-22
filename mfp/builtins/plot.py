@@ -92,7 +92,7 @@ class Scatter (Processor):
 
         self.doc_tooltip_inlet = []
         for i in range(channels):
-            self.doc_tooltip_inlet.append("Curve %d data/config input" % i)
+            self.doc_tooltip_inlet.append(f"Curve {i:d} data/config input")
 
         Processor.__init__(self, channels, 1, init_type, init_args, patch, scope, name, defs)
 

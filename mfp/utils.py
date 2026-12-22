@@ -81,7 +81,7 @@ def logcall(func):
     def wrapper(*args, **kwargs):
         from mfp import log
         if "log" not in func.__name__:
-            log.debug("called: %s.%s (%s)" % (type(args[0]).__name__, func.__name__, args[0]))
+            log.debug(f"called: {type(args[0]).__name__}.{func.__name__} ({args[0]})")
         return func(*args, **kwargs)
 
     return wrapper
@@ -376,7 +376,7 @@ def log_monitor(message, log_module, debug=False):
         if "Process error" in message:
             log.error("JACK: " + message, module=log_module)
     elif debug and len(message):
-        log.debug("%s " % log_module, message)
+        log.debug(f"{log_module} ", message)
 
 
 class AsyncTaskManager:

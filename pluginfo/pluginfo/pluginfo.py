@@ -31,7 +31,7 @@ def splitpath(p):
 
 class PlugInfo (object): 
 
-    LADSPA_PATH_DEFAULT="%s/.ladspa:/usr/local/lib/ladspa:/usr/lib/ladspa"
+    LADSPA_PATH_SUFFIX="/.ladspa:/usr/local/lib/ladspa:/usr/lib/ladspa"
 
     def __init__ (self): 
         self.plugindirs = [] 
@@ -45,7 +45,8 @@ class PlugInfo (object):
     def index_ladspa(self):
         pathenv = os.environ.get("LADSPA_PATH") 
         if not pathenv: 
-            pathenv = self.LADSPA_PATH_DEFAULT % os.environ.get("HOME", "~")
+            home = os.environ.get("HOME", "~")
+            pathenv = f"{home}{self.LADSPA_PATH_SUFFIX}"
         
         dirs = splitpath(pathenv)
         for d in dirs:
@@ -117,11 +118,11 @@ class PlugInfo (object):
         author = pluginfo.get("maker") 
 
         if author is not None:
-            astr = "by %s" % author 
+            astr = f"by {author}" 
         else:
             astr = None 
 
-        ds = "LADSPA plugin: %s" % ' '.join([s for s in [name, astr] if s is not None])
+        ds = f"LADSPA plugin: {' '.join([s for s in [name, astr] if s is not None])}"
         return ds
     
     def port_docstring(self, portinfo): 
@@ -132,23 +133,23 @@ class PlugInfo (object):
         default = self.port_default(portinfo)
 
         if minval is not None and (htype & self.LADSPA_HINT_BOUNDED_BELOW):
-            minstr = "min=%s" % minval
+            minstr = f"min={minval}"
         else: 
             minstr = None
 
         if maxval is not None and (htype & self.LADSPA_HINT_BOUNDED_ABOVE):
-            maxstr = "max=%s" % maxval
+            maxstr = f"max={maxval}"
         else: 
             maxstr = None 
 
         if default is not None and (htype & self.LADSPA_HINT_DEFAULT_MASK):
-            defstr = "default=%s" % default
+            defstr = f"default={default}"
         else:
             defstr = None 
 
         hints = ', '.join([ h for h in [minstr, maxstr, defstr] if h is not None])
         if len(hints):
-            hints = " (%s)" % hints 
+            hints = f" ({hints})" 
             return name + hints 
         else:
             return name 

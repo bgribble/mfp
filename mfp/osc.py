@@ -25,8 +25,7 @@ class MFPOscManager(QuittableThread):
         except liblo.ServerError as err:
             self.server = liblo.Server()
             self.port = self.server.get_port()
-            log.warning("OSC: Unable to use requested port %s, using %s instead" 
-                     % (port, self.port))
+            log.warning(f"OSC: Unable to use requested port {port}, using {self.port} instead")
 
         self.server.add_method(None, None, self.default)
         QuittableThread.__init__(self)

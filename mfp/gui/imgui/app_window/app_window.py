@@ -391,7 +391,7 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
             imgui.dummy(self.scaled(8, 1))
             imgui.same_line()
             imgui.begin_group()
-            imgui.text(mfp_banner % version())
+            imgui.text(f"{mfp_banner}{version()}")
             imgui.text(
                 "MFP is an environment for visually composing computer programs,\n"
                 "with an emphasis on music and real-time audio synthesis and analysis."

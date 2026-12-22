@@ -74,11 +74,11 @@ class ExtendedEncoder (json.JSONEncoder):
 
     def default(self, obj):
         if isinstance(obj, tuple([t[0] for t in ExtendedEncoder.ATTRTYPES.values()])):
-            key = "__%s__" % obj.__class__.__name__
+            key = f"__{obj.__class__.__name__}__"
             attrs = ExtendedEncoder.ATTRTYPES.get(key)[1]
             return {key: {a: getattr(obj, a) for a in attrs}}
         elif isinstance(obj, tuple(ExtendedEncoder.DICTTYPES.values())):
-            key = "__%s__" % obj.__class__.__name__
+            key = f"__{obj.__class__.__name__}__"
             return {key: obj.__dict__}
         elif isinstance(obj, self.DUMBTYPES):
             return str(obj)

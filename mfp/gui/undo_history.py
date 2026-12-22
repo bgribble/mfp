@@ -173,13 +173,13 @@ class UndoHistory(UndoableStore):
 
     def print(self):
         logger.debug(
-            "HISTORY -- position=%s atoms=%s", self.position, self.atoms_open
+            f"HISTORY -- position={self.position} atoms={self.atoms_open}"
         )
         for pos, h in enumerate(self.history):
-            logger.debug("  %s: %s", pos, h)
+            logger.debug(f"  {pos}: {h}")
 
     async def record_action(self, store, action, state_diff, previous):
-        logger.debug("[store_action] %s %s", store.store_id(), action)
+        logger.debug(f"[store_action] {store.store_id()} {action}")
         if (
             action.type_name
             not in (UndoableStore.RESTORE_STATE, UndoHistory.UNDO, UndoHistory.REDO)
@@ -367,10 +367,7 @@ class UndoHistory(UndoableStore):
         xdo_state_diff = hist_item[2]
 
         logger.debug(
-            "[undo/redo] %s %s %s",
-            action.type_name,
-            xdo_target_id,
-            xdo_action.type_name,
+            f"[undo/redo] {action.type_name} {xdo_target_id} {xdo_action.type_name}"
         )
         xdo_target = Store.find_store(xdo_target_id)
 
@@ -380,7 +377,7 @@ class UndoHistory(UndoableStore):
             await xdo_target.delete(undoable=False)
         else:
             if not xdo_target:
-                logger.debug("[undo/redo] No store %s, building", xdo_target_id)
+                logger.debug(f"[undo/redo] No store {xdo_target_id}, building")
                 if action.type_name == UndoHistory.UNDO:
                     state_element = 0
                 else:
@@ -393,10 +390,7 @@ class UndoHistory(UndoableStore):
                 type_ctor = store_factories.get(type_id)
                 if not type_ctor:
                     logger.debug(
-                        "[undo/redo] early exit 3 %s %s %s",
-                        action.type_name,
-                        xdo_action.type_name,
-                        xdo_target_id,
+                        f"[undo/redo] early exit 3 {action.type_name} {xdo_action.type_name} {xdo_target_id}"
                     )
                     return
 
@@ -414,7 +408,7 @@ class UndoHistory(UndoableStore):
                 action=xdo_action,
                 state_diff=xdo_state_diff,
             )
-            logger.debug("[undo/redo] restore=%s", restore)
+            logger.debug(f"[undo/redo] restore={restore}")
             yield restore
 
         if new_position == 0 and action.type_name == UndoHistory.UNDO:
@@ -424,7 +418,7 @@ class UndoHistory(UndoableStore):
             logger.debug("[undo/redo] setting position to 1")
             yield self.action(UndoHistory.SET_POSITION, value=1, undoable=False)
         else:
-            logger.debug("[undo/redo] setting position to %s", new_position)
+            logger.debug(f"[undo/redo] setting position to {new_position}")
             yield self.action(
                 UndoHistory.SET_POSITION, value=new_position, undoable=False
             )
@@ -569,7 +563,7 @@ class UndoManager:
         history = self.history_for(store)
         if history is None:
             logger.debug(
-                "[undo] no scope for store %s action %s", store.store_id(), action
+                f"[undo] no scope for store {store.store_id()} action {action}"
             )
             return None
         return self._route_action(store, action, state_diff, previous, history)

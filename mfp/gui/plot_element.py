@@ -119,9 +119,9 @@ class PlotElement (BaseElement):
 
     def set_label_text(self):
         if self.obj_args is None:
-            text = "%s" % (self.obj_type,)
+            text = f"{self.obj_type}"
         else:
-            text = "%s %s" % (self.obj_type, self.obj_args)
+            text = f"{self.obj_type} {self.obj_args}"
         self.label_text = text
         self.label.set_text(text)
 

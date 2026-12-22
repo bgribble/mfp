@@ -181,8 +181,7 @@ class Processor:
 
     def info(self):
         log.debug(
-            "Object info: obj_id=%d, name=%s, init_type=%s, init_args=%s"
-            % (self.obj_id, self.name, self.init_type, self.init_args)
+            f"Object info: obj_id={self.obj_id:d}, name={self.name}, init_type={self.init_type}, init_args={self.init_args}"
         )
         return True
 
@@ -231,8 +230,7 @@ class Processor:
                 hottip = ''
 
             info['port_tooltip'] = (
-                ('[%(init_type)s] inlet %(port_num)d: ' + dsptip + hottip + tip)
-                % dict(init_type=self.init_type, port_num=port_num)
+                f"[{self.init_type}] inlet {port_num}: {dsptip}{hottip}{tip}"
             )
 
         if port_dir == self.PORT_OUT and port_num < len(self.doc_tooltip_outlet):
@@ -246,12 +244,11 @@ class Processor:
                 dsptip = ''
 
             info['port_tooltip'] = (
-                ('[%(init_type)s] outlet %(port_num)d: ' + dsptip + tip)
-                % dict(init_type=self.init_type, port_num=port_num)
+                f"[{self.init_type}] outlet {port_num}: {dsptip}{tip}"
             )
 
         # basic one-liner
-        info['tooltip'] = ('[%s]: ' + self.doc_tooltip_obj) % self.init_type
+        info['tooltip'] = f"[{self.init_type}]: {self.doc_tooltip_obj}"
 
         if self.doc_help_patch:
             info['help_patch'] = self.doc_help_patch
@@ -317,8 +314,9 @@ class Processor:
             else:
                 hottip = ''
 
-            return (('<b>[%(init_type)s] inlet %(port_num)d:</b> ' + dsptip + hottip + tip)
-                    % dict(init_type=self.init_type, port_num=port_num))
+            return (
+                f"<b>[{self.init_type}] inlet {port_num}:</b> {dsptip}{hottip}{tip}"
+            )
 
         if port_dir == self.PORT_OUT and port_num < len(self.doc_tooltip_outlet):
             if port_num < len(self.doc_tooltip_outlet):
@@ -330,35 +328,32 @@ class Processor:
             else:
                 dsptip = ''
 
-            return (('<b>[%(init_type)s] outlet %(port_num)d:</b> ' + dsptip + tip)
-                    % dict(init_type=self.init_type, port_num=port_num))
+            return f"<b>[{self.init_type}] outlet {port_num}:</b> {dsptip}{tip}"
 
         # basic one-liner
-        lines = [('<b>[%s]:</b> ' + self.doc_tooltip_obj) % self.init_type]
+        lines = [f"<b>[{self.init_type}]:</b> {self.doc_tooltip_obj}"]
 
         # details for geeks like me
         if details:
             # name and ID
-            lines.append('      <b>Name:</b> %s  <b>ID:</b> %s' % (self.name, self.obj_id))
+            lines.append(f"      <b>Name:</b> {self.name}  <b>ID:</b> {self.obj_id}")
             scopename = ('' if self.scope == self.patch.default_scope
                          else self.scope.name + '.')
-            scopedname = '%s%s' % (scopename, self.name)
+            scopedname = f"{scopename}{self.name}"
 
-            lines.append('      <b>Path:</b> %s.%s' % (self.patch.name, scopedname))
-            lines.append('          <b>Messages in:</b> %s, <b>Messages out:</b> %s'
-                         % (self.count_in, self.count_out))
-            lines.append('          <b>Times triggered:</b> %s, <b>Errors:</b> %s'
-                         % (self.count_trigger, self.count_errors))
+            lines.append(f"      <b>Path:</b> {self.patch.name}.{scopedname}")
+            lines.append(f"          <b>Messages in:</b> {self.count_in}, <b>Messages out:</b> {self.count_out}")
+            lines.append(f"          <b>Times triggered:</b> {self.count_trigger}, <b>Errors:</b> {self.count_errors}")
             if self.count_errors:
                 lines.append('          <b>Error messages:</b>')
                 for msg, count in self.error_info.items():
-                    lines.append('              %s: %s' % (count, msg))
+                    lines.append(f"              {count}: {msg}")
 
             if len(self.properties):
                 lines.append('      <b>Properties:</b>')
 
                 for k, v in self.properties.items():
-                    lines.append('          %s -> %s' % (k, v))
+                    lines.append(f"          {k} -> {v}")
             # class-provided extra details
             otherinfo = self.tooltip_extra()
             if otherinfo:
@@ -375,7 +370,7 @@ class Processor:
                 s = minfo.setdefault(m[0], [])
                 s.append(m[1])
             for m in sorted(minfo.keys()):
-                lines.append('          %s %s' % (m, minfo[m]))
+                lines.append(f"          {m} {minfo[m]}")
 
             # MIDI controllers
             from .mfp_app import MFPApp
@@ -384,10 +379,7 @@ class Processor:
                 lines.append('      <b>MIDI handlers:</b>')
                 for p in paths:
                     lines.append(
-                        '          Chan: %s, Type: %s, Number: %s'
-                        % (p[2] if p[2] is not None else "All",
-                           p[1] if p[1] is not None else "All",
-                           p[3] if p[3] is not None else "All")
+                        f"          Chan: {p[2] if p[2] is not None else "All"}, Type: {p[1] if p[1] is not None else "All"}, Number: {p[3] if p[3] is not None else "All"}"
                     )
         return '\n'.join(lines)
 
@@ -407,7 +399,7 @@ class Processor:
         elif self.scope is not None and self.name is not None:
             self.scope.unbind(self.name)
 
-        name = name or "%s_%s" % (self.init_type, str(self.obj_id))
+        name = name or f"{self.init_type}_{str(self.obj_id)}"
 
         if (patch is not None and self.patch is None) or self.patch != patch:
             if self.patch:
@@ -483,7 +475,7 @@ class Processor:
         else:
             patchname = self.patch.name
 
-        pathbase = "/mfp/%s/%s" % (patchname, self.name)
+        pathbase = f"/mfp/{patchname}/{self.name}"
         o = MFPApp().osc_mgr
 
         if self.osc_pathbase is not None and self.osc_pathbase != pathbase:
@@ -497,7 +489,7 @@ class Processor:
         self.osc_pathbase = pathbase
 
         for i in range(len(self.inlets)):
-            path = "%s/%s" % (pathbase, str(i))
+            path = f"{pathbase}/{str(i)}"
             if path not in self.osc_methods:
                 for t in ('s', 'b', 'f'):
                     o.add_method(path, t, self._osc_handler, i)
@@ -747,13 +739,11 @@ class Processor:
 
         # make sure this is a possibility
         if not isinstance(target, Processor):
-            log.warning("Error: Can't connect '%s' (obj_id %d) to %s inlet %d"
-                        % (self.name, self.obj_id, target, inlet))
+            log.warning(f"Error: Can't connect '{self.name}' (obj_id {self.obj_id:d}) to {target} inlet {inlet:d}")
             return False
 
         if outlet > len(self.outlets):
-            log.warning("Error: Can't connect '%s' (obj_id %d) outlet %d (only %d outlets)"
-                        % (self.name, self.obj_id, outlet, len(self.outlets)))
+            log.warning(f"Error: Can't connect '{self.name}' (obj_id {self.obj_id:d}) outlet {outlet:d} (only {len(self.outlets):d} outlets)")
             return False
 
         if inlet > len(target.inlets):
@@ -762,11 +752,9 @@ class Processor:
                     lambda args: reconnect(*args), 0,
                     [self, outlet, target, inlet, show_gui]
                 )
-                log.warning("'%s' (obj_id %d) doesn't have enough inlets (%s/%s), waiting"
-                            % (target.name, target.obj_id, len(target.inlets), inlet))
+                log.warning(f"'{target.name}' (obj_id {target.obj_id:d}) doesn't have enough inlets ({len(target.inlets)}/{inlet}), waiting")
                 return True
-            log.warning("Error: Can't connect to '%s' (obj_id %d) inlet %d (only %d inlets)"
-                        % (target.name, target.obj_id, inlet, len(target.inlets)))
+            log.warning(f"Error: Can't connect to '{target.name}' (obj_id {target.obj_id:d}) inlet {inlet:d} (only {len(target.inlets):d} inlets)")
             return False
 
         try:
@@ -785,8 +773,7 @@ class Processor:
                             )
                             return True
                         log.warning(
-                            "Error: Can't connect DSP out %s of '%s' to non-DSP in %s of '%s'"
-                            % (outlet, self.name, inlet, target.name))
+                            f"Error: Can't connect DSP out {outlet} of '{self.name}' to non-DSP in {inlet} of '{target.name}'")
                         return False
 
                     out_obj, out_outlet = self.dsp_outlet(outlet)
@@ -899,10 +886,9 @@ class Processor:
             import traceback
             tb = traceback.format_exc()
             log.error(
-                "%s.%s (%s): send to inlet %d failed: '%s'" %
-                (self.patch.name if self.patch else "patch", self.name, self.init_type, inlet, value)
+                f"{self.patch.name if self.patch else "patch"}.{self.name} ({self.init_type}): send to inlet {inlet:d} failed: '{value}'"
             )
-            log.error("Exception: %s" % e.args)
+            log.error(f"Exception: {e.args}")
             log.debug_traceback(e)
             error_target = self
             if w_target:
@@ -1005,8 +991,7 @@ class Processor:
             await self.method(value, inlet)
         elif isinstance(value, AsyncOutput):
             if value.outlet_num not in range(len(self.outlets)):
-                log.error("_send: object %s has no outlet '%s'" % (self.name,
-                                                                   value.outlet_num))
+                log.error(f"_send: object {self.name} has no outlet '{value.outlet_num}'")
             else:
                 self.add_output(value.outlet_num, value.value)
                 self.inlets[inlet] = Uninit
@@ -1060,7 +1045,7 @@ class Processor:
                                 MFPApp().gui_command.hud_write(f"[snoop] {str(val)}")
                             )
                     else:
-                        log.warning("Bad output connection: obj_id=%s" % self.obj_id)
+                        log.warning(f"Bad output connection: obj_id={self.obj_id}")
 
         if debugger and debugger.enabled and work:
             self.step_debug_manager().prepend_tasks(work)

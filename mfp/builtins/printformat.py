@@ -13,7 +13,7 @@ from ..processor import Processor
 
 
 class Print (Processor):
-    doc_tooltip_obj = "Print input to log window, formatting with Python %% operator" 
+    doc_tooltip_obj = "Print input to log window, formatting with Python % operator" 
     doc_tooltip_inlet = [ "Object to print", "Format string (default: initarg 0)" ]
     doc_tooltip_outlet = [ "Object formatted as a string" ]
 
@@ -52,7 +52,7 @@ class Print (Processor):
                 log.logprint(out)
 
 class Format (Print):
-    doc_tooltip_obj = "Format input strings with Python %% operator"
+    doc_tooltip_obj = "Format input strings with Python % operator"
 
 
 def register():

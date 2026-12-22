@@ -128,7 +128,7 @@ class Var (Processor):
             vs = str(self.value)
         if len(vs) > 30:
             dots = '...'
-        return "<b>Value:</b> %s%s" % (vs[:30], dots)
+        return f"<b>Value:</b> {vs[:30]}{dots}"
 
 
 class Message (Var):
@@ -211,20 +211,19 @@ class Enum (Var):
         minv = self.gui_params.get("min_value")
         maxv = self.gui_params.get("max_value")
         digits = self.gui_params.get("digits", 1)
-        ffmt = "%%.%df" % digits
 
         vv = ''
         if minv is not None or maxv is not None:
             vv = "val"
 
         if minv is not None:
-            vv = (ffmt + " &lt;= ") % minv + vv
+            vv = f"{minv:.{digits}f} &lt;= {vv}"
 
         if maxv is not None:
-            vv = vv + (" &lt;=" + ffmt) % maxv
+            vv = f"{vv} &lt;= {maxv:.{digits}f}"
 
         if vv != '':
-            vv = "<b>Range:</b> (%s)" % vv
+            vv = f"<b>Range:</b> ({vv})"
         else:
             vv = None
         return [vv, Var.tooltip_extra(self)]
@@ -246,20 +245,19 @@ class SlideMeter (Var):
     def tooltip_extra(self):
         minv = self.gui_params.get("min_value")
         maxv = self.gui_params.get("max_value")
-        ffmt = "%.1f"
 
         vv = ''
         if minv is not None or maxv is not None:
             vv = "val"
 
         if minv is not None:
-            vv = (ffmt + " &lt;= ") % minv + vv
+            vv = f"{minv:.1f} &lt;= {vv}"
 
         if maxv is not None:
-            vv = vv + (" &lt;=" + ffmt) % maxv
+            vv = f"{vv} &lt;= {maxv:.1f}"
 
         if vv != '':
-            vv = " (%s)" % vv
+            vv = f" ({vv})"
 
         return ['<b>Range:</b> ' + vv, Var.tooltip_extra(self)]
 

@@ -262,14 +262,12 @@ class GUICommand:
 
         if obj_1 is None or obj_2 is None:
             log.debug(
-                "ERROR: connect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
-                % (obj_1_id, obj_1, obj_2_id, obj_2)
+                f"ERROR: connect: obj_1 (id={obj_1_id}) --> {obj_1}, obj_2 (id={obj_2_id}) --> {obj_2}"
             )
             return None
         elif isinstance(obj_1, PatchDisplay) or isinstance(obj_2, PatchDisplay):
             log.debug(
-                "Trying to connect a PatchDisplay (%s [%s] --> %s [%s])"
-                % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id)
+                f"Trying to connect a PatchDisplay ({obj_1.obj_name} [{obj_1_id}] --> {obj_2.obj_name} [{obj_2_id}])"
             )
             return None
 
@@ -306,14 +304,12 @@ class GUICommand:
 
         if obj_1 is None or obj_2 is None:
             log.debug(
-                "ERROR: disconnect: obj_1 (id=%s) --> %s, obj_2 (id=%s) --> %s"
-                % (obj_1_id, obj_1, obj_2_id, obj_2)
+                f"ERROR: disconnect: obj_1 (id={obj_1_id}) --> {obj_1}, obj_2 (id={obj_2_id}) --> {obj_2}"
             )
             return None
         if isinstance(obj_1, PatchDisplay) or isinstance(obj_2, PatchDisplay):
             log.debug(
-                "Trying to disconnect a PatchDisplay (%s [%s] --> %s [%s])"
-                % (obj_1.obj_name, obj_1_id, obj_2.obj_name, obj_2_id)
+                f"Trying to disconnect a PatchDisplay ({obj_1.obj_name} [{obj_1_id}] --> {obj_2.obj_name} [{obj_2_id}])"
             )
             return None
 

@@ -31,14 +31,14 @@ def make_log_entry(tag, *parts):
         return msg + '\n'
 
     dt = (datetime.now() - log_time_base).total_seconds()
-    ts = "%.3f" % dt
-    leader = "[%8s %6s]" % (ts, tag)
+    ts = f"{dt:.3f}"
+    leader = f"[{ts:>8s} {tag:>6s}]"
 
     if leader[:12].translate(ts_trans) == msg[:12].translate(ts_trans):
         if msg[-1] != '\n':
             msg = msg + '\n'
         return msg
-    return "%s %s\n" % (leader, msg)
+    return f"{leader} {msg}\n"
 
 
 def write_log_entry(msg, level=0):
@@ -61,7 +61,7 @@ def write_log_entry(msg, level=0):
 def rpclog(msg, level):
     levels = {0: "DEBUG", 1: "WARNING", 2: "ERROR", 3: "FATAL"}
     if msg:
-        print("[LOG] %s: %s" % (levels.get(level, "DEBUG"), msg))
+        print(f"[LOG] {levels.get(level, "DEBUG")}: {msg}")
         sys.stdout.flush()
 
 

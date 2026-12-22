@@ -530,7 +530,7 @@ class Buffer(Processor):
         except Exception as e:
             import traceback
             tb = traceback.format_exc()
-            log.debug("buffer~: slice error '%s" % e)
+            log.debug(f"buffer~: slice error '{e}")
             self.error(tb)
 
     def bufinfo(self):

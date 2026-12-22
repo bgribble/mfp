@@ -21,7 +21,6 @@ class LexicalScope (object):
         basename = name 
         testname = name 
         counter = 1
-        fmt = "_%03d"
         
         m = re.search("_[0-9]{3}$", name) 
         if m:
@@ -30,9 +29,9 @@ class LexicalScope (object):
         while testname in self.bindings:
             counter += 1
             if counter > 999:
-                fmt = "_%d"
-            
-            testname = basename + fmt % counter
+                testname = f"{basename}_{counter}"
+            else:
+                testname = f"{basename}_{counter:03d}"
         return testname 
 
     def bind(self, name, obj):

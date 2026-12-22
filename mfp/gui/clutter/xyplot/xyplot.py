@@ -281,7 +281,7 @@ class XYPlot (Clutter.Group):
             ctx.line_to(tick_px[0] - px_min[0], 3 * self.AXIS_PAD)
             ctx.stroke()
             ctx.move_to(tick_px[0] - px_min[0], self.MARGIN_BOT - self.AXIS_PAD)
-            ctx.show_text("%.5g" % tick)
+            ctx.show_text(f"{tick:.5g}")
 
     def draw_yaxis_cb(self, texture, ctx, px_min, px_max):
         pt_min = self.px2pt(px_min)
@@ -315,7 +315,7 @@ class XYPlot (Clutter.Group):
             ctx.save()
             ctx.move_to(self.AXIS_PAD, tick_px[1] - px_min[1])
             ctx.rotate(math.pi / 2)
-            ctx.show_text("%.5g" % tick)
+            ctx.show_text(f"{tick:.5g}")
             ctx.restore()
 
     async def configure(self, params):

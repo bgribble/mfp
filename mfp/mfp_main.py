@@ -39,7 +39,7 @@ from .midi import (
 )
 from .utils import QuittableThread
 
-mfp_banner = "MFP - Music For Programmers, version %s"
+mfp_banner = "MFP - Music For Programmers, version "
 
 mfp_footer = """
 To report bugs or download source:
@@ -100,7 +100,7 @@ def add_evaluator_defaults():
 
 def exit_sighandler(signum, frame):
     log.log_force_console = True
-    log.debug("Received terminating signal %s, exiting" % signum)
+    log.debug(f"Received terminating signal {signum}, exiting")
     sys.exit(-signum)
 
 
@@ -138,7 +138,7 @@ def test_imports(cmdline_args):
 
 
 async def main():
-    description = mfp_banner % version()
+    description = f"{mfp_banner}{version()}"
 
     parser = argparse.ArgumentParser(formatter_class=argparse.RawDescriptionHelpFormatter,
                                      description=description, epilog=mfp_footer)
@@ -319,7 +319,7 @@ async def main():
         fullpath = utils.find_file_in_path(f, app.searchpath)
         log.debug("initfile: Looking for", f)
         if not fullpath:
-            log.debug("initfile: Cannot find file %s, skipping" % f)
+            log.debug(f"initfile: Cannot find file {f}, skipping")
             continue
 
         try:
@@ -347,17 +347,18 @@ async def main():
         log.log_file = None
         await app.open_file(None)
         for name, factory in sorted(app.registry.items()):
+            label = f"[{name}]"
             if hasattr(factory, 'doc_tooltip_obj'):
-                print("%-12s : %s" % ("[%s]" % name, factory.doc_tooltip_obj))
+                print(f"{label:<12} : {factory.doc_tooltip_obj}")
             else:
                 try:
                     o = factory(name, None, app.patches['default'], None, "")
-                    print("%-12s : %s" % ("[%s]" % name, o.doc_tooltip_obj))
+                    print(f"{label:<12} : {o.doc_tooltip_obj}")
                 except Exception as e:
                     import traceback
-                    print("(caught exception trying to create %s)" % name, e)
+                    print(f"(caught exception trying to create {name})", e)
                     traceback.print_exc()
-                    print("%-12s : No documentation found" % ("[%s]" % name,))
+                    print(f"{label:<12} : No documentation found")
         await app.finish()
     elif args.get("help_bindings"):
         from mfp.gui.input_mode import InputMode

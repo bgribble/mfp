@@ -429,16 +429,14 @@ class Patch(Processor):
         try:
             return (self.inlet_objects[inlet].dsp_obj, 0)
         except IndexError:
-            log.error("Programming error: asked for inlet '%d' in patch %s but it has %d"
-                      % (inlet, self.name, len(self.inlet_objects)))
+            log.error(f"Programming error: asked for inlet '{inlet:d}' in patch {self.name} but it has {len(self.inlet_objects):d}")
             return (None, 0)
 
     def dsp_outlet(self, outlet):
         try:
             return (self.outlet_objects[outlet].dsp_obj, 0)
         except IndexError:
-            log.error("Programming error: asked for outlet '%d' in patch %s but it has %d"
-                      % (outlet, self.name, len(self.outlet_objects)))
+            log.error(f"Programming error: asked for outlet '{outlet:d}' in patch {self.name} but it has {len(self.outlet_objects):d}")
             return (None, 0)
 
     ############################
@@ -458,8 +456,7 @@ class Patch(Processor):
         basefile = os.path.basename(filename)
         parts = os.path.splitext(basefile)
 
-        log.debug("Patch.register_file: registering type '%s' from file '%s'"
-                  % (parts[0], filename))
+        log.debug(f"Patch.register_file: registering type '{parts[0]}' from file '{filename}'")
         MFPApp().register(parts[0], factory)
         return (parts[0], factory)
 
@@ -533,10 +530,10 @@ class Patch(Processor):
             # cdiff = difflib.context_diff(oldjson.split('\n'), newjson.split('\n'))
 
             if oldjson != newjson:
-                log.warning("Unsaved changes in '%s'" % self.name, "(%s)" % self.file_origin)
+                log.warning(f"Unsaved changes in '{self.name}'", f"({self.file_origin})")
                 return True
         elif len(self.objects):
-            log.warning("Unsaved changes in new patch '%s'" % self.name)
+            log.warning(f"Unsaved changes in new patch '{self.name}'")
             return True
         return False
 
@@ -557,7 +554,7 @@ class Patch(Processor):
 
     async def save_lv2(self, plugname, filename):
         import os.path
-        log.debug("save_lv2: %s, %s" % (plugname, filename))
+        log.debug(f"save_lv2: {plugname}, {filename}")
         plugpath = self.lv2_create_dir(plugname)
         ttlpath = os.path.join(plugpath, "manifest.ttl")
         self.lv2_write_ttl(ttlpath, plugname, filename)

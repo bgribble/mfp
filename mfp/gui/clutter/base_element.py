@@ -144,7 +144,7 @@ class ClutterBaseElementImpl(BaseElementImpl):
             if ec > 9:
                 ec = "!"
             elif ec > 0:
-                ec = "%d" % ec
+                ec = f"{ec:d}"
             if ec:
                 self.badge_current = (ec, self.get_color('badge-error-color'))
                 tagged = True

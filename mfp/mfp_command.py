@@ -284,7 +284,7 @@ class MFPCommand:
         obj = MFPApp().recall(obj_id)
 
         if obj is None or isinstance(obj, MFPApp):
-            log.debug("Cannot find object for %s to set scope to %s" % (obj_id, scope_name))
+            log.debug(f"Cannot find object for {obj_id} to set scope to {scope_name}")
             return
 
         scope = obj.patch.scopes.get(scope_name)
@@ -309,8 +309,7 @@ class MFPCommand:
         from .mfp_app import MFPApp
         patch = MFPApp().objects.get(obj_id)
         if not isinstance(patch, Patch):
-            log.warning("show_editor: error: obj_id=%s, obj=%s is not a patch"
-                        % (obj_id, patch))
+            log.warning(f"show_editor: error: obj_id={obj_id}, obj={patch} is not a patch")
         elif show:
             await patch.create_gui()
         else:
@@ -346,15 +345,14 @@ class MFPCommand:
         from .dsp_object import DSPContext
         from .mfp_app import MFPApp
         try:
-            exec_name = open("/proc/%d/cmdline" % owner_pid, "r").read().split("\x00")[0]
+            exec_name = open(f"/proc/{owner_pid:d}/cmdline", "r").read().split("\x00")[0]
             ctxt_name = f"{exec_name.split('/')[-1]}_{owner_pid}_{context_id}"
             log.debug(f"open_context: new context, name={ctxt_name}")
         except Exception:
             ctxt_name = ""
 
         if MFPApp().samplerate != samplerate:
-            log.debug("open_context: samplerate changing from %d to %d" %
-                      (MFPApp().samplerate, samplerate))
+            log.debug(f"open_context: samplerate changing from {MFPApp().samplerate:d} to {samplerate:d}")
             MFPApp().samplerate = samplerate
 
         if DSPContext.create(node_id, context_id, ctxt_name):

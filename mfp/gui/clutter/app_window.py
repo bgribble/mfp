@@ -363,7 +363,7 @@ class ClutterAppWindowImpl (AppWindow, AppWindowImpl):
         for m in self.input_mgr.minor_modes:
             lines.append("\nMinor mode: " + m.description)
             for b in m.directory():
-                lines.append("%s\t%s" % (b[0], b[1]))
+                lines.append(f"{b[0]}\t{b[1]}")
 
         m = self.input_mgr.major_mode
         lines.append("\nMajor mode: " + m.description)
@@ -374,15 +374,15 @@ class ClutterAppWindowImpl (AppWindow, AppWindowImpl):
 
         self.hud_mode_text.set_position(self.stage.get_width()-80,
                                        self.stage.get_height()-25)
-        self.hud_mode_text.set_markup("<b>%s</b>" % m.short_description)
+        self.hud_mode_text.set_markup(f"<b>{m.short_description}</b>")
 
         for b in m.directory():
-            lines.append("%s\t%s" % (b[0], b[1]))
+            lines.append(f"{b[0]}\t{b[1]}")
 
         lines.append("\nGlobal bindings:")
         m = self.input_mgr.global_mode
         for b in m.directory():
-            lines.append("%s\t%s" % (b[0], b[1]))
+            lines.append(f"{b[0]}\t{b[1]}")
 
         txt = '\n'.join(lines)
 

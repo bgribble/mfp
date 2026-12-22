@@ -179,4 +179,4 @@ class InputMode:
                 MFPGUI().async_task(cb)
 
     def __repr__(self):
-        return "<InputMode %s>" % self.description
+        return f"<InputMode {self.description}>"

@@ -110,7 +110,7 @@ class Evaluator (object):
                     )
 
         if collect:
-            str2eval = "_eval_collect_args(%s)" % str2eval
+            str2eval = f"_eval_collect_args({str2eval})"
             extra_bindings['_eval_collect_args'] = _eval_collect_args
         elif len(tokens) > 2 and tokens[1][1] == '=':
             # setparam special form:

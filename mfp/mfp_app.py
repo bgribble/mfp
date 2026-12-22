@@ -188,7 +188,7 @@ class MFPApp (Singleton, SignalMixin):
             self.osc_mgr = osc.MFPOscManager(self.osc_port)
             self.osc_mgr.start()
             self.osc_port = self.osc_mgr.port
-            log.debug("OSC server started (UDP/%s)" % self.osc_port)
+            log.debug(f"OSC server started (UDP/{self.osc_port})")
 
             # crawl plugins
             log.debug("Collecting information about installed plugins...")
@@ -199,8 +199,7 @@ class MFPApp (Singleton, SignalMixin):
         self.pluginfo.samplerate = self.samplerate
         await asyncio.to_thread(self.pluginfo.index_ladspa)
         log.debug(
-            "Found %d LADSPA plugins in %d files" % (
-                len(self.pluginfo.pluginfo), len(self.pluginfo.libinfo))
+            f"Found {len(self.pluginfo.pluginfo):d} LADSPA plugins in {len(self.pluginfo.libinfo):d} files"
         )
 
     async def exec_batch(self):
@@ -328,7 +327,7 @@ class MFPApp (Singleton, SignalMixin):
             Patch.default_context and (peer_id == Patch.default_context.node_id)
             and not self.no_restart and self.restarts_remaining > 0
         ):
-            log.warning("Relaunching default backend (old id=%s)" % peer_id)
+            log.warning(f"Relaunching default backend (old id={peer_id})")
             patch_json = []
 
             for p in dead_patches:
@@ -358,7 +357,7 @@ class MFPApp (Singleton, SignalMixin):
                 await patch.create_gui()
             self.restarts_remaining -= 1
         else:
-            log.warning("Cleaning up RPC objects for remote (id=%s)" % peer_id)
+            log.warning(f"Cleaning up RPC objects for remote (id={peer_id})")
             log.warning("DSP backend exited with no-restart flag or too many restarts, not restarting")
             for p in dead_patches:
                 await p.delete()
@@ -385,7 +384,7 @@ class MFPApp (Singleton, SignalMixin):
                 log.debug("Found file", filepath)
                 (name, factory) = Patch.register_file(filepath)
             else:
-                log.error("No file '%s' in search path %s" % (loadfile, searchpath))
+                log.error(f"No file '{loadfile}' in search path {searchpath}")
                 if "." in loadfile:
                     name = '.'.join(loadfile.split('.')[:-1])
                 else:
@@ -416,7 +415,7 @@ class MFPApp (Singleton, SignalMixin):
             await patch.create_gui(**kwargs)
         patch.mark_ready()
         loadtime = datetime.now() - starttime
-        log.debug("Patch loaded, elapsed time %s" % loadtime)
+        log.debug(f"Patch loaded, elapsed time {loadtime}")
         if show_gui and patch.gui_created:
             await MFPApp().gui_command.select(patch.obj_id)
         return patch
@@ -530,8 +529,7 @@ class MFPApp (Singleton, SignalMixin):
 
             return obj
         except Exception as e:
-            log.error("Caught exception while trying to create %s (%s)"
-                      % (init_type, init_args))
+            log.error(f"Caught exception while trying to create {init_type} ({init_args})")
             log.debug_traceback(e)
             await self.cleanup()
             return None
@@ -604,8 +602,7 @@ class MFPApp (Singleton, SignalMixin):
         if obj is not Unbound:
             return obj
         if not quiet:
-            log.warning("resolve: can't resolve name '%s' in context %s"
-                        % (name, queryobj))
+            log.warning(f"resolve: can't resolve name '{name}' in context {queryobj}")
         return None
 
     async def finish(self):
@@ -675,7 +672,7 @@ class MFPApp (Singleton, SignalMixin):
                      "osc_port", "searchpath", "extpath", "max_blocksize"):
             val = getattr(self, attr)
             if isinstance(val, str):
-                val = '"%s"' % val
+                val = f"\"{val}\""
             else:
                 val = str(val)
             cp.set("mfp", attr, val)

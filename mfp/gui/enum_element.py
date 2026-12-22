@@ -54,7 +54,6 @@ class EnumElement(BaseElement):
         self.min_value = None
         self.max_value = None
         self.scientific = False
-        self.format_str = "%.1f"
 
         self.connections_out = []
         self.connections_in = []
@@ -95,18 +94,15 @@ class EnumElement(BaseElement):
         yield None
 
     def format_update(self):
-        if self.scientific:
-            oper = "e"
-        else:
-            oper = "f"
-        self.format_str = "%%.%d%s" % (self.digits, oper)
+        pass
 
     def format_value(self, value):
         if self.min_value is not None and value < self.min_value:
             value = self.min_value
         if self.max_value is not None and value > self.max_value:
             value = self.max_value
-        return self.format_str % value
+        oper = "e" if self.scientific else "f"
+        return f"{value:.{self.digits}{oper}}"
 
     async def text_changed_cb(self, *args):
         lwidth = self.label.get_property("width")

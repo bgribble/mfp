@@ -156,7 +156,7 @@ class Send(Processor):
             ):
                 await self.connect(0, self.dest_obj, self.dest_inlet, False)
 
-        # self.init_args = '"%s", %s' % (self.dest_name, self.dest_inlet)
+        # self.init_args = f'"{self.dest_name}", {self.dest_inlet}'
 
         if self.inlets[0] is not Uninit:
             await self.trigger()
@@ -189,11 +189,7 @@ class Send(Processor):
         return pret
 
     def tooltip_extra(self):
-        return "<b>Connected to:</b> %s/%s (%s)" % (
-            self.dest_name,
-            self.dest_inlet,
-            self.dest_obj.obj_id if self.dest_obj else "none",
-        )
+        return f"<b>Connected to:</b> {self.dest_name}/{self.dest_inlet} ({self.dest_obj.obj_id if self.dest_obj else "none"})"
 
 
 class SendSignal(Send):
@@ -380,7 +376,7 @@ class Recv(Processor):
             if name != self.src_name or port != self.src_outlet:
                 if self.src_obj:
                     self.src_obj = None
-                self.init_args = '"%s", %s' % (name, port)
+                self.init_args = f"\"{name}\", {port}"
                 self.src_name = name
                 self.src_outlet = port
                 await self._connect(self.src_name, self.src_outlet)
@@ -393,11 +389,7 @@ class Recv(Processor):
             self.inlets[0] = Uninit
 
     def tooltip_extra(self):
-        return "<b>Connected to:</b> %s/%s (%s)" % (
-            self.src_name,
-            self.src_outlet,
-            self.src_obj.obj_id if self.src_obj else "none",
-        )
+        return f"<b>Connected to:</b> {self.src_name}/{self.src_outlet} ({self.src_obj.obj_id if self.src_obj else "none"})"
 
 
 class RecvSignal(Recv):

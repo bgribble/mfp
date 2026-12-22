@@ -157,7 +157,7 @@ class ConnectionMode(InputMode):
         else:
             dirspec = "source output"
 
-        await self.window.cmd_get_input("Enter %s port:" % dirspec, callback)
+        await self.window.cmd_get_input(f"Enter {dirspec} port:", callback)
         return True
 
     async def make_connection(self):

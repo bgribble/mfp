@@ -69,7 +69,7 @@ class ViaElement(BaseElement):
     async def create_obj(self, label_text):
         if self.obj_id is None:
             (name, port) = self.parse_label(label_text)
-            await self.create(self.proc_type, '"%s",%s' % (name, port))
+            await self.create(self.proc_type, f"\"{name}\",{port}")
 
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):

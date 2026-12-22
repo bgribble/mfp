@@ -27,7 +27,7 @@ class Pack (Processor):
 
         self.doc_tooltip_inlet = []
         for i in range(num_inlets):
-            self.doc_tooltip_inlet.append("List item %d input" % i)
+            self.doc_tooltip_inlet.append(f"List item {i:d} input")
 
 
     async def trigger(self):
@@ -48,7 +48,7 @@ class Unpack (Processor):
         Processor.__init__(self, 1, num_outlets, init_type, init_args, patch, scope, name, defs)
         self.doc_tooltip_outlet = []
         for i in range(num_outlets-1):
-            self.doc_tooltip_outlet.append("List item %d output" % i)
+            self.doc_tooltip_outlet.append(f"List item {i:d} output")
         self.doc_tooltip_outlet.append("Rest of list output")
 
     async def trigger(self):
@@ -111,7 +111,7 @@ class Zip (Processor):
             num_inlets = 1
         self.doc_tooltip_inlet = []
         for i in range(num_inlets):
-            self.doc_tooltip_inlet.append("List %d input" % i)
+            self.doc_tooltip_inlet.append(f"List {i:d} input")
 
         Processor.__init__(self, num_inlets, 1, init_type, init_args, patch, scope, name, defs)
 

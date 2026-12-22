@@ -42,7 +42,7 @@ class DynLibTestCase (TestCase):
             self.expected = 2
 
         TestCase.__init__(self)
-        self._testMethodDoc = '%s:%s' % (libname.split('/')[-1], funcname)
+        self._testMethodDoc = f"{libname.split('/')[-1]}:{funcname}"
 
     def runTest(self):
         import subprocess

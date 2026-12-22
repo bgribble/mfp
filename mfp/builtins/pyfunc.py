@@ -361,7 +361,7 @@ class PyFunc(Processor):
             self.argcount = len(arguments)
             self.doc_tooltip_inlet = []
             for v in arguments:
-                self.doc_tooltip_inlet.append("Argument %s" % v)
+                self.doc_tooltip_inlet.append(f"Argument {v}")
         else:
             self.argcount = None
             self.doc_tooltip_inlet = ["List or tuple of arguments"]
@@ -392,7 +392,7 @@ class PyAutoWrap(Processor):
                 self.doc_tooltip_obj = self.thunk.__doc__.split("\n")[0]
             self.doc_tooltip_inlet = []
             for v in arguments:
-                self.doc_tooltip_inlet.append("Argument %s" % v)
+                self.doc_tooltip_inlet.append(f"Argument {v}")
         else:
             self.argcount = 0
             self.doc_tooltip_inlet = ["List or tuple of arguments"]

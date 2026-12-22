@@ -228,7 +228,7 @@ class BaseElement(UndoableStore):
         super().__init__(window, x, y, **parent_kwargs)
 
     def __repr__(self):
-        return "<%s %s>" % (type(self).__name__, id(self))
+        return f"<{type(self).__name__} {id(self)}>"
 
     @property
     def undo_scope(self):
@@ -374,7 +374,7 @@ class BaseElement(UndoableStore):
             rgba = self.get_style(colorspec.split(":")[0])
 
         if not rgba:
-            log.error("Could not find color %s in %s" % (colorspec, self._all_styles))
+            log.error(f"Could not find color {colorspec} in {self._all_styles}")
             return ColorDB().find(64, 64, 64, 255)
         if isinstance(rgba, str):
             return ColorDB().find(rgba)
@@ -558,7 +558,7 @@ class BaseElement(UndoableStore):
             name = self.obj_name
         else:
             name_index = self.app_window.object_counts_by_type.get(self.display_type, 0)
-            name = "%s_%03d" % (self.display_type, name_index)
+            name = f"{self.display_type}_{name_index:03d}"
 
         if self.obj_id is not None:
             await MFPGUI().mfp.set_gui_created(self.obj_id, False)

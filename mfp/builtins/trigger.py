@@ -56,7 +56,7 @@ class Trigger (Processor):
 
         self.doc_tooltip_outlet = []
         for i in range(numout):
-            self.doc_tooltip_outlet.append("Output %d" % (numout-i,))
+            self.doc_tooltip_outlet.append(f"Output {numout-i:d}")
 
     async def trigger(self):
         for i in range(len(self.outlets)):
