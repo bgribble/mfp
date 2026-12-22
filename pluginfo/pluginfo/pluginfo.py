@@ -5,9 +5,11 @@ pluginfo.py
 Python package using C extension to dig info about plugins
 '''
 
+import math
+import os
+
 import _pluginfo
-import os 
-import math 
+
 
 def splitpath(p):
     parts = p.split(":")

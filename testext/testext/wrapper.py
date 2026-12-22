@@ -1,6 +1,8 @@
 
 import sys
+
 import _testext
+
 
 def main():
 	libname = sys.argv[1]
