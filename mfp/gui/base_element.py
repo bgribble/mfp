@@ -159,6 +159,9 @@ class BaseElement(UndoableStore):
         self.dnd_drop_port = 0
         self.app_window = window
 
+        # undo scope is the document/editor that owns this element's history
+        self._undo_scope = None
+
         # container is either a layer or another BaseElement (graph-on-parent)
         self.container = None
         self.children = set()
@@ -226,6 +229,29 @@ class BaseElement(UndoableStore):
 
     def __repr__(self):
         return "<%s %s>" % (type(self).__name__, id(self))
+
+    @property
+    def undo_scope(self):
+        if self._undo_scope is not None:
+            return self._undo_scope
+        layer = getattr(self, "layer", None)
+        if layer is not None and getattr(layer, "patch", None) is not None:
+            return layer.patch
+        container = getattr(self, "container", None)
+        if container is not None:
+            if getattr(container, "patch", None) is not None:
+                return container.patch
+            scope = getattr(container, "undo_scope", None)
+            if scope is not None:
+                return scope
+        return None
+
+    @property
+    def undo_history(self):
+        manager = getattr(self.app_window, "undo_manager", None)
+        if manager is None:
+            return None
+        return manager.history_for(self)
 
     @classmethod
     def build(cls, *args, **kwargs):
@@ -298,10 +324,11 @@ class BaseElement(UndoableStore):
         height = max(height, self.min_height)
 
         if update_state:
-            undo_history = self.app_window.undo_history
+            undo_history = self.undo_history
             wrap_atom = (
                 undoable
                 and (changed_w or changed_h)
+                and undo_history is not None
                 and getattr(undo_history, "atoms_open", 0) <= 0
             )
             atom = undo_history.atom("Resize element") if wrap_atom else nullcontext()
@@ -412,10 +439,11 @@ class BaseElement(UndoableStore):
         if update_state:
             dispatch_x = previous_x is None or abs(x - previous_x) > self.TINY_DELTA
             dispatch_y = previous_y is None or abs(y - previous_y) > self.TINY_DELTA
-            undo_history = self.app_window.undo_history
+            undo_history = self.undo_history
             wrap_atom = (
                 undoable
                 and (dispatch_x or dispatch_y)
+                and undo_history is not None
                 and getattr(undo_history, "atoms_open", 0) <= 0
             )
 
@@ -500,10 +528,11 @@ class BaseElement(UndoableStore):
         self.send_params()
 
     async def create(self, obj_type, init_args, undoable=True):
-        undo_history = self.app_window.undo_history
+        undo_history = self.undo_history
         wrap_atom = (
             undoable
             and self.store_undoable
+            and undo_history is not None
             and getattr(undo_history, "atoms_open", 0) <= 0
         )
         if not wrap_atom:
@@ -839,6 +868,8 @@ class BaseElement(UndoableStore):
 
     def move_to_layer(self, layer):
         layer_child = False
+        if layer is not None and getattr(layer, "patch", None) is not None:
+            self._undo_scope = layer.patch
         if layer and layer == self.layer:
             return
 
@@ -854,6 +885,8 @@ class BaseElement(UndoableStore):
 
         if layer:
             layer.add(self)
+            if getattr(layer, "patch", None) is not None:
+                self._undo_scope = layer.patch
             if layer_child:
                 self.container = self.layer
 

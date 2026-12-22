@@ -6,7 +6,6 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 """
 
 import inspect
-from contextlib import nullcontext
 
 from flopsy import Action
 
@@ -779,13 +778,9 @@ class GlobalMode(InputMode):
                 if src_obj and dest_obj:
                     sel.connections_in = []
                     sel.connections_out = []
-                    undo_history = self.window.undo_history
-                    atom = (
-                        undo_history.atom("Insert into connection")
-                        if getattr(undo_history, "atoms_open", 0) <= 0
-                        else nullcontext()
-                    )
-                    async with atom:
+                    async with self.window.undo_manager.atom(
+                        "Insert into connection", scope=sel
+                    ):
                         await dest_conn.delete()
                         await src_conn.delete()
                         await self._connect(src_obj, src_port, dest_obj, dest_port)
@@ -828,13 +823,7 @@ class GlobalMode(InputMode):
     async def _connect(self, src_obj, src_port, dest_obj, dest_port):
         from ..connection_element import ConnectionElement
 
-        undo_history = self.window.undo_history
-        atom = (
-            undo_history.atom("Make connection")
-            if getattr(undo_history, "atoms_open", 0) <= 0
-            else nullcontext()
-        )
-        async with atom:
+        async with self.window.undo_manager.atom("Make connection", scope=src_obj):
             connection = ConnectionElement.build(
                 self.window, obj_1=src_obj, port_1=src_port, obj_2=dest_obj, port_2=dest_port
             )
@@ -884,13 +873,9 @@ class GlobalMode(InputMode):
                 source_port = conn.port_1
                 dest_obj = conn.obj_2
                 dest_port = conn.port_2
-                undo_history = self.window.undo_history
-                atom = (
-                    undo_history.atom("Insert into connection")
-                    if getattr(undo_history, "atoms_open", 0) <= 0
-                    else nullcontext()
-                )
-                async with atom:
+                async with self.window.undo_manager.atom(
+                    "Insert into connection", scope=selected
+                ):
                     await conn.delete()
                     await self._connect(source_obj, source_port, selected, 0)
                     await self._connect(selected, 0, dest_obj, dest_port)
@@ -907,7 +892,9 @@ class GlobalMode(InputMode):
             )
         ]
         if moved:
-            async with self.window.undo_history.atom("Move selection"):
+            async with self.window.undo_manager.atom(
+                "Move selection", scope=self.window.selected_patch
+            ):
                 for obj in self.window.selected:
                     if obj.editable and obj.display_type != "connection":
                         await obj.drag_end()

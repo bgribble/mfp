@@ -766,7 +766,7 @@ def render_patch_tab(app_window):
 async def apply_multi_setters(app_window, param, updates, label):
     if not updates:
         return
-    async with app_window.undo_history.atom(label):
+    async with app_window.undo_manager.atom(label, scope=updates[0][0]):
         for elem, value in updates:
             await elem.dispatch_setter(param, value)
 

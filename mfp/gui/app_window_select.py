@@ -63,28 +63,14 @@ async def patch_close(self, patch=None, delete_obj=True, allow_quit=True):
         p = self.selected_patch
 
     if p and p.deletable:
-        store_ids = set()
-        for layer in p.layers:
-            for o in layer.objects:
-                if hasattr(o, "store_id"):
-                    store_ids.add(o.store_id())
-                for c in getattr(o, "connections_out", ()) + getattr(o, "connections_in", ()):
-                    if hasattr(c, "store_id"):
-                        store_ids.add(c.store_id())
-                for child in getattr(o, "children", ()):
-                    if hasattr(child, "store_id"):
-                        store_ids.add(child.store_id())
-
         self.patch_select_next()
         if p in self.patches:
             self.patches.remove(p)
-        with self.undo_history.suppress():
+        with self.undo_manager.suppress():
             try:
                 await p.delete(delete_obj=delete_obj)
             finally:
-                self.undo_history.purge_stores(store_ids)
-                if not self.patches:
-                    self.undo_history.reset()
+                self.undo_manager.drop_scope(p)
     else:
         log.debug("Cannot close window. Close UI via plugin host Edit button")
 
@@ -258,7 +244,7 @@ async def move_selected(self, dx, dy):
         if obj.editable and obj.display_type != 'connection'
     ]
     if targets and (dx != 0 or dy != 0):
-        async with self.undo_history.atom("Move selection"):
+        async with self.undo_manager.atom("Move selection", scope=self.selected_patch):
             for obj in targets:
                 await obj.move(
                     obj.position_x + dx * self.selected_patch.display_info.view_zoom,
@@ -278,7 +264,7 @@ async def delete_selected(self):
     await self.unselect_all()
     targets = [o for o in olist if o.editable]
     if targets:
-        async with self.undo_history.atom("Delete selection"):
+        async with self.undo_manager.atom("Delete selection", scope=self.selected_patch):
             for o in targets:
                 await o.delete()
     return True

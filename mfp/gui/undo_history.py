@@ -1,3 +1,5 @@
+import logging
+import weakref
 from contextlib import aclosing, asynccontextmanager, contextmanager
 
 from flopsy.action import Action
@@ -5,8 +7,9 @@ from flopsy.reducer import reducer
 from flopsy.saga import saga
 from flopsy.store import Store
 
-from mfp import log
-from mfp.gui_main import MFPGUI
+logger = logging.getLogger(__name__)
+
+_MISSING = object()
 
 
 class StoreTag:
@@ -14,9 +17,27 @@ class StoreTag:
         self.store_id = store.store_id()
 
 
+class UndoScope:
+    """Mixin for objects that own an undo history (documents/editor contexts)."""
+
+    undo_scope_id = None
+
+    @property
+    def undo_scope(self):
+        return self
+
+    def undo_scope_name(self):
+        for attr in ("obj_name", "name", "title"):
+            value = getattr(self, attr, None)
+            if value:
+                return str(value)
+        return type(self).__name__
+
+
 class UndoableStore(Store):
     # implementations must define store_type
     store_type = None
+    undo_scope = None
 
     undoable_store_types = []
 
@@ -49,31 +70,38 @@ class UndoHistory(UndoableStore):
     UNDO = "UNDO"
     REDO = "REDO"
 
-    def __init__(self):
-        self.position = None
+    def __init__(self, manager=None, scope=None):
+        self.manager = manager
+        self._scope_ref = None
+        self._scope_obj = None
+        if scope is not None:
+            try:
+                self._scope_ref = weakref.ref(scope)
+            except TypeError:
+                self._scope_obj = scope
+
+        self.position = 0
         self.history = []
         self.atoms_open = 0
-        self._suppress_depth = 0
-
-        self.sagas = {}
-        self.store_types = {}
-        self.store_factories = {}
 
         super().__init__()
 
-    def suppress_begin(self):
-        self._suppress_depth += 1
+    @property
+    def scope(self):
+        if self._scope_ref is not None:
+            return self._scope_ref()
+        return self._scope_obj
 
-    def suppress_end(self):
-        self._suppress_depth = max(0, self._suppress_depth - 1)
+    @property
+    def hud_callback(self):
+        if self.manager is None:
+            return None
+        return getattr(self.manager, "hud_callback", None)
 
-    @contextmanager
-    def suppress(self):
-        self.suppress_begin()
-        try:
-            yield
-        finally:
-            self.suppress_end()
+    def _hud_write(self, message):
+        cb = self.hud_callback
+        if cb is not None:
+            cb(message)
 
     @asynccontextmanager
     async def atom(self, label=None):
@@ -143,24 +171,15 @@ class UndoHistory(UndoableStore):
         self.history = [item for _, item in reversed(new_chrono)]
         self.position = min(new_position, len(self.history))
 
-    def monitor(self, store_type, factory=None):
-        if store_type.store_type in self.store_types:
-            return
-        self.store_types[store_type.store_type] = store_type
-        self.store_factories[store_type.store_type] = factory or store_type
-        self.sagas[store_type.store_type] = store_type.install_saga(
-            self.store_action, on_store_init=True
-        )
-
     def print(self):
-        log.debug(f"HISTORY -- position={self.position} atoms={self.atoms_open}")
+        logger.debug(
+            "HISTORY -- position=%s atoms=%s", self.position, self.atoms_open
+        )
         for pos, h in enumerate(self.history):
-            log.debug(f"  {pos}: {h}")
+            logger.debug("  %s: %s", pos, h)
 
-    async def store_action(self, store, action, state_diff, previous):
-        if self._suppress_depth > 0:
-            return
-        log.debug(f"[store_action] {store.store_id()} {action}")
+    async def record_action(self, store, action, state_diff, previous):
+        logger.debug("[store_action] %s %s", store.store_id(), action)
         if (
             action.type_name
             not in (UndoableStore.RESTORE_STATE, UndoHistory.UNDO, UndoHistory.REDO)
@@ -181,10 +200,13 @@ class UndoHistory(UndoableStore):
             if (
                 self.position == 0
                 and action.type_name == self.ATOM_END
+                and self.history
                 and self.history[0][1].type_name == self.ATOM_START
             ):
                 # Remove an ATOM_START/ATOM_END pair (they are a no-op)
-                yield self.action(self.TRIM_HISTORY, position=self.position, undoable=False)
+                yield self.action(
+                    self.TRIM_HISTORY, position=self.position, undoable=False
+                )
             elif self.position == 0:
                 yield self.action(
                     self.PREPEND_HISTORY,
@@ -201,15 +223,19 @@ class UndoHistory(UndoableStore):
                 yield self.action(self.SET_POSITION, value=0, undoable=False)
 
     @saga
-    async def undoable_action(self, action, state_diff, previous):
-        from contextlib import aclosing
+    def undoable_action(self, action, state_diff, previous):
+        if action.type_name not in (self.ATOM_START, self.ATOM_END):
+            return None
+        if self.manager is not None and self.manager.suppressed:
+            return None
+        return self._record_own_action(action, state_diff, previous)
 
-        async with aclosing(self.store_action(self, action, state_diff, previous)) as gen:
-            try:
-                async for item in gen:
-                    yield item
-            finally:
-                pass
+    async def _record_own_action(self, action, state_diff, previous):
+        async with aclosing(
+            self.record_action(self, action, state_diff, previous)
+        ) as gen:
+            async for item in gen:
+                yield item
 
     @reducer("atoms_open")
     def atom_start(self, action, state, previous):
@@ -245,7 +271,7 @@ class UndoHistory(UndoableStore):
         atoms_open = self.atoms_open
 
         if position >= len(self.history):
-            log.warning("[undo] Attempt to undo past the end of history")
+            logger.warning("[undo] Attempt to undo past the end of history")
             return
 
         action_name = self.history[position][1].type_name
@@ -262,13 +288,15 @@ class UndoHistory(UndoableStore):
                 break
             actions_count += 1
 
-        MFPGUI().appwin.hud_write(f"Undo: {action_name}")
+        self._hud_write(f"Undo: {action_name}")
 
         for loopnum in range(actions_count):
             state_diff = {"position": (position, position + 1)}
             position += 1
 
-            async with aclosing(self.undo_redo_action(action, state_diff, previous)) as gen:
+            async with aclosing(
+                self.undo_redo_action(action, state_diff, previous)
+            ) as gen:
                 try:
                     async for item in gen:
                         yield item
@@ -288,7 +316,7 @@ class UndoHistory(UndoableStore):
         atoms_open = self.atoms_open
 
         if position < 0:
-            log.warning("[redo] Attempt to redo with nothing undone")
+            logger.warning("[redo] Attempt to redo with nothing undone")
             return
 
         action_name = self.history[position][1].type_name
@@ -305,13 +333,15 @@ class UndoHistory(UndoableStore):
                 break
             actions_count += 1
 
-        MFPGUI().appwin.hud_write(f"Redo: {action_name}")
+        self._hud_write(f"Redo: {action_name}")
 
         for loopnum in range(actions_count):
             state_diff = {"position": (position - 1, position)}
             position -= 1
 
-            async with aclosing(self.undo_redo_action(action, state_diff, previous)) as gen:
+            async with aclosing(
+                self.undo_redo_action(action, state_diff, previous)
+            ) as gen:
                 try:
                     async for item in gen:
                         yield item
@@ -336,7 +366,12 @@ class UndoHistory(UndoableStore):
         xdo_action = hist_item[1]
         xdo_state_diff = hist_item[2]
 
-        log.debug(f"[undo/redo] {action.type_name} {xdo_target_id} {xdo_action.type_name}")
+        logger.debug(
+            "[undo/redo] %s %s %s",
+            action.type_name,
+            xdo_target_id,
+            xdo_action.type_name,
+        )
         xdo_target = Store.find_store(xdo_target_id)
 
         if (action.type_name == UndoHistory.UNDO and xdo_action.type_name == Store.STORE_INIT) or (
@@ -345,21 +380,30 @@ class UndoHistory(UndoableStore):
             await xdo_target.delete(undoable=False)
         else:
             if not xdo_target:
-                log.debug(f"[undo/redo] No store {xdo_target_id}, building")
+                logger.debug("[undo/redo] No store %s, building", xdo_target_id)
                 if action.type_name == UndoHistory.UNDO:
                     state_element = 0
                 else:
                     state_element = 1
 
                 type_id, obj_id = xdo_target_id.split(":")
-                type_ctor = self.store_factories.get(type_id)
+                store_factories = (
+                    self.manager.store_factories if self.manager is not None else {}
+                )
+                type_ctor = store_factories.get(type_id)
                 if not type_ctor:
-                    log.debug(
-                        f"[undo/redo] early exit 3 {action.type_name} {xdo_action.type_name} {xdo_target_id}"
+                    logger.debug(
+                        "[undo/redo] early exit 3 %s %s %s",
+                        action.type_name,
+                        xdo_action.type_name,
+                        xdo_target_id,
                     )
                     return
 
-                kwargs = {"id": obj_id, **{k: v[state_element] for k, v in xdo_state_diff.items()}}
+                kwargs = {
+                    "id": obj_id,
+                    **{k: v[state_element] for k, v in xdo_state_diff.items()},
+                }
                 xdo_target = type_ctor(**kwargs)
                 if xdo_action.type_name == Store.STORE_DELETE:
                     xdo_state_diff = xdo_action.payload.get("state_diff")
@@ -370,13 +414,166 @@ class UndoHistory(UndoableStore):
                 action=xdo_action,
                 state_diff=xdo_state_diff,
             )
-            log.debug(f"[undo/redo] restore={restore}")
+            logger.debug("[undo/redo] restore=%s", restore)
             yield restore
 
         if new_position == 0 and action.type_name == UndoHistory.UNDO:
-            yield self.action(UndoHistory.PREPEND_HISTORY, value=hist_item, undoable=False)
-            log.debug(f"[undo/redo] setting position to 1")
+            yield self.action(
+                UndoHistory.PREPEND_HISTORY, value=hist_item, undoable=False
+            )
+            logger.debug("[undo/redo] setting position to 1")
             yield self.action(UndoHistory.SET_POSITION, value=1, undoable=False)
         else:
-            log.debug(f"[undo/redo] setting position to {new_position}")
-            yield self.action(UndoHistory.SET_POSITION, value=new_position, undoable=False)
+            logger.debug("[undo/redo] setting position to %s", new_position)
+            yield self.action(
+                UndoHistory.SET_POSITION, value=new_position, undoable=False
+            )
+
+
+class UndoManager:
+    """Application-level undo service routing actions to per-scope histories."""
+
+    def __init__(self, hud_callback=None, active_scope_provider=None):
+        self.hud_callback = hud_callback
+        self._active_scope_provider = active_scope_provider
+        self._active_scope = None
+        self._suppress_depth = 0
+        self._histories = weakref.WeakKeyDictionary()
+        self.store_types = {}
+        self.store_factories = {}
+        self.sagas = {}
+
+    @property
+    def suppressed(self):
+        return self._suppress_depth > 0
+
+    def suppress_begin(self):
+        self._suppress_depth += 1
+
+    def suppress_end(self):
+        self._suppress_depth = max(0, self._suppress_depth - 1)
+
+    @contextmanager
+    def suppress(self):
+        self.suppress_begin()
+        try:
+            yield
+        finally:
+            self.suppress_end()
+
+    @property
+    def active_scope(self):
+        if self._active_scope_provider is not None:
+            return self._active_scope_provider()
+        return self._active_scope
+
+    @active_scope.setter
+    def active_scope(self, scope):
+        self._active_scope = scope
+
+    def set_active_scope_provider(self, provider):
+        self._active_scope_provider = provider
+
+    @property
+    def active_history(self):
+        scope = self.active_scope
+        if scope is None:
+            return None
+        return self.history_for(scope)
+
+    def scope_for(self, obj):
+        if obj is None:
+            return self.active_scope
+        if isinstance(obj, UndoHistory):
+            return obj.scope
+        if isinstance(obj, UndoScope):
+            return obj
+        owner = getattr(obj, "undo_scope", _MISSING)
+        if owner is not _MISSING:
+            if owner is None:
+                return self.active_scope
+            return owner
+        return obj
+
+    def history_for(self, obj):
+        scope = self.scope_for(obj)
+        if scope is None:
+            return None
+        history = self._histories.get(scope)
+        if history is None:
+            history = UndoHistory(manager=self, scope=scope)
+            self._histories[scope] = history
+        return history
+
+    def drop_scope(self, scope):
+        if isinstance(scope, UndoHistory):
+            scope = scope.scope
+        else:
+            scope = self.scope_for(scope)
+        if scope is None:
+            return
+        history = self._histories.pop(scope, None)
+        if history is not None:
+            history.reset()
+        if self._active_scope is scope:
+            self._active_scope = None
+
+    def clear(self):
+        for history in list(self._histories.values()):
+            history.reset()
+        self._histories.clear()
+
+    @asynccontextmanager
+    async def atom(self, label=None, scope=None):
+        history = self.history_for(scope) if scope is not None else self.active_history
+        if history is None or getattr(history, "atoms_open", 0) > 0:
+            yield
+            return
+        async with history.atom(label):
+            yield
+
+    async def undo(self, scope=None):
+        history = self.history_for(scope) if scope is not None else self.active_history
+        if history is None or history.position >= len(history.history):
+            return False
+        await history.dispatch_action(UndoHistory.UNDO)
+        return True
+
+    async def redo(self, scope=None):
+        history = self.history_for(scope) if scope is not None else self.active_history
+        if history is None or history.position <= 0:
+            return False
+        await history.dispatch_action(UndoHistory.REDO)
+        return True
+
+    def monitor(self, store_type, factory=None):
+        if store_type.store_type in self.store_types:
+            return
+        self.store_types[store_type.store_type] = store_type
+        self.store_factories[store_type.store_type] = factory or store_type
+        self.sagas[store_type.store_type] = store_type.install_saga(
+            self.route_store_action, on_store_init=True
+        )
+
+    def route_store_action(self, store, action, state_diff, previous):
+        if self.suppressed:
+            return None
+        if action.type_name in (
+            UndoableStore.RESTORE_STATE,
+            UndoHistory.UNDO,
+            UndoHistory.REDO,
+        ):
+            return None
+        if action.payload.get("undoable") is False:
+            return None
+        history = self.history_for(store)
+        if history is None:
+            logger.debug(
+                "[undo] no scope for store %s action %s", store.store_id(), action
+            )
+            return None
+        return self._route_action(store, action, state_diff, previous, history)
+
+    async def _route_action(self, store, action, state_diff, previous, history):
+        async for item in history.record_action(store, action, state_diff, previous):
+            yield item

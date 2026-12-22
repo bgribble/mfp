@@ -14,9 +14,9 @@ def suppress_undo_history(fn):
         from .gui_main import MFPGUI
 
         appwin = MFPGUI().appwin
-        if appwin is None or not hasattr(appwin, "undo_history"):
+        if appwin is None or not hasattr(appwin, "undo_manager"):
             return fn(*args, **kwargs)
-        with appwin.undo_history.suppress():
+        with appwin.undo_manager.suppress():
             return fn(*args, **kwargs)
 
     @functools.wraps(fn)
@@ -24,9 +24,9 @@ def suppress_undo_history(fn):
         from .gui_main import MFPGUI
 
         appwin = MFPGUI().appwin
-        if appwin is None or not hasattr(appwin, "undo_history"):
+        if appwin is None or not hasattr(appwin, "undo_manager"):
             return await fn(*args, **kwargs)
-        with appwin.undo_history.suppress():
+        with appwin.undo_manager.suppress():
             return await fn(*args, **kwargs)
 
     if inspect.iscoroutinefunction(fn):
@@ -229,6 +229,12 @@ class GUICommand:
                     parent.layer.add(o, container=parent)
                 if layer:
                     params["layername"] = layer.name
+                if layer is not None:
+                    o._undo_scope = layer.patch
+                elif isinstance(parent, PatchDisplay):
+                    o._undo_scope = parent
+                elif parent is not None:
+                    o._undo_scope = getattr(parent, "undo_scope", None)
                 await o.configure(params)
                 MFPGUI().appwin.register(o)
             else:

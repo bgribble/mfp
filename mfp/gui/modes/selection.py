@@ -145,7 +145,7 @@ class SingleSelectionEditMode (InputMode):
 
         target.min_width = new_w
         target.min_height = new_h
-        async with self.window.undo_history.atom("Resize element"):
+        async with self.window.undo_manager.atom("Resize element", scope=target):
             if abs(new_w - self.resize_orig_min_w) > target.TINY_DELTA:
                 await target.dispatch(
                     target.action(target.SET_MIN_WIDTH, value=new_w),

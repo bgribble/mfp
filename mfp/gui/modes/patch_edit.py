@@ -264,16 +264,16 @@ class PatchEditMode(InputMode):
         )
 
     async def undo(self):
-        hist = self.window.undo_history
-        if hist.position >= len(hist.history):
+        hist = self.window.active_undo_history
+        if hist is None or hist.position >= len(hist.history):
             self.window.hud_write("Nothing to undo.")
             return True
 
         await hist.dispatch_action(UndoHistory.UNDO)
 
     async def redo(self):
-        hist = self.window.undo_history
-        if hist.position <= 0:
+        hist = self.window.active_undo_history
+        if hist is None or hist.position <= 0:
             self.window.hud_write("Nothing to redo.")
             return True
         await hist.dispatch_action(UndoHistory.REDO)

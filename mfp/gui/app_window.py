@@ -25,7 +25,7 @@ from .modes.patch_control import PatchControlMode
 from .modes.patch_edit import PatchEditMode
 from .prompter import Prompter
 from .text_widget import TextWidget
-from .undo_history import UndoHistory
+from .undo_history import UndoableStore, UndoManager
 
 
 class AppWindowImpl(BackendInterface, ABC):
@@ -217,11 +217,16 @@ class AppWindow(SignalMixin):
         self.dsp_info = {}
         self.dsp_load = 0.0
 
-        self.undo_history = UndoHistory()
-        for undoable_type in UndoHistory.undoable_store_types:
-            if undoable_type.store_type == "BaseElement":
+        self.undo_manager = UndoManager(
+            hud_callback=lambda msg: self.hud_write(msg),
+            active_scope_provider=lambda: self.selected_patch,
+        )
+        for undoable_type in UndoableStore.undoable_store_types:
+            if undoable_type.store_type in ("BaseElement", "UndoHistory"):
                 continue
-            self.undo_history.monitor(undoable_type, factory=element_store_factory(undoable_type))
+            self.undo_manager.monitor(
+                undoable_type, factory=element_store_factory(undoable_type)
+            )
 
         # dumb colors
         self.color_unselected = self.get_color("stroke-color")
@@ -345,12 +350,12 @@ class AppWindow(SignalMixin):
 
     def load_start(self):
         self.load_in_progress += 1
-        if getattr(self, "undo_history", None):
-            self.undo_history.suppress_begin()
+        if getattr(self, "undo_manager", None):
+            self.undo_manager.suppress_begin()
 
     def load_complete(self):
-        if getattr(self, "undo_history", None):
-            self.undo_history.suppress_end()
+        if getattr(self, "undo_manager", None):
+            self.undo_manager.suppress_end()
         self.load_in_progress -= 1
         if self.load_in_progress <= 0:
             if self.selected_layer is None and self.selected_patch is not None:
@@ -389,6 +394,13 @@ class AppWindow(SignalMixin):
                 self.layer_select(self.selected_patch.layers[0])
 
         return self.selected_layer
+
+    @property
+    def active_undo_history(self):
+        manager = getattr(self, "undo_manager", None)
+        if manager is None or self.selected_patch is None:
+            return None
+        return manager.history_for(self.selected_patch)
 
     def edit_major_mode(self):
         for o in self.selected:
@@ -435,14 +447,17 @@ class AppWindow(SignalMixin):
         if y is None:
             y = self.input_mgr.pointer_y
 
-        async with self.undo_history.atom("Create element"):
+        async with self.undo_manager.atom("Create element", scope=self.selected_patch):
             try:
                 b = factory(self, x, y)
             except Exception as e:
                 log.debug(f"Error in factory: {e}")
                 return True
 
-            self.active_layer().add(b)
+            layer = self.active_layer()
+            if layer is not None and hasattr(b, "_undo_scope"):
+                b._undo_scope = layer.patch
+            layer.add(b)
             self.register(b)
             self.refresh(b)
             await self.select(b)
@@ -531,7 +546,7 @@ class AppWindow(SignalMixin):
 
         if newobj is not None:
             await self.unselect_all()
-            with self.undo_history.suppress():
+            with self.undo_manager.suppress():
                 for o in newobj:
                     obj = MFPGUI().recall(o)
                     if obj is None:

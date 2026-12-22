@@ -72,15 +72,28 @@ class ConnectionElement(BaseElement):
         connection.obj_2 = kwargs.get("obj_2")
         connection.port_2 = kwargs.get("port_2")
         connection.dashed = kwargs.get("dashed", False)
+        scope = getattr(obj_1, "undo_scope", None) if obj_1 is not None else None
+        if scope is None and connection.obj_2 is not None:
+            scope = getattr(connection.obj_2, "undo_scope", None)
+        if scope is not None:
+            connection._undo_scope = scope
 
         return connection
 
     async def connect(self, obj_1=None, port_1=None, obj_2=None, port_2=None, dashed=None):
-        undo_history = self.app_window.undo_history
-        if getattr(undo_history, "atoms_open", 0) <= 0:
-            async with undo_history.atom("Make connection"):
-                await self._connect(obj_1, port_1, obj_2, port_2, dashed)
-        else:
+        if self._undo_scope is None:
+            source = obj_1 if obj_1 is not None else getattr(self, "obj_1", None)
+            target = obj_2 if obj_2 is not None else getattr(self, "obj_2", None)
+            scope = getattr(source, "undo_scope", None) if source is not None else None
+            if scope is None and target is not None:
+                scope = getattr(target, "undo_scope", None)
+            if scope is not None:
+                self._undo_scope = scope
+        manager = getattr(self.app_window, "undo_manager", None)
+        if manager is None:
+            await self._connect(obj_1, port_1, obj_2, port_2, dashed)
+            return
+        async with manager.atom("Make connection", scope=self):
             await self._connect(obj_1, port_1, obj_2, port_2, dashed)
 
     async def _connect(self, obj_1=None, port_1=None, obj_2=None, port_2=None, dashed=None):

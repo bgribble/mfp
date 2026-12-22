@@ -134,12 +134,8 @@ class EnumElement(BaseElement):
         self.redraw()
 
     async def set_bounds(self, lower, upper):
-        undo_history = self.app_window.undo_history
-        atom = (
-            undo_history.atom("Set bounds")
-            if getattr(undo_history, "atoms_open", 0) <= 0
-            else nullcontext()
-        )
+        manager = getattr(self.app_window, "undo_manager", None)
+        atom = manager.atom("Set bounds", scope=self) if manager else nullcontext()
         async with atom:
             if lower != self.min_value:
                 await self.dispatch(

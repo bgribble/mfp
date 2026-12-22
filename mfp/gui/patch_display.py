@@ -14,9 +14,10 @@ from mfp import log
 from ..gui_main import MFPGUI
 from .layer import Layer
 from .param_info import CodeBlock, DictOfProperty, ListOfInt, ParamInfo
+from .undo_history import UndoScope
 
 
-class PatchDisplay(Store):
+class PatchDisplay(Store, UndoScope):
 
     display_type = "patch"
     store_attrs = {
@@ -51,6 +52,13 @@ class PatchDisplay(Store):
     @classmethod
     def build(cls, *args, **kwargs):
         return cls.get_factory()(*args, **kwargs)
+
+    @property
+    def undo_history(self):
+        manager = getattr(self.app_window, "undo_manager", None)
+        if manager is None:
+            return None
+        return manager.history_for(self)
 
     async def update(self):
         pass

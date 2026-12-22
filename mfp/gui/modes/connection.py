@@ -74,7 +74,9 @@ class ConnectionMode(InputMode):
                 await self.connection.delete()
                 self.connection = None
             return True
-        async with self.window.undo_history.atom("Make connection"):
+        async with self.window.undo_manager.atom(
+            "Make connection", scope=self.source_obj or self.connection
+        ):
             if self.connection is None or self.connection.obj_state == BaseElement.OBJ_DELETED:
                 self.connection = ConnectionElement.build(
                     self.window,
@@ -175,7 +177,9 @@ class ConnectionMode(InputMode):
             if await MFPGUI().mfp.connect(
                 self.source_obj.obj_id, self.source_port, self.dest_obj.obj_id, self.dest_port
             ):
-                async with self.window.undo_history.atom("Accept connection"):
+                async with self.window.undo_manager.atom(
+                    "Accept connection", scope=self.connection
+                ):
                     await self.connection.dispatch_setter("dashed", False)
 
                 if self.connection not in self.source_obj.connections_out:
