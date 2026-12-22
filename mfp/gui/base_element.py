@@ -286,7 +286,7 @@ class BaseElement(UndoableStore):
         changed_w = not self.width or abs(width - self.width) > BaseElement.TINY_DELTA
         changed_h = not self.height or abs(height - self.height) > BaseElement.TINY_DELTA
 
-        undoable = kwargs.get("undoable", True)
+        undoable = kwargs.get("undoable", True) and self.store_undoable
 
         if self.width and self.height and not changed_w and not changed_h:
             return
@@ -295,16 +295,24 @@ class BaseElement(UndoableStore):
         height = max(height, self.min_height)
 
         if update_state:
-            if changed_w:
-                await self.dispatch(
-                    self.action(self.SET_WIDTH, value=width, undoable=undoable),
-                    previous=dict(width=prev_width),
-                )
-            if changed_h:
-                await self.dispatch(
-                    self.action(self.SET_HEIGHT, value=height, undoable=undoable),
-                    previous=dict(height=prev_height),
-                )
+            undo_history = self.app_window.undo_history
+            wrap_atom = (
+                undoable
+                and (changed_w or changed_h)
+                and getattr(undo_history, "atoms_open", 0) <= 0
+            )
+            atom = undo_history.atom("Resize element") if wrap_atom else nullcontext()
+            async with atom:
+                if changed_w:
+                    await self.dispatch(
+                        self.action(self.SET_WIDTH, value=width, undoable=undoable),
+                        previous=dict(width=prev_width),
+                    )
+                if changed_h:
+                    await self.dispatch(
+                        self.action(self.SET_HEIGHT, value=height, undoable=undoable),
+                        previous=dict(height=prev_height),
+                    )
         else:
             self.width = width
             self.height = height
@@ -489,6 +497,20 @@ class BaseElement(UndoableStore):
         self.send_params()
 
     async def create(self, obj_type, init_args, undoable=True):
+        undo_history = self.app_window.undo_history
+        wrap_atom = (
+            undoable
+            and self.store_undoable
+            and getattr(undo_history, "atoms_open", 0) <= 0
+        )
+        if not wrap_atom:
+            return await self._create(obj_type, init_args, undoable=undoable)
+
+        label = "Change element" if self.obj_id is not None else "Create element"
+        async with undo_history.atom(label):
+            return await self._create(obj_type, init_args, undoable=undoable)
+
+    async def _create(self, obj_type, init_args, undoable=True):
         scopename = self.layer.scope
         patchname = self.layer.patch.obj_name
         connections_out = self.connections_out

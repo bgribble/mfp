@@ -234,7 +234,6 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         nedit.end_pin()
         nedit.pop_style_var()
 
-    @mutates("position_x", "position_y")
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 

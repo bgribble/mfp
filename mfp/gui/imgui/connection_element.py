@@ -6,7 +6,6 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 from imgui_bundle import imgui, imgui_node_editor as nedit
 
-from flopsy import mutates
 from mfp import log
 from mfp.gui_main import MFPGUI
 from mfp.gui.colordb import ColorDB
@@ -21,7 +20,6 @@ class ImguiConnectionElementImpl(ConnectionElementImpl, ImguiBaseElementImpl, Co
     def __init__(self, window, position_x, position_y, **kwargs):
         super().__init__(window, position_x, position_y, **kwargs)
 
-    @mutates("position_x", "position_y", "width", "height")
     def render(self):
         """
         mostly we will be letting the imgui_node_editor handle links

@@ -6,6 +6,8 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 """
 
 import inspect
+from contextlib import nullcontext
+
 import mfp
 from mfp.gui_main import MFPGUI, backend_name
 from mfp import log
@@ -775,9 +777,16 @@ class GlobalMode(InputMode):
                 if src_obj and dest_obj:
                     sel.connections_in = []
                     sel.connections_out = []
-                    await dest_conn.delete()
-                    await src_conn.delete()
-                    await self._connect(src_obj, src_port, dest_obj, dest_port)
+                    undo_history = self.window.undo_history
+                    atom = (
+                        undo_history.atom("Insert into connection")
+                        if getattr(undo_history, "atoms_open", 0) <= 0
+                        else nullcontext()
+                    )
+                    async with atom:
+                        await dest_conn.delete()
+                        await src_conn.delete()
+                        await self._connect(src_obj, src_port, dest_obj, dest_port)
 
             for obj in self.window.selected:
                 if obj.editable and obj.display_type != "connection":
@@ -817,16 +826,23 @@ class GlobalMode(InputMode):
     async def _connect(self, src_obj, src_port, dest_obj, dest_port):
         from ..connection_element import ConnectionElement
 
-        connection = ConnectionElement.build(
-            self.window, obj_1=src_obj, port_1=src_port, obj_2=dest_obj, port_2=dest_port
+        undo_history = self.window.undo_history
+        atom = (
+            undo_history.atom("Make connection")
+            if getattr(undo_history, "atoms_open", 0) <= 0
+            else nullcontext()
         )
-        await connection.connect()
+        async with atom:
+            connection = ConnectionElement.build(
+                self.window, obj_1=src_obj, port_1=src_port, obj_2=dest_obj, port_2=dest_port
+            )
+            await connection.connect()
 
-        self.window.register(connection)
-        src_obj.connections_out.append(connection)
-        dest_obj.connections_in.append(connection)
+            self.window.register(connection)
+            src_obj.connections_out.append(connection)
+            dest_obj.connections_in.append(connection)
 
-        await MFPGUI().mfp.connect(src_obj.obj_id, src_port, dest_obj.obj_id, dest_port)
+            await MFPGUI().mfp.connect(src_obj.obj_id, src_port, dest_obj.obj_id, dest_port)
 
     def selbox_end(self, select_mode=None):
         if not self.selbox_started and not self.selection_drag_started:
@@ -866,9 +882,16 @@ class GlobalMode(InputMode):
                 source_port = conn.port_1
                 dest_obj = conn.obj_2
                 dest_port = conn.port_2
-                await conn.delete()
-                await self._connect(source_obj, source_port, selected, 0)
-                await self._connect(selected, 0, dest_obj, dest_port)
+                undo_history = self.window.undo_history
+                atom = (
+                    undo_history.atom("Insert into connection")
+                    if getattr(undo_history, "atoms_open", 0) <= 0
+                    else nullcontext()
+                )
+                async with atom:
+                    await conn.delete()
+                    await self._connect(source_obj, source_port, selected, 0)
+                    await self._connect(selected, 0, dest_obj, dest_port)
 
         targets = [
             obj for obj in self.window.selected

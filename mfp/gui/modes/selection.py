@@ -104,11 +104,13 @@ class SingleSelectionEditMode (InputMode):
         self.resize_start_y = self.window.input_mgr.pointer_y
         self.resize_start_w = max(self.resize_target.min_width, self.resize_target.width)
         self.resize_start_h = max(self.resize_target.min_height, self.resize_target.height)
+        self.resize_orig_min_w = self.resize_target.min_width
+        self.resize_orig_min_h = self.resize_target.min_height
+        self.resize_current_w = self.resize_start_w
+        self.resize_current_h = self.resize_start_h
         return True
 
-    def resize_motion(self):
-        from mfp.gui_main import MFPGUI
-
+    async def resize_motion(self):
         if (
             not self.resize_target
             or not self.window.selected
@@ -119,26 +121,58 @@ class SingleSelectionEditMode (InputMode):
 
         dx = self.window.input_mgr.pointer_x - self.resize_start_x
         dy = self.window.input_mgr.pointer_y - self.resize_start_y
-        MFPGUI().async_task(self.resize_drag(dx, dy))
+        self.resize_current_w = self.resize_start_w + dx
+        self.resize_current_h = self.resize_start_h + dy
+        await self.resize_drag(dx, dy)
         return True
 
-    def resize_end(self):
-        if self.resize_target:
-            self.resize_target = None
+    async def resize_end(self):
+        target = self.resize_target
+        if not target:
+            return False
+        self.resize_target = None
+
+        new_w = self.resize_current_w
+        new_h = self.resize_current_h
+        if (
+            abs(new_w - self.resize_orig_min_w) <= target.TINY_DELTA
+            and abs(new_h - self.resize_orig_min_h) <= target.TINY_DELTA
+        ):
+            target.min_width = self.resize_orig_min_w
+            target.min_height = self.resize_orig_min_h
             return True
-        return False
+
+        target.min_width = new_w
+        target.min_height = new_h
+        async with self.window.undo_history.atom("Resize element"):
+            if abs(new_w - self.resize_orig_min_w) > target.TINY_DELTA:
+                await target.dispatch(
+                    target.action(target.SET_MIN_WIDTH, value=new_w),
+                    previous=dict(min_width=self.resize_orig_min_w),
+                )
+            if abs(new_h - self.resize_orig_min_h) > target.TINY_DELTA:
+                await target.dispatch(
+                    target.action(target.SET_MIN_HEIGHT, value=new_h),
+                    previous=dict(min_height=self.resize_orig_min_h),
+                )
+        return True
 
     async def resize_drag(self, dw, dh):
-        await self.resize_target.dispatch(
-            self.resize_target.action(
-                self.resize_target.SET_MIN_WIDTH,
+        target = self.resize_target
+        if target is None:
+            return
+        await target.dispatch(
+            target.action(
+                target.SET_MIN_WIDTH,
                 value=self.resize_start_w + dw,
+                undoable=False,
             ),
         )
-        await self.resize_target.dispatch(
-            self.resize_target.action(
-                self.resize_target.SET_MIN_HEIGHT,
+        await target.dispatch(
+            target.action(
+                target.SET_MIN_HEIGHT,
                 value=self.resize_start_h + dh,
+                undoable=False,
             ),
         )
 

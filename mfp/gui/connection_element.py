@@ -74,6 +74,14 @@ class ConnectionElement(BaseElement):
         return connection
 
     async def connect(self, obj_1=None, port_1=None, obj_2=None, port_2=None, dashed=None):
+        undo_history = self.app_window.undo_history
+        if getattr(undo_history, "atoms_open", 0) <= 0:
+            async with undo_history.atom("Make connection"):
+                await self._connect(obj_1, port_1, obj_2, port_2, dashed)
+        else:
+            await self._connect(obj_1, port_1, obj_2, port_2, dashed)
+
+    async def _connect(self, obj_1=None, port_1=None, obj_2=None, port_2=None, dashed=None):
         if obj_1 is None:
             obj_1 = self.obj_1
 

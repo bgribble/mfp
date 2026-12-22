@@ -280,8 +280,8 @@ class ToggleButtonElement(ButtonElement):
         if "value" in params or "message" in params:
             self.indicator = self.message == self.on_message
 
-    async def create(self, init_type, init_args):
-        await super().create(init_type, init_args)
+    async def create(self, init_type, init_args, undoable=True):
+        await super().create(init_type, init_args, undoable=undoable)
         if self.obj_id:
             await MFPGUI().mfp.set_do_onload(self.obj_id, True)
 

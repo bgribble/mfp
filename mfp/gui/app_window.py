@@ -530,14 +530,15 @@ class AppWindow(SignalMixin):
 
         if newobj is not None:
             await self.unselect_all()
-            for o in newobj:
-                obj = MFPGUI().recall(o)
-                if obj is None:
-                    return True
-                if not isinstance(obj, PatchDisplay):
-                    await obj.dispatch_setter("layer", self.selected_layer)
-                    if obj not in self.selected:
-                        await self.select(MFPGUI().recall(o))
+            with self.undo_history.suppress():
+                for o in newobj:
+                    obj = MFPGUI().recall(o)
+                    if obj is None:
+                        return True
+                    if not isinstance(obj, PatchDisplay):
+                        await obj.dispatch_setter("layer", self.selected_layer)
+                        if obj not in self.selected:
+                            await self.select(MFPGUI().recall(o))
         return False
 
     def find_contained(self, x0, y0, x1, y1):

@@ -7,6 +7,7 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 """
 
 from abc import ABCMeta, abstractmethod
+from contextlib import nullcontext
 from flopsy import saga, mutates
 
 from mfp.gui_main import MFPGUI
@@ -131,16 +132,30 @@ class EnumElement(BaseElement):
         self.draw_ports()
         self.redraw()
 
-    @mutates("min_value", "max_value")
     async def set_bounds(self, lower, upper):
-        self.min_value = lower
-        self.max_value = upper
+        undo_history = self.app_window.undo_history
+        atom = (
+            undo_history.atom("Set bounds")
+            if getattr(undo_history, "atoms_open", 0) <= 0
+            else nullcontext()
+        )
+        async with atom:
+            if lower != self.min_value:
+                await self.dispatch(
+                    self.action(self.SET_MIN_VALUE, value=lower),
+                    previous=dict(min_value=self.min_value),
+                )
+            if upper != self.max_value:
+                await self.dispatch(
+                    self.action(self.SET_MAX_VALUE, value=upper),
+                    previous=dict(max_value=self.max_value),
+                )
 
-        if (self.min_value is not None and self.value < self.min_value) or (
-            self.max_value is not None and self.value > self.max_value
-        ):
-            await self.update_value(self.value)
-        self.send_params()
+            if (self.min_value is not None and self.value < self.min_value) or (
+                self.max_value is not None and self.value > self.max_value
+            ):
+                await self.update_value(self.value)
+            self.send_params()
 
     async def update_value(self, value, undoable=True, previous=None):
         if self.min_value is not None and value < self.min_value:
@@ -151,11 +166,15 @@ class EnumElement(BaseElement):
 
         # called by enumcontrolmode
         str_rep = self.format_value(value)
+        new_value = float(str_rep)
 
-        await self.dispatch(
-            self.action(self.SET_VALUE, value=float(str_rep), undoable=undoable),
-            previous=dict(value=previous if previous is not None else self.value),
-        )
+        if previous is not None or new_value != self.value:
+            await self.dispatch(
+                self.action(self.SET_VALUE, value=new_value, undoable=undoable),
+                previous=dict(value=previous if previous is not None else self.value),
+            )
+        else:
+            await self.update()
 
         if self.obj_id is None:
             await self.create_obj()

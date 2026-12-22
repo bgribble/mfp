@@ -74,14 +74,14 @@ class EnumEditMode(InputMode):
         return True
 
     async def add_digit(self):
-        self.enum.digits += 1
+        await self.enum.dispatch_setter("digits", self.enum.digits + 1)
         self.enum.format_update()
         await self.enum.update()
         return True
 
     async def del_digit(self):
         if self.enum.digits > 0:
-            self.enum.digits -= 1
+            await self.enum.dispatch_setter("digits", self.enum.digits - 1)
         self.enum.format_update()
         await self.enum.update()
         return True

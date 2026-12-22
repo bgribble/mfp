@@ -321,7 +321,6 @@ class ImguiSlideMeterElementImpl(ImguiBaseElementImpl):
     def draw_ports(self):
         super().draw_ports()
 
-    @mutates("position_x", "position_y")
     async def move(self, x, y, **kwargs):
         await super().move(x, y, **kwargs)
 
