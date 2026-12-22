@@ -760,6 +760,14 @@ def render_patch_tab(app_window):
     imgui.end_group()
 
 
+async def apply_multi_setters(app_window, param, updates, label):
+    if not updates:
+        return
+    async with app_window.undo_history.atom(label):
+        for elem, value in updates:
+            await elem.dispatch_setter(param, value)
+
+
 def render_object_tab(app_window):
     ######################
     # a little padding
@@ -792,11 +800,14 @@ def render_object_tab(app_window):
             new_val = render_param(app_window, param, ptype, min_val)
             if min_val != new_val:
                 delta = new_val - min_val
-                for elem in app_window.selected:
-                    old_val = getattr(elem, param)
-                    MFPGUI().async_task(
-                        elem.dispatch_setter(param, old_val + delta)
-                    )
+                updates = [
+                    (elem, getattr(elem, param) + delta)
+                    for elem in app_window.selected
+                ]
+                label = f"Set {getattr(ptype, 'label', param)}"
+                MFPGUI().async_task(
+                    apply_multi_setters(app_window, param, updates, label)
+                )
     imgui.end_group()
 
 

@@ -252,14 +252,19 @@ async def select_mru(self):
 
 @extends(AppWindow)
 async def move_selected(self, dx, dy):
-    for obj in self.selected:
-        if obj.editable and obj.display_type != 'connection':
-            await obj.move(
-                obj.position_x + dx * self.selected_patch.display_info.view_zoom,
-                obj.position_y + dy * self.selected_patch.display_info.view_zoom
-            )
-            if obj.obj_id is not None:
-                obj.send_params()
+    targets = [
+        obj for obj in self.selected
+        if obj.editable and obj.display_type != 'connection'
+    ]
+    if targets and (dx != 0 or dy != 0):
+        async with self.undo_history.atom("Move selection"):
+            for obj in targets:
+                await obj.move(
+                    obj.position_x + dx * self.selected_patch.display_info.view_zoom,
+                    obj.position_y + dy * self.selected_patch.display_info.view_zoom
+                )
+                if obj.obj_id is not None:
+                    obj.send_params()
     if self.selected:
         return True
     else:
@@ -270,9 +275,11 @@ async def move_selected(self, dx, dy):
 async def delete_selected(self):
     olist = [*self.selected]
     await self.unselect_all()
-    for o in olist:
-        if o.editable:
-            await o.delete()
+    targets = [o for o in olist if o.editable]
+    if targets:
+        async with self.undo_history.atom("Delete selection"):
+            for o in targets:
+                await o.delete()
     return True
 
 

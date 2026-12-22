@@ -870,10 +870,28 @@ class GlobalMode(InputMode):
                 await self._connect(source_obj, source_port, selected, 0)
                 await self._connect(selected, 0, dest_obj, dest_port)
 
-        for obj in self.window.selected:
-            if obj.editable and obj.display_type != "connection":
-                await obj.drag_end()
-            obj.send_params()
+        targets = [
+            obj for obj in self.window.selected
+            if obj.editable and obj.display_type != "connection"
+        ]
+        moved = [
+            obj for obj in targets
+            if obj.drag_start_x is not None and obj.drag_start_y is not None and (
+                abs(obj.position_x - obj.drag_start_x) > obj.TINY_DELTA
+                or abs(obj.position_y - obj.drag_start_y) > obj.TINY_DELTA
+            )
+        ]
+        if moved:
+            async with self.window.undo_history.atom("Move selection"):
+                for obj in self.window.selected:
+                    if obj.editable and obj.display_type != "connection":
+                        await obj.drag_end()
+                    obj.send_params()
+        else:
+            for obj in self.window.selected:
+                if obj.editable and obj.display_type != "connection":
+                    await obj.drag_end()
+                obj.send_params()
 
         self.selbox_started = False
         self.selection_drag_started = False

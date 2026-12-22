@@ -400,9 +400,15 @@ class BaseElement(UndoableStore):
         if update_state:
             dispatch_x = previous_x is None or abs(x - previous_x) > self.TINY_DELTA
             dispatch_y = previous_y is None or abs(y - previous_y) > self.TINY_DELTA
+            undo_history = self.app_window.undo_history
+            wrap_atom = (
+                undoable
+                and (dispatch_x or dispatch_y)
+                and getattr(undo_history, "atoms_open", 0) <= 0
+            )
 
-            if undoable and (dispatch_x or dispatch_y):
-                await self.app_window.undo_history.dispatch_action(
+            if wrap_atom:
+                await undo_history.dispatch_action(
                     UndoHistory.ATOM_START, label="Move selected"
                 )
 
@@ -418,8 +424,8 @@ class BaseElement(UndoableStore):
                     previous=dict(position_y=previous_y),
                 )
 
-            if undoable and (dispatch_x or dispatch_y):
-                await self.app_window.undo_history.dispatch_action(UndoHistory.ATOM_END)
+            if wrap_atom:
+                await undo_history.dispatch_action(UndoHistory.ATOM_END)
         else:
             self.position_x = x
             self.position_y = y

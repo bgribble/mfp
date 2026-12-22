@@ -1,4 +1,4 @@
-from contextlib import aclosing, contextmanager
+from contextlib import aclosing, asynccontextmanager, contextmanager
 from flopsy.action import Action
 from flopsy.reducer import reducer
 from flopsy.saga import saga
@@ -73,6 +73,15 @@ class UndoHistory(UndoableStore):
             yield
         finally:
             self.suppress_end()
+
+    @asynccontextmanager
+    async def atom(self, label=None):
+        payload = {"label": label} if label is not None else {}
+        await self.dispatch_action(self.ATOM_START, **payload)
+        try:
+            yield
+        finally:
+            await self.dispatch_action(self.ATOM_END)
 
     def reset(self):
         # Internal maintenance; do not dispatch an action (which could be recorded).

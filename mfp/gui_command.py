@@ -1,7 +1,37 @@
 import asyncio
+import functools
+import inspect
 
 from datetime import datetime
 from carp.service import apiclass, noresp
+
+
+def suppress_undo_history(fn):
+    """Main-process -> GUI updates must not create undo history entries."""
+
+    @functools.wraps(fn)
+    def sync_wrapper(*args, **kwargs):
+        from .gui_main import MFPGUI
+
+        appwin = MFPGUI().appwin
+        if appwin is None or not hasattr(appwin, "undo_history"):
+            return fn(*args, **kwargs)
+        with appwin.undo_history.suppress():
+            return fn(*args, **kwargs)
+
+    @functools.wraps(fn)
+    async def async_wrapper(*args, **kwargs):
+        from .gui_main import MFPGUI
+
+        appwin = MFPGUI().appwin
+        if appwin is None or not hasattr(appwin, "undo_history"):
+            return await fn(*args, **kwargs)
+        with appwin.undo_history.suppress():
+            return await fn(*args, **kwargs)
+
+    if inspect.iscoroutinefunction(fn):
+        return async_wrapper
+    return sync_wrapper
 
 
 @apiclass
@@ -63,6 +93,7 @@ class GUICommand:
         MFPGUI().appwin.last_activity_time = datetime.now()
         MFPGUI().finish()
 
+    @suppress_undo_history
     def command(self, obj_id, action, args):
         from .gui_main import MFPGUI
 
@@ -91,6 +122,7 @@ class GUICommand:
             return result[0]
         return None
 
+    @suppress_undo_history
     async def configure(self, obj_id, params=None, **kwparams):
         from .gui_main import MFPGUI
 
@@ -104,6 +136,7 @@ class GUICommand:
                 prms[k] = v
             await obj.configure(prms)
 
+    @suppress_undo_history
     async def create(self, obj_type, obj_args, obj_id, parent_id, params):
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
@@ -148,7 +181,10 @@ class GUICommand:
         element_cls = ctors.get(elementtype, ProcessorElement)
         if element_cls:
             o = element_cls.build(
-                MFPGUI().appwin, params.get("position_x", 0), params.get("position_y", 0)
+                MFPGUI().appwin,
+                params.get("position_x", 0),
+                params.get("position_y", 0),
+                undoable=False,
             )
             o.obj_id = obj_id
             o.parent_id = parent_id
@@ -198,6 +234,7 @@ class GUICommand:
         else:
             log.debug(f"[create] no ctor found for {elementtype}")
 
+    @suppress_undo_history
     async def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
         from .gui_main import MFPGUI
         from .gui.connection_element import ConnectionElement
@@ -227,7 +264,12 @@ class GUICommand:
                 return
 
         c = ConnectionElement.build(
-            MFPGUI().appwin, obj_1=obj_1, port_1=obj_1_port, obj_2=obj_2, port_2=obj_2_port
+            MFPGUI().appwin,
+            obj_1=obj_1,
+            port_1=obj_1_port,
+            obj_2=obj_2,
+            port_2=obj_2_port,
+            undoable=False,
         )
         await c.connect()
 
@@ -236,6 +278,7 @@ class GUICommand:
         obj_2.connections_in.append(c)
         await c.update()
 
+    @suppress_undo_history
     async def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
@@ -265,8 +308,9 @@ class GUICommand:
                 target_connection = conn
                 break
         if target_connection:
-            await target_connection.delete(delete_obj=False)
+            await target_connection.delete(delete_obj=False, undoable=False)
 
+    @suppress_undo_history
     async def delete(self, obj_id):
         from .gui_main import MFPGUI
         from .gui.patch_display import PatchDisplay
@@ -277,7 +321,7 @@ class GUICommand:
         if isinstance(obj, PatchDisplay):
             await MFPGUI().appwin.patch_close(obj, delete_obj=False, allow_quit=False)
         elif obj is not None:
-            await obj.delete(delete_obj=False)
+            await obj.delete(delete_obj=False, undoable=False)
 
     async def select(self, obj_id, layer_name=None):
         from .gui_main import MFPGUI
