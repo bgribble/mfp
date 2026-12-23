@@ -479,9 +479,21 @@ class BaseElement(UndoableStore):
             self.position_x = x
             self.position_y = y
 
+    def _is_restore_creation(self, action):
+        if action.type_name != self.RESTORE_STATE:
+            return False
+        trigger = action.payload.get("trigger")
+        trigger_action = action.payload.get("action")
+        return (
+            trigger is not None
+            and trigger.type_name in ("UNDO", "REDO")
+            and trigger_action is not None
+            and trigger_action.type_name in (Store.STORE_INIT, Store.STORE_DELETE)
+        )
+
     @saga("obj_name")
     async def name_changed(self, action, state_diff, previous):
-        if self.obj_id and self.obj_name:
+        if self.obj_id and self.obj_name and not self._is_restore_creation(action):
             await MFPGUI().mfp.rename_obj(self.obj_id, self.obj_name)
 
     @saga("position_x", "position_y", "position_z")
@@ -696,7 +708,7 @@ class BaseElement(UndoableStore):
 
     @saga("scope")
     async def update_scope(self, action, state_diff, previous):
-        if self.obj_id:
+        if self.obj_id and not self._is_restore_creation(action):
             await MFPGUI().mfp.set_scope(self.obj_id, self.scope)
 
     def synced_params(self):

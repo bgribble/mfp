@@ -542,29 +542,72 @@ class AppWindow(SignalMixin):
             return True
         return False
 
-    async def clipboard_paste(self, pointer_pos=None):
+    async def clipboard_paste(self, pointer_pos=None, action_label="Paste"):
         from .patch_display import PatchDisplay
 
         cliptxt = self.clipboard_get()
         if not cliptxt:
             return False
 
-        newobj = await MFPGUI().mfp.clipboard_paste(
-            cliptxt, self.selected_patch.obj_id, self.selected_layer.scope, None
-        )
+        patch = self.selected_patch
+        layer = self.selected_layer
+        if patch is None or layer is None:
+            return False
 
-        if newobj is not None:
+        before_ids = set(MFPGUI().objects)
+        async with self.undo_manager.atom(action_label, scope=patch):
+            newobj = await MFPGUI().mfp.clipboard_paste(
+                cliptxt, patch.obj_id, layer.scope, None, layer.name
+            )
+            if not newobj:
+                return False
+
             await self.unselect_all()
+            new_elements = [
+                obj
+                for obj_id, obj in MFPGUI().objects.items()
+                if obj_id not in before_ids
+            ]
+
             with self.undo_manager.suppress():
-                for o in newobj:
-                    obj = MFPGUI().recall(o)
-                    if obj is None:
-                        return True
-                    if not isinstance(obj, PatchDisplay):
-                        await obj.dispatch_setter("layer", self.selected_layer)
-                        if obj not in self.selected:
-                            await self.select(MFPGUI().recall(o))
-        return False
+                for obj in new_elements:
+                    if isinstance(obj, PatchDisplay):
+                        continue
+                    if obj.layer != layer:
+                        await obj.dispatch_setter("layer", layer)
+                    if obj not in self.selected:
+                        await self.select(obj)
+
+            recorded = []
+            for obj in new_elements:
+                if isinstance(obj, PatchDisplay):
+                    continue
+                if not getattr(obj, "store_undoable", True):
+                    continue
+                if await self.undo_manager.record_new_store(obj, scope=patch):
+                    recorded.append(obj)
+
+            recorded_set = set(recorded)
+            connections = []
+            seen_connections = set()
+            for obj in recorded:
+                for conn in list(getattr(obj, "connections_out", [])) + list(
+                    getattr(obj, "connections_in", [])
+                ):
+                    if conn in seen_connections:
+                        continue
+                    if not getattr(conn, "store_undoable", True):
+                        continue
+                    if (
+                        getattr(conn, "obj_1", None) in recorded_set
+                        and getattr(conn, "obj_2", None) in recorded_set
+                    ):
+                        seen_connections.add(conn)
+                        connections.append(conn)
+            for conn in connections:
+                await self.undo_manager.record_new_store(conn, scope=patch)
+
+        return bool(new_elements)
 
     def find_contained(self, x0, y0, x1, y1):
         if x0 > x1:

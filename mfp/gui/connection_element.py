@@ -41,16 +41,16 @@ class ConnectionElement(BaseElement):
     }
 
     def __init__(self, window, position_x, position_y, **kwargs):
-        self.obj_1 = None
-        self.port_1 = None
-        self.obj_2 = None
-        self.port_2 = None
+        self.obj_1 = kwargs.get("obj_1")
+        self.port_1 = kwargs.get("port_1")
+        self.obj_2 = kwargs.get("obj_2")
+        self.port_2 = kwargs.get("port_2")
         self.width = None
         self.height = None
-        self.rotation = 0.0
-        self.dashed = False
+        self.rotation = kwargs.get("rotation", 0.0)
+        self.dashed = kwargs.get("dashed", False)
         self.dsp_connect = False
-        self.snoop = False
+        self.snoop = kwargs.get("snoop", False)
 
         super().__init__(window, position_x, position_y, **kwargs)
 
@@ -66,12 +66,20 @@ class ConnectionElement(BaseElement):
         id_arg = kwargs.get("id", None)
         undoable = kwargs.get("undoable", True)
 
-        connection = backend(window, px, py, id=id_arg, undoable=undoable)
-        connection.obj_1 = obj_1
-        connection.port_1 = kwargs.get("port_1")
-        connection.obj_2 = kwargs.get("obj_2")
-        connection.port_2 = kwargs.get("port_2")
-        connection.dashed = kwargs.get("dashed", False)
+        connection = backend(
+            window,
+            px,
+            py,
+            id=id_arg,
+            undoable=undoable,
+            obj_1=obj_1,
+            port_1=kwargs.get("port_1"),
+            obj_2=kwargs.get("obj_2"),
+            port_2=kwargs.get("port_2"),
+            dashed=kwargs.get("dashed", False),
+            snoop=kwargs.get("snoop", False),
+            rotation=kwargs.get("rotation", 0.0),
+        )
         scope = getattr(obj_1, "undo_scope", None) if obj_1 is not None else None
         if scope is None and connection.obj_2 is not None:
             scope = getattr(connection.obj_2, "undo_scope", None)
@@ -127,6 +135,78 @@ class ConnectionElement(BaseElement):
             self.dsp_connect = True
         self.redraw()
 
+    @saga("obj_1", "port_1", "obj_2", "port_2", "dashed")
+    async def restore_connection(self, action, state_diff, previous):
+        if action.type_name != self.RESTORE_STATE:
+            yield None
+            return
+        trigger = action.payload.get("trigger")
+        if trigger is None or trigger.type_name not in ("UNDO", "REDO"):
+            yield None
+            return
+
+        def old(attr):
+            if attr in state_diff:
+                return state_diff[attr][0]
+            return getattr(self, attr)
+
+        def new(attr):
+            if attr in state_diff:
+                return state_diff[attr][1]
+            return getattr(self, attr)
+
+        old_obj_1 = old("obj_1")
+        old_port_1 = old("port_1")
+        old_obj_2 = old("obj_2")
+        old_port_2 = old("port_2")
+        old_dashed = old("dashed")
+        new_obj_1 = new("obj_1")
+        new_port_1 = new("port_1")
+        new_obj_2 = new("obj_2")
+        new_port_2 = new("port_2")
+        new_dashed = new("dashed")
+
+        if old_obj_1 and old_obj_1 is not new_obj_1:
+            if self in old_obj_1.connections_out:
+                old_obj_1.connections_out.remove(self)
+        if old_obj_2 and old_obj_2 is not new_obj_2:
+            if self in old_obj_2.connections_in:
+                old_obj_2.connections_in.remove(self)
+        if new_obj_1 and self not in new_obj_1.connections_out:
+            new_obj_1.connections_out.append(self)
+        if new_obj_2 and self not in new_obj_2.connections_in:
+            new_obj_2.connections_in.append(self)
+
+        old_connected = (
+            old_obj_1 is not None
+            and old_obj_2 is not None
+            and old_port_1 is not None
+            and old_port_2 is not None
+            and not old_dashed
+        )
+        new_connected = (
+            new_obj_1 is not None
+            and new_obj_2 is not None
+            and new_port_1 is not None
+            and new_port_2 is not None
+            and not new_dashed
+        )
+
+        if old_connected and old_obj_1.obj_id is not None and old_obj_2.obj_id is not None:
+            await MFPGUI().mfp.disconnect(
+                old_obj_1.obj_id, old_port_1, old_obj_2.obj_id, old_port_2
+            )
+        if new_connected and new_obj_1.obj_id is not None and new_obj_2.obj_id is not None:
+            await MFPGUI().mfp.connect(
+                new_obj_1.obj_id, new_port_1, new_obj_2.obj_id, new_port_2
+            )
+
+        if new_obj_1 is not None:
+            self.dsp_connect = new_port_1 in getattr(new_obj_1, "dsp_outlets", [])
+        else:
+            self.dsp_connect = False
+        yield None
+
     @saga("dashed")
     async def reenable_connection(self, action, state_diff, previous):
         """
@@ -140,6 +220,7 @@ class ConnectionElement(BaseElement):
 
         if trigger != "UNDO" or "dashed" not in state_diff:
             yield None
+            return
 
         if state_diff.get("dashed")[0] is False and self.dashed:
             m = ConnectionMode(self.app_window, self.obj_1)

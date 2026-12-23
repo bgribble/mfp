@@ -85,8 +85,10 @@ class Send(Processor):
             conns[0] = pruned
         return prms
 
-    async def connect(self, outlet, target, inlet, show_gui=True):
-        await Processor.connect(self, outlet, target, inlet, show_gui)
+    async def connect(self, outlet, target, inlet, show_gui=True, await_gui=False):
+        await Processor.connect(
+            self, outlet, target, inlet, show_gui, await_gui
+        )
         if outlet == 0:
             self.dest_obj = target
             self.dest_inlet = inlet
@@ -237,8 +239,10 @@ class MessageBus(Processor):
         self.outlets[0] = self.last_value = self.inlets[0]
         self.inlets[0] = Uninit
 
-    async def connect(self, outlet, target, inlet, show_gui=True):
-        rv = await Processor.connect(self, outlet, target, inlet, show_gui)
+    async def connect(self, outlet, target, inlet, show_gui=True, await_gui=False):
+        rv = await Processor.connect(
+            self, outlet, target, inlet, show_gui, await_gui
+        )
         if self.last_value is not Uninit:
             await target.send(self.last_value, inlet)
         return rv

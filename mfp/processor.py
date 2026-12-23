@@ -729,7 +729,7 @@ class Processor:
         if conf:
             self.conf(num_inlets=inlets, num_outlets=outlets)
 
-    async def connect(self, outlet, target, inlet, show_gui=True):
+    async def connect(self, outlet, target, inlet, show_gui=True, await_gui=False):
         from .mfp_app import MFPApp
         from .patch import Patch
 
@@ -750,7 +750,7 @@ class Processor:
             if isinstance(target, Patch):
                 Patch.task_nibbler.add_task(
                     lambda args: reconnect(*args), 0,
-                    [self, outlet, target, inlet, show_gui]
+                    [self, outlet, target, inlet, show_gui, await_gui]
                 )
                 log.warning(f"'{target.name}' (obj_id {target.obj_id:d}) doesn't have enough inlets ({len(target.inlets)}/{inlet}), waiting")
                 return True
@@ -766,7 +766,7 @@ class Processor:
                         if isinstance(target, Patch):
                             Patch.task_nibbler.add_task(
                                 lambda args: Processor.connect(*args), 20,
-                                [self, outlet, target, inlet, show_gui]
+                                [self, outlet, target, inlet, show_gui, await_gui]
                             )
                             log.warning(
                                 f"'{target.name}' (obj_id {target.obj_id}) inlet {inlet} is not DSP, waiting"
@@ -808,9 +808,13 @@ class Processor:
                 "hidden", "recvvia", "recvsignalvia"
             )
         ):
-            MFPApp().async_task(
-                MFPApp().gui_command.connect(self.obj_id, outlet, target.obj_id, inlet)
+            gui_connect = MFPApp().gui_command.connect(
+                self.obj_id, outlet, target.obj_id, inlet
             )
+            if await_gui:
+                await gui_connect
+            else:
+                MFPApp().async_task(gui_connect)
         return True
 
     async def disconnect(self, outlet, target, inlet):

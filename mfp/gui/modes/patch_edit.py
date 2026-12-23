@@ -451,8 +451,8 @@ class PatchEditMode(InputMode):
         return await self.window.clipboard_copy((self.manager.pointer_x, self.manager.pointer_y))
 
     async def paste(self):
-        return await self.window.clipboard_paste()
+        return await self.window.clipboard_paste(action_label="Paste")
 
     async def duplicate(self):
         await self.window.clipboard_copy((self.manager.pointer_x, self.manager.pointer_y))
-        return await self.window.clipboard_paste()
+        return await self.window.clipboard_paste(action_label="Duplicate")

@@ -762,10 +762,16 @@ class MFPApp (Singleton, SignalMixin):
         js = json.dumps(toplevel, indent=4, cls=ExtendedEncoder)
         return js
 
-    async def clipboard_paste(self, json_text, patch, scope, paste_mode):
+    async def clipboard_paste(self, json_text, patch, scope, paste_mode, layer_name=None):
         jdata = json.loads(json_text, object_hook=extended_decoder_hook)
+        if layer_name:
+            for objdata in jdata.get("objects", {}).values():
+                if isinstance(objdata, dict):
+                    gui_params = objdata.setdefault("gui_params", {})
+                    gui_params["layername"] = layer_name
+                    gui_params.pop("layer", None)
         idmap = await patch.json_unpack_objects(jdata, scope)
-        await patch.json_unpack_connections(jdata, idmap)
+        await patch.json_unpack_connections(jdata, idmap, await_gui=True)
         return [o.obj_id for o in idmap.values()]
 
     def toggle_pause(self):

@@ -406,18 +406,20 @@ class Patch(Processor):
         except ValueError:
             pass
 
-    async def connect(self, outlet, target, inlet, show_gui=True):
+    async def connect(self, outlet, target, inlet, show_gui=True, await_gui=False):
         async def _patch_connect_retry(args):
             rv = await Processor.connect(*args)
             return rv
 
         # we may have to retry this if some outlets are made in
         # the loadbang
-        initial = await Processor.connect(self, outlet, target, inlet, show_gui)
+        initial = await Processor.connect(
+            self, outlet, target, inlet, show_gui, await_gui
+        )
         if not initial:
             Patch.task_nibbler.add_task(
                 lambda args: _patch_connect_retry(args), 20,
-                [self, outlet, target, inlet, show_gui]
+                [self, outlet, target, inlet, show_gui, await_gui]
             )
         return True
 

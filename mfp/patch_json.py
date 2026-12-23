@@ -199,7 +199,7 @@ async def json_deserialize(self, json_data):
 
 
 @extends(Patch)
-async def json_unpack_connections(self, data, idmap):
+async def json_unpack_connections(self, data, idmap, await_gui=False):
     for oid, prms in data.get('objects', {}).items():
         oid = int(oid)
         conn = prms.get("connections", [])
@@ -212,7 +212,9 @@ async def json_unpack_connections(self, data, idmap):
                 dstobj = idmap.get(c[0])
                 inlet = c[1]
                 if dstobj is not None:
-                    await srcobj.connect(outlet, dstobj, inlet)
+                    await srcobj.connect(
+                        outlet, dstobj, inlet, await_gui=await_gui
+                    )
 
 
 @extends(Patch)

@@ -30,7 +30,14 @@ class UndoHistoryTests(IsolatedAsyncioTestCase):
                 "__init__": _test_store_init,
             },
         )
-        self.manager.monitor(self.store_cls)
+        self.restored_stores = []
+
+        def store_factory(**kwargs):
+            store = self.store_cls(**kwargs)
+            self.restored_stores.append(store)
+            return store
+
+        self.manager.monitor(self.store_cls, factory=store_factory)
         self.store = self.store_cls(id="1", value=0)
         await self.store.store_initialized()
         self.store.undo_scope = self.scope
@@ -164,3 +171,29 @@ class UndoHistoryTests(IsolatedAsyncioTestCase):
         self.assertTrue(
             any(item[1].type_name == Store.STORE_DELETE for item in self.hist.history)
         )
+
+    async def test_record_new_store_creation_undo_redo(self):
+        new_store = self.store_cls(id="2", value=42)
+        await new_store.store_initialized()
+        new_store.undo_scope = self.scope
+        await Store.drain_tasks()
+        self.hist.reset()
+
+        async with self.hist.atom("Paste"):
+            self.assertTrue(await self.manager.record_new_store(new_store, scope=self.scope))
+        await Store.drain_tasks()
+
+        self.assertEqual(len(self.hist.history), 3)
+        self.assertEqual(self.hist.next_undo_label(), "Paste")
+
+        await self._undo()
+        self.assertIsNone(Store.find_store(new_store.store_id()))
+
+        history_after_undo = list(self.hist.history)
+        await self.hist.dispatch_action(UndoHistory.REDO)
+        await Store.drain_tasks()
+        self.assertEqual(self.hist.history, history_after_undo)
+        self.assertEqual(self.hist.position, 0)
+        restored = Store.find_store("UndoHistoryTestStore:2")
+        self.assertIsNotNone(restored)
+        self.assertEqual(restored.value, 42)

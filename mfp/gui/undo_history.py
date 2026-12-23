@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import weakref
 from contextlib import aclosing, asynccontextmanager, contextmanager
@@ -224,6 +225,18 @@ class UndoHistory(UndoableStore):
                 async for item in gen:
                     yield item
             frame["emitted"] = True
+
+    async def record_store_creation(self, store):
+        state_diff = {
+            name: (None, value)
+            for name, value in store.state().items()
+        }
+        action = store.action(Store.STORE_INIT)
+        async with aclosing(
+            self.record_action(store, action, state_diff, None)
+        ) as gen:
+            async for item in gen:
+                yield item
 
     async def record_action(self, store, action, state_diff, previous):
         logger.debug(f"[store_action] {store.store_id()} {action}")
@@ -502,7 +515,12 @@ class UndoHistory(UndoableStore):
                     "id": obj_id,
                     **{k: v[state_element] for k, v in xdo_state_diff.items()},
                 }
-                xdo_target = type_ctor(**kwargs)
+                if self.manager is not None:
+                    with self.manager.suppress():
+                        xdo_target = type_ctor(**kwargs)
+                        await asyncio.sleep(0)
+                else:
+                    xdo_target = type_ctor(**kwargs)
                 if xdo_action.type_name == Store.STORE_DELETE:
                     xdo_state_diff = xdo_action.payload.get("state_diff")
 
@@ -636,6 +654,17 @@ class UndoManager:
             return
         async with history.atom(label):
             yield
+
+    async def record_new_store(self, store, scope=None):
+        await asyncio.sleep(0)
+        history = self.history_for(scope) if scope is not None else self.history_for(store)
+        if history is None or not getattr(store, "store_undoable", True):
+            return False
+        async with aclosing(history.record_store_creation(store)) as gen:
+            async for item in gen:
+                if item is not None:
+                    await item.target.dispatch(item)
+        return True
 
     async def undo(self, scope=None):
         history = self.history_for(scope) if scope is not None else self.active_history

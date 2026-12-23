@@ -276,6 +276,9 @@ class MFPCommand:
     def rename_obj(self, obj_id, new_name):
         from .mfp_app import MFPApp
         obj = MFPApp().recall(obj_id)
+        if not isinstance(obj, Processor):
+            log.debug(f"Cannot find object for {obj_id} to rename to {new_name}")
+            return
         obj.rename(new_name)
 
     @noresp
@@ -335,11 +338,13 @@ class MFPCommand:
         from .mfp_app import MFPApp
         return MFPApp().clipboard_copy(pointer_pos, objlist)
 
-    def clipboard_paste(self, json_txt, patch_id, scope_name, mode):
+    def clipboard_paste(self, json_txt, patch_id, scope_name, mode, layer_name=None):
         from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         scope = patch.scopes.get(scope_name)
-        return MFPApp().clipboard_paste(json_txt, patch, scope, mode)
+        return MFPApp().clipboard_paste(
+            json_txt, patch, scope, mode, layer_name=layer_name
+        )
 
     def open_context(self, node_id, context_id, owner_pid, samplerate):
         from .dsp_object import DSPContext
