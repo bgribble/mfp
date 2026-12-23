@@ -1119,7 +1119,7 @@ class Processor:
 
     def set_gui_params(self, params):
         from .mfp_app import MFPApp
-        self.gui_params = params
+        self.gui_params.update(params)
         self.snoop_target = None
         self.snoop_inlet = None
         self.snoop_outlet = None

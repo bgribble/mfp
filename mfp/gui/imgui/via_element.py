@@ -45,7 +45,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
         self.position_remainder = 0.0
         self.position_set = False
 
-    @mutates("position_x", undoable=False)
+    @mutates("position_x", undoable=False, sync=False)
     def recenter_label(self, *args):
         if not args:
             return
@@ -57,7 +57,7 @@ class ImguiBaseViaElementImpl(ImguiBaseElementImpl):
             self.position_x = float(int(desired))
             self.position_set = True
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         """
         via element - no node drawn, just the label and the port

@@ -31,13 +31,13 @@ class ConnectionElement(BaseElement):
     # FIXME object state elements should be object types
     store_attrs = {
         **BaseElement.store_attrs,
-        "rotation": ParamInfo(label="Rotation", param_type=float),
-        "dashed": ParamInfo(label="Dashed", param_type=bool),
-        "obj_1": ParamInfo(label="From object", param_type=int),
-        "port_1": ParamInfo(label="From port", param_type=int),
-        "obj_2": ParamInfo(label="To object", param_type=int),
-        "port_2": ParamInfo(label="To port", param_type=int),
-        "snoop": ParamInfo(label="Snoop messages", param_type=bool),
+        "rotation": ParamInfo(label="Rotation", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+        "dashed": ParamInfo(label="Dashed", param_type=bool, sync=ParamInfo.SYNC_CUSTOM),
+        "obj_1": ParamInfo(label="From object", param_type=int, sync=ParamInfo.SYNC_CUSTOM),
+        "port_1": ParamInfo(label="From port", param_type=int, sync=ParamInfo.SYNC_CUSTOM),
+        "obj_2": ParamInfo(label="To object", param_type=int, sync=ParamInfo.SYNC_CUSTOM),
+        "port_2": ParamInfo(label="To port", param_type=int, sync=ParamInfo.SYNC_CUSTOM),
+        "snoop": ParamInfo(label="Snoop messages", param_type=bool, sync=ParamInfo.SYNC_CUSTOM),
     }
 
     def __init__(self, window, position_x, position_y, **kwargs):

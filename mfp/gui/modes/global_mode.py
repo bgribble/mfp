@@ -898,12 +898,12 @@ class GlobalMode(InputMode):
                 for obj in self.window.selected:
                     if obj.editable and obj.display_type != "connection":
                         await obj.drag_end()
-                    obj.send_params()
+                    obj.request_sync()
         else:
             for obj in self.window.selected:
                 if obj.editable and obj.display_type != "connection":
                     await obj.drag_end()
-                obj.send_params()
+                obj.request_sync()
 
         self.selbox_started = False
         self.selection_drag_started = False
@@ -965,11 +965,11 @@ class GlobalMode(InputMode):
                     self.snoop_conn = cc[0]
                     self.snoop_conn.snoop = True
                     self.snoop_source = self.snoop_conn.obj_1
-                    self.snoop_source.send_params()
+                    self.snoop_source.request_sync()
                     self.window.hud_write(f"Snooping on connection {self.snoop_conn}")
         else:
             self.snoop_conn.snoop = False
-            self.snoop_source.send_params()
+            self.snoop_source.request_sync()
             self.snoop_conn = None
             self.snoop_source = None
             self.window.hud_write("Snooping disabled")

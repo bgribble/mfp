@@ -251,7 +251,7 @@ async def move_selected(self, dx, dy):
                     obj.position_y + dy * self.selected_patch.display_info.view_zoom
                 )
                 if obj.obj_id is not None:
-                    obj.send_params()
+                    obj.request_sync()
     if self.selected:
         return True
     else:

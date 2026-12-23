@@ -94,7 +94,7 @@ class ImguiSlideMeterElementImpl(ImguiBaseElementImpl):
         self.position_set = False
         self.show_scale_set = False
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         """
         slidemeter element (linear fader and meter)
@@ -369,7 +369,7 @@ class ImguiDialElementImpl(DialElementImpl, ImguiSlideMeterElementImpl, DialElem
         self.width = self.DEFAULT_W
         self.height = self.DEFAULT_H
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         """
         dial element ("rotating" fader and meter)

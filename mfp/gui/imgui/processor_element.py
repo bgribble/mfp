@@ -47,7 +47,7 @@ class ImguiProcessorElementImpl(ProcessorElementImpl, ImguiBaseElementImpl, Proc
             export_h = max_y - min_y
             self.export_h = export_h
 
-    @mutates("position_x", "position_y", "width", "height", "export_w", "export_h", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", "export_w", "export_h", undoable=False, sync=False)
     def render(self):
         """
         processor element

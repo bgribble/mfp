@@ -27,7 +27,7 @@ class ImguiTextElementImpl(TextElementImpl, ImguiBaseElementImpl, TextElement):
         self.min_height = 12
         self.position_set = False
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         # style
         nedit.push_style_var(nedit.StyleVar.node_rounding, 1.0)

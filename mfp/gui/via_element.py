@@ -25,7 +25,7 @@ class ViaElement(BaseElement):
     proc_type = None
     help_patch = "via.help.mfp"
 
-    extra_params = {"label_text": ParamInfo(label="Label text", param_type=str, show=False)}
+    extra_params = {"label_text": ParamInfo(label="Label text", param_type=str, show=False, sync=ParamInfo.SYNC_CUSTOM)}
     store_attrs = {**BaseElement.store_attrs, **extra_params}
     store_type = "ViaElement"
 
@@ -79,6 +79,12 @@ class ViaElement(BaseElement):
 
     @saga("label_text")
     async def label_text_changed(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if action.type_name != self.RESTORE_STATE and action.payload.get("undoable") is False:
+            yield None
+            return
         log.debug(f"[label text] action={action} state_diff={state_diff} {self.label_text}")
         self.label.set_text(self.label_text, notify=self.label_text_set)
         self.label_text_set = True

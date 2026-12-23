@@ -23,7 +23,7 @@ class ImguiEnumElementImpl(EnumElementImpl, ImguiBaseElementImpl, EnumElement):
         self.min_width = self.width = 24
         self.min_height = self.height = 12
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         """
         enum element

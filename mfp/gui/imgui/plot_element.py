@@ -9,7 +9,7 @@ import os
 from datetime import datetime
 
 import numpy as np
-from flopsy import mutates, saga
+from flopsy import mutates
 from imgui_bundle import ImVec4, imgui, implot
 from imgui_bundle import imgui_node_editor as nedit
 from posix_ipc import SharedMemory
@@ -104,12 +104,8 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
 
-    @saga('x_min', 'x_max', 'y_min', 'y_max')
-    async def on_bounds_update(self, action, state_diff, previous):
-        self.send_params()
-
     # methods useful for interaction
-    @mutates('x_min', 'x_max', 'y_min', 'y_max', undoable=False)
+    @mutates('x_min', 'x_max', 'y_min', 'y_max', undoable=False, sync=False)
     def set_bounds(self, x_min, y_min, x_max, y_max):
         if x_min is not None and x_min != self.x_min:
             self.x_min = x_min
@@ -134,7 +130,7 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
 
         return spec
 
-    @mutates('position_x', 'position_y', 'width', 'height', undoable=False)
+    @mutates('position_x', 'position_y', 'width', 'height', undoable=False, sync=False)
     def render(self):
         """
         plot element

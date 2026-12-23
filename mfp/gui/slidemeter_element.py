@@ -31,32 +31,36 @@ class SlideMeterElement(BaseElement):
 
     extra_params = {
         "value": ParamInfo(
-            label="Current value", param_type=float, show=True, null=False, default=0
+            label="Current value", param_type=float, show=True, null=False, default=0,
+            sync=ParamInfo.SYNC_CUSTOM,
         ),
-        "min_value": ParamInfo(label="Min value", param_type=float, show=True),
-        "max_value": ParamInfo(label="Max value", param_type=float, show=True),
-        "bar_width": ParamInfo(label="Meter width", param_type=float, show=True),
-        "bar_height": ParamInfo(label="Meter height", param_type=float, show=True),
-        "show_scale": ParamInfo(label="Show scale", param_type=bool, show=True),
+        "min_value": ParamInfo(label="Min value", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "max_value": ParamInfo(label="Max value", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "bar_width": ParamInfo(label="Meter width", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "bar_height": ParamInfo(label="Meter height", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "show_scale": ParamInfo(label="Show scale", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
         "scale_type": ParamInfo(
             label="Scale type",
             param_type=str,
             choices=lambda _: [("Linear", "linear"), ("Log", "log"), ("Audio", "audio")],
             show=True,
+            sync=ParamInfo.SYNC_PARAMS,
         ),
         "scale_position": ParamInfo(
             label="Scale position",
             choices=lambda _: [("Left/top", "left"), ("Right/bottom", "right")],
             param_type=str,
             show=True,
+            sync=ParamInfo.SYNC_PARAMS,
         ),
         "orientation": ParamInfo(
             label="Orientation",
             choices=lambda _: [("Vertical", "vertical"), ("Horizontal", "horizontal")],
             param_type=str,
             show=True,
+            sync=ParamInfo.SYNC_PARAMS,
         ),
-        "zeropoint": ParamInfo(label="Zero point", param_type=float, show=True),
+        "zeropoint": ParamInfo(label="Zero point", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
     }
 
     store_attrs = {**BaseElement.store_attrs, **extra_params}
@@ -172,7 +176,8 @@ class SlideMeterElement(BaseElement):
 
         if self.obj_id is not None:
             await self.update()
-            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+            if not undoable and self.mfp_sync_allowed():
+                await MFPGUI().mfp.send(self.obj_id, 0, self.value)
 
     @saga("scale_type")
     async def scale_type_changed(self, action, state_diff, previous):
@@ -212,36 +217,46 @@ class SlideMeterElement(BaseElement):
                     new_width = new_width - self.SCALE_SPACE
 
         if new_width != self.width:
-            yield Action(self, self.SET_WIDTH, dict(value=new_width, undoable=False))
+            yield Action(self, self.SET_WIDTH, dict(value=new_width, undoable=False, sync=False))
         if new_height != self.height:
-            yield Action(self, self.SET_HEIGHT, dict(value=new_height, undoable=False))
+            yield Action(self, self.SET_HEIGHT, dict(value=new_height, undoable=False, sync=False))
+        if action.type_name == self.RESTORE_STATE or action.payload.get("undoable") is not False:
+            self.request_sync()
 
     @saga("min_value", "max_value")
     async def bounds_changed(self, action, state_diff, previous):
         self.scale.set_bounds(self.min_value, self.max_value)
 
-        newval = False
-        if self.value > self.max_value:
-            self.value = self.max_value
-            newval = True
-
-        if self.value < self.min_value:
-            self.value = self.min_value
-            newval = True
-
-        if newval:
-            MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 0, self.value))
+        newval = None
+        if self.max_value is not None and self.value > self.max_value:
+            newval = self.max_value
+        if self.min_value is not None and self.value < self.min_value:
+            newval = self.min_value
+        if newval is not None and newval != self.value:
+            await self.update_value(newval, undoable=False)
 
         self.scale_ticks = None
-
-        # FIXME -- needed?
         await self.update()
-        self.send_params()
+        self.request_sync()
 
-    @saga("zeropoint", "bar_width", "bar_height", "scale_type", "orientation", "show_scale")
+    @saga("zeropoint", "bar_width", "bar_height", "scale_type", "orientation", "show_scale", "scale_position")
     async def params_changed(self, action, state_diff, previous):
         await self.update()
-        self.send_params()
+        yield None
+
+    @saga("value")
+    async def value_changed(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if action.type_name != self.RESTORE_STATE and action.payload.get("undoable") is False:
+            yield None
+            return
+        await self.update()
+        if self.obj_id is not None and self.mfp_sync_allowed():
+            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+            self.request_sync()
+        yield None
 
     @mutates(
         "orientation",
@@ -250,6 +265,10 @@ class SlideMeterElement(BaseElement):
         "scale_position",
         "min_value",
         "max_value",
+        "show_scale",
+        "bar_width",
+        "bar_height",
+        "value",
         undoable=False,
     )
     async def configure(self, params):

@@ -56,47 +56,48 @@ class BaseElementImpl(metaclass=ABCMeta):
 
 
 BASE_STORE_ATTRS = {
-    "obj_id": ParamInfo(label="Object ID", param_type=int, editable=False),
-    "obj_type": ParamInfo(label="Type", param_type=str),
-    "obj_args": ParamInfo(label="Creation args", param_type=str),
-    "display_type": ParamInfo(label="Display type", param_type=str, editable=False),
-    "obj_name": ParamInfo(label="Name", param_type=str),
-    "obj_state": ParamInfo(label="State", param_type=int, editable=False),
-    "scope": ParamInfo(label="Lexical scope", param_type=str),
+    "obj_id": ParamInfo(label="Object ID", param_type=int, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "obj_type": ParamInfo(label="Type", param_type=str, sync=ParamInfo.SYNC_CUSTOM),
+    "obj_args": ParamInfo(label="Creation args", param_type=str, sync=ParamInfo.SYNC_CUSTOM),
+    "display_type": ParamInfo(label="Display type", param_type=str, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "obj_name": ParamInfo(label="Name", param_type=str, sync=ParamInfo.SYNC_CUSTOM),
+    "obj_state": ParamInfo(label="State", param_type=int, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "scope": ParamInfo(label="Lexical scope", param_type=str, sync=ParamInfo.SYNC_CUSTOM),
     "layer": ParamInfo(
         label="Layer",
         choices=lambda obj: (
             [(layer.name, layer) for layer in obj.layer.patch.layers] if obj and obj.layer else []
         ),
         param_type=Layer,
+        sync=ParamInfo.SYNC_CUSTOM,
     ),
-    "position_x": ParamInfo(label="X position", param_type=float),
-    "position_y": ParamInfo(label="Y position", param_type=float),
-    "position_z": ParamInfo(label="Z position", param_type=float),
-    "patch_x": ParamInfo(label="X position (patch mode)", param_type=float),
-    "patch_y": ParamInfo(label="Y position (patch mode)", param_type=float),
-    "patch_z": ParamInfo(label="Z position (patch mode)", param_type=float),
-    "panel_x": ParamInfo(label="X position (panel mode)", param_type=float),
-    "panel_y": ParamInfo(label="Y position (panel mode)", param_type=float),
-    "panel_z": ParamInfo(label="Z position (panel mode)", param_type=float),
-    "panel_enable": ParamInfo(label="Enable panel display", param_type=bool, show=True),
-    "width": ParamInfo(label="Width", param_type=float, editable=False, show=True),
-    "height": ParamInfo(label="Height", param_type=float, editable=False, show=True),
-    "min_width": ParamInfo(label="Min width", param_type=float),
-    "min_height": ParamInfo(label="Min height", param_type=float),
-    "update_required": ParamInfo(label="Update required", param_type=bool),
-    "no_export": ParamInfo(label="No export", param_type=bool),
-    "is_export": ParamInfo(label="Is export", param_type=bool),
-    "num_inlets": ParamInfo(label="# inlets", param_type=int, editable=False),
-    "num_outlets": ParamInfo(label="# outlets", param_type=int, editable=False),
-    "dsp_inlets": ParamInfo(label="DSP inlets", param_type=ListOfInt, editable=False),
-    "dsp_outlets": ParamInfo(label="DSP outlets", param_type=ListOfInt, editable=False),
-    "style": ParamInfo(label="Style variables", param_type=dict),
-    "export_offset_x": ParamInfo(label="Export offset X", param_type=float),
-    "export_offset_y": ParamInfo(label="Export offset Y", param_type=float),
-    "debug": ParamInfo(label="Enable debugging", param_type=bool),
-    "properties": ParamInfo(label="Properties", param_type=DictOfProperty, show=True),
-    "code": ParamInfo(label="Custom code", param_type=CodeBlock, show=True),
+    "position_x": ParamInfo(label="X position", param_type=float, sync=ParamInfo.SYNC_CUSTOM),
+    "position_y": ParamInfo(label="Y position", param_type=float, sync=ParamInfo.SYNC_CUSTOM),
+    "position_z": ParamInfo(label="Z position", param_type=float, sync=ParamInfo.SYNC_CUSTOM),
+    "patch_x": ParamInfo(label="X position (patch mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "patch_y": ParamInfo(label="Y position (patch mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "patch_z": ParamInfo(label="Z position (patch mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "panel_x": ParamInfo(label="X position (panel mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "panel_y": ParamInfo(label="Y position (panel mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "panel_z": ParamInfo(label="Z position (panel mode)", param_type=float, sync=ParamInfo.SYNC_LOCAL),
+    "panel_enable": ParamInfo(label="Enable panel display", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
+    "width": ParamInfo(label="Width", param_type=float, editable=False, show=True, sync=ParamInfo.SYNC_DEFERRED),
+    "height": ParamInfo(label="Height", param_type=float, editable=False, show=True, sync=ParamInfo.SYNC_DEFERRED),
+    "min_width": ParamInfo(label="Min width", param_type=float, sync=ParamInfo.SYNC_DEFERRED),
+    "min_height": ParamInfo(label="Min height", param_type=float, sync=ParamInfo.SYNC_DEFERRED),
+    "update_required": ParamInfo(label="Update required", param_type=bool, sync=ParamInfo.SYNC_LOCAL),
+    "no_export": ParamInfo(label="No export", param_type=bool, sync=ParamInfo.SYNC_PARAMS),
+    "is_export": ParamInfo(label="Is export", param_type=bool, sync=ParamInfo.SYNC_PARAMS),
+    "num_inlets": ParamInfo(label="# inlets", param_type=int, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "num_outlets": ParamInfo(label="# outlets", param_type=int, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "dsp_inlets": ParamInfo(label="DSP inlets", param_type=ListOfInt, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "dsp_outlets": ParamInfo(label="DSP outlets", param_type=ListOfInt, editable=False, sync=ParamInfo.SYNC_LOCAL),
+    "style": ParamInfo(label="Style variables", param_type=dict, sync=ParamInfo.SYNC_CUSTOM),
+    "export_offset_x": ParamInfo(label="Export offset X", param_type=float, sync=ParamInfo.SYNC_PARAMS),
+    "export_offset_y": ParamInfo(label="Export offset Y", param_type=float, sync=ParamInfo.SYNC_PARAMS),
+    "debug": ParamInfo(label="Enable debugging", param_type=bool, sync=ParamInfo.SYNC_LOCAL),
+    "properties": ParamInfo(label="Properties", param_type=DictOfProperty, show=True, sync=ParamInfo.SYNC_PARAMS),
+    "code": ParamInfo(label="Custom code", param_type=CodeBlock, show=True, sync=ParamInfo.SYNC_PARAMS),
 }
 
 
@@ -158,6 +159,19 @@ class BaseElement(UndoableStore):
         self.code = None
         self.dnd_drop_port = 0
         self.app_window = window
+
+        # Collect main-process sync policy from ParamInfo metadata across MRO
+        self._mfp_sync_modes = {}
+        for cls in type(self).__mro__:
+            attrs = cls.__dict__.get("store_attrs")
+            if isinstance(attrs, dict):
+                for name, info in attrs.items():
+                    if isinstance(info, ParamInfo):
+                        mode = getattr(info, "sync", ParamInfo.SYNC_PARAMS)
+                        if mode not in (None, ParamInfo.SYNC_LOCAL):
+                            self._mfp_sync_modes[name] = mode
+        self._sync_pending = False
+        self._sync_task_pending = False
 
         # undo scope is the document/editor that owns this element's history
         self._undo_scope = None
@@ -348,7 +362,8 @@ class BaseElement(UndoableStore):
             self.height = height
 
         self.draw_ports()
-        self.send_params()
+        if not update_state:
+            self.request_sync(deferred=True)
 
     def description(self):
         return self.obj_name
@@ -469,10 +484,6 @@ class BaseElement(UndoableStore):
         if self.obj_id and self.obj_name:
             await MFPGUI().mfp.rename_obj(self.obj_id, self.obj_name)
 
-    @saga("code", "properties", "panel_enable")
-    async def params_changed(self, action, state_diff, previous):
-        self.send_params()
-
     @saga("position_x", "position_y", "position_z")
     async def position_changed(self, action, state_diff, previous):
         if not (self.layer and self.layer.patch) or self.is_export:
@@ -493,7 +504,15 @@ class BaseElement(UndoableStore):
                 yield self.action(self.SET_PATCH_Y, value=self.position_y, undoable=False)
             if "position_z" in state_diff:
                 yield self.action(self.SET_PATCH_Z, value=self.position_z, undoable=False)
-        self.send_params()
+        if (
+            action.payload.get("sync") is not False
+            and (
+                action.type_name == self.RESTORE_STATE
+                or action.payload.get("undoable") is not False
+                or action.payload.get("sync") is True
+            )
+        ):
+            self.request_sync()
 
     async def delete(self, delete_obj=True, **kwargs):
         undoable = kwargs.get("undoable", True) and self.store_undoable
@@ -525,7 +544,7 @@ class BaseElement(UndoableStore):
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
-        self.send_params()
+        self.request_sync()
 
     async def create(self, obj_type, init_args, undoable=True):
         undo_history = self.undo_history
@@ -698,9 +717,58 @@ class BaseElement(UndoableStore):
 
         return prms
 
+    SYNC_DELAY = 0.02
+
+    @saga
+    async def sync_mfp_params(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if (
+            action.type_name != self.RESTORE_STATE
+            and action.payload.get("undoable") is False
+            and action.payload.get("sync") is not True
+        ):
+            yield None
+            return
+
+        modes = {self._mfp_sync_modes.get(attr) for attr in state_diff}
+        if ParamInfo.SYNC_PARAMS in modes or ParamInfo.SYNC_DEFERRED in modes:
+            self.request_sync(deferred=(ParamInfo.SYNC_PARAMS not in modes))
+        yield None
+
+    def mfp_sync_allowed(self):
+        manager = getattr(self.app_window, "undo_manager", None)
+        return manager is None or not manager.suppressed
+
+    def request_sync(self, deferred=False):
+        if self.obj_id is None or not self.mfp_sync_allowed():
+            return
+        self._sync_pending = True
+        if self._sync_task_pending:
+            return
+        self._sync_task_pending = True
+        delay = self.SYNC_DELAY if deferred else 0
+        MFPGUI().async_task(self._flush_sync(delay))
+
+    async def _flush_sync(self, delay=0.0):
+        if delay:
+            await asyncio.sleep(delay)
+        else:
+            await asyncio.sleep(0)
+        self._sync_task_pending = False
+        if not self._sync_pending or self.obj_id is None:
+            return
+        if not self.mfp_sync_allowed():
+            self._sync_pending = False
+            return
+        self._sync_pending = False
+        self.send_params()
+
     def send_params(self, **extras):
         if self.obj_id is None:
             return
+        self._sync_pending = False
 
         prms = self.synced_params()
         for k, v in extras.items():
@@ -890,7 +958,7 @@ class BaseElement(UndoableStore):
             if layer_child:
                 self.container = self.layer
 
-        self.send_params()
+        self.request_sync()
 
         for c in self.children:
             c.move_to_layer(layer)

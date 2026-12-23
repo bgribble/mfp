@@ -35,13 +35,14 @@ class EnumElement(BaseElement):
     store_attrs = {
         **BaseElement.store_attrs,
         **{
-            "digits": ParamInfo(label="Digits", param_type=int, show=True),
+            "digits": ParamInfo(label="Digits", param_type=int, show=True, sync=ParamInfo.SYNC_PARAMS),
             "value": ParamInfo(
-                label="Current value", param_type=float, show=True, null=False, default=0
+                label="Current value", param_type=float, show=True, null=False, default=0,
+                sync=ParamInfo.SYNC_CUSTOM,
             ),
-            "min_value": ParamInfo(label="Min value", param_type=float, show=True, null=True),
-            "max_value": ParamInfo(label="Max value", param_type=float, show=True, null=True),
-            "scientific": ParamInfo(label="Use scientific notation", param_type=bool, show=True),
+            "min_value": ParamInfo(label="Min value", param_type=float, show=True, null=True, sync=ParamInfo.SYNC_PARAMS),
+            "max_value": ParamInfo(label="Max value", param_type=float, show=True, null=True, sync=ParamInfo.SYNC_PARAMS),
+            "scientific": ParamInfo(label="Use scientific notation", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
         },
     }
     PORT_TWEAK = 7
@@ -85,7 +86,8 @@ class EnumElement(BaseElement):
     @saga("min_value", "max_value", "digits", "scientific")
     async def reformat_label(self, action, state_diff, previous):
         self.format_update()
-        yield await self.update_value(self.value)
+        await self.update_value(self.value)
+        yield None
 
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
@@ -148,7 +150,7 @@ class EnumElement(BaseElement):
                 self.max_value is not None and self.value > self.max_value
             ):
                 await self.update_value(self.value)
-            self.send_params()
+            self.request_sync()
 
     async def update_value(self, value, undoable=True, previous=None):
         if self.min_value is not None and value < self.min_value:
@@ -171,12 +173,22 @@ class EnumElement(BaseElement):
 
         if self.obj_id is None:
             await self.create_obj()
-        if self.obj_id is not None:
+        if self.obj_id is not None and not undoable and self.mfp_sync_allowed():
             await MFPGUI().mfp.send(self.obj_id, 0, self.value)
 
     @saga("value")
     async def post_value_update(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if action.type_name != self.RESTORE_STATE and action.payload.get("undoable") is False:
+            yield None
+            return
         self.label.set_text(self.format_value(self.value))
+        if self.obj_id is not None and self.mfp_sync_allowed():
+            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+            self.request_sync()
+        yield None
 
     async def update(self):
         self.label.set_text(self.format_value(self.value))
@@ -192,10 +204,12 @@ class EnumElement(BaseElement):
             await self.update_value(float(t))
             if self.obj_id is None:
                 await self.create_obj()
-            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
         self.redraw()
 
-    @mutates("value", "scientific", "digits", "width", "height", undoable=False)
+    @mutates(
+        "value", "min_value", "max_value", "scientific", "digits", "width", "height",
+        undoable=False
+    )
     async def configure(self, params):
         fmt_changed = False
         val_changed = False
@@ -204,6 +218,9 @@ class EnumElement(BaseElement):
         if v != self.value:
             self.value = v
             val_changed = True
+
+        self.min_value = params.get("min_value", self.min_value)
+        self.max_value = params.get("max_value", self.max_value)
 
         v = params.get("scientific")
         if v:

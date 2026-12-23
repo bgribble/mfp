@@ -53,9 +53,9 @@ class ButtonElement(BaseElement):
     }
 
     extra_params = {
-        "label_text": ParamInfo(label="Button label", param_type=str, show=True),
-        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True),
-        "message": ParamInfo(label="Message on click", param_type=str, show=True),
+        "label_text": ParamInfo(label="Button label", param_type=str, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "message": ParamInfo(label="Message on click", param_type=str, show=True, sync=ParamInfo.SYNC_CUSTOM),
     }
     store_attrs = {**BaseElement.store_attrs, **extra_params}
 
@@ -112,7 +112,7 @@ class ButtonElement(BaseElement):
     async def message_changed(self, action, state_diff, previous):
         if "message" in state_diff:
             MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 1, self.message))
-            self.send_params()
+            self.request_sync()
         yield None
 
     @saga("label_text")
@@ -133,14 +133,15 @@ class ButtonElement(BaseElement):
     async def label_edit_finish(self, widget, new_text, aborted=False):
         if not aborted:
             self.label_text = new_text
-            self.send_params()
+            self.request_sync()
             if self.label_text:
                 self.label.set_markup(f"<b>{self.label_text}</b>")
             await self.center_label()
         self.redraw()
 
-    @mutates("message", "label_text", undoable=False)
+    @mutates("message", "label_text", "save_in_preset", undoable=False)
     async def configure(self, params):
+        self.save_in_preset = params.get("save_in_preset", self.save_in_preset)
         set_text = False
         if "value" in params and "message" not in params:
             self.message = params.get("value")
@@ -223,10 +224,10 @@ class ToggleButtonElement(ButtonElement):
     display_type = "toggle"
 
     extra_params = {
-        "on_message": ParamInfo(label="Message on enable", param_type=PyLiteral, show=True),
-        "off_message": ParamInfo(label="Message on disable", param_type=PyLiteral, show=True),
+        "on_message": ParamInfo(label="Message on enable", param_type=PyLiteral, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "off_message": ParamInfo(label="Message on disable", param_type=PyLiteral, show=True, sync=ParamInfo.SYNC_PARAMS),
         "send_on_click": ParamInfo(
-            label="Emit message when click-toggled", param_type=bool, show=True
+            label="Emit message when click-toggled", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS
         ),
     }
     store_attrs = {**ButtonElement.store_attrs, **extra_params}
@@ -251,6 +252,7 @@ class ToggleButtonElement(ButtonElement):
             MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 0, self.message))
         else:
             MFPGUI().async_task(MFPGUI().mfp.send(self.obj_id, 1, self.message))
+        self.request_sync()
         self.redraw()
 
     async def clicked(self, *args):

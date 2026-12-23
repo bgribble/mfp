@@ -35,7 +35,7 @@ class MessageElement(BaseElement):
     help_patch = "message.help.mfp"
     store_type = "MessageElement"
 
-    extra_params = {"save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True)}
+    extra_params = {"save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS)}
     store_attrs = {**BaseElement.store_attrs, **extra_params}
 
     label_off_x = 4
@@ -125,10 +125,11 @@ class MessageElement(BaseElement):
 
         if self.obj_id is not None:
             self.obj_state = self.OBJ_COMPLETE
-            self.send_params()
+            self.request_sync()
             await self.update()
 
     async def configure(self, params):
+        self.save_in_preset = params.get("save_in_preset", self.save_in_preset)
         if params.get("value") is not None:
             self.message_text = repr(params.get("value"))
             self.label.set_text(self.message_text)

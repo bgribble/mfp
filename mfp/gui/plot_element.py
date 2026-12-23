@@ -24,32 +24,46 @@ class PlotElementImpl(BackendInterface, metaclass=ABCMeta):
     pass
 
 
+def _normalize_curve_map(value):
+    if not isinstance(value, dict):
+        return {}
+    out = {}
+    for key, val in value.items():
+        try:
+            key = int(key)
+        except (TypeError, ValueError):
+            pass
+        out[key] = val
+    return out
+
+
 class PlotElement (BaseElement):
     display_type = "plot"
     proc_type = "plot"
     store_type = "PlotElement"
 
     extra_params = {
-        'x_min': ParamInfo(label="X axis min value", param_type=float, null=True, show=True),
-        'y_min': ParamInfo(label="Y axis min value", param_type=float, null=True, show=True),
-        'x_max': ParamInfo(label="X axis max value", param_type=float, null=True, show=True),
-        'y_max': ParamInfo(label="Y axis max value", param_type=float, null=True, show=True),
-        'x_label': ParamInfo(label="X axis label", param_type=str, show=True),
-        'y_label': ParamInfo(label="Y axis label", param_type=str, show=True),
-        'plot_editable': ParamInfo(label="Is plot editable", param_type=bool, null=True),
+        'x_min': ParamInfo(label="X axis min value", param_type=float, null=True, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'y_min': ParamInfo(label="Y axis min value", param_type=float, null=True, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'x_max': ParamInfo(label="X axis max value", param_type=float, null=True, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'y_max': ParamInfo(label="Y axis max value", param_type=float, null=True, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'x_label': ParamInfo(label="X axis label", param_type=str, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'y_label': ParamInfo(label="Y axis label", param_type=str, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'plot_editable': ParamInfo(label="Is plot editable", param_type=bool, null=True, sync=ParamInfo.SYNC_PARAMS),
         'plot_edit_draw': ParamInfo(
-            label="Draw-style editing (table only)", param_type=bool, null=True, show=True
+            label="Draw-style editing (table only)", param_type=bool, null=True, show=True, sync=ParamInfo.SYNC_PARAMS
         ),
         'plot_type': ParamInfo(
             label="Plot type",
             param_type=str,
             choices=lambda _: [("Scatter", "scatter"), ("Bars", "bars"), ("Histogram", "histo"), ("Scope", "scope")],
-            null=True, show=True),
-        'plot_style': ParamInfo(label="Plot style", param_type=dict, show=False),
-        'curve_label': ParamInfo(label="Curve labels", param_type=dict, show=True),
-        'curve_color': ParamInfo(label="Curve colors", param_type=DictOfRGBAColor, show=True),
-        'mark_type': ParamInfo(label="Mark types", param_type=dict, show=True),
-        'stroke_type': ParamInfo(label="Stroke types", param_type=dict, show=True),
+            null=True, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'plot_style': ParamInfo(label="Plot style", param_type=dict, show=False, sync=ParamInfo.SYNC_PARAMS),
+        'curve_label': ParamInfo(label="Curve labels", param_type=dict, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'curve_color': ParamInfo(label="Curve colors", param_type=DictOfRGBAColor, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'mark_type': ParamInfo(label="Mark types", param_type=dict, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'stroke_type': ParamInfo(label="Stroke types", param_type=dict, show=True, sync=ParamInfo.SYNC_PARAMS),
+        'channels': ParamInfo(label="Channels", param_type=int, editable=False, show=False, sync=ParamInfo.SYNC_PARAMS),
     }
 
     store_attrs = {
@@ -87,6 +101,9 @@ class PlotElement (BaseElement):
         self.y_label = None
 
         self.plot_type = "none"
+        self.plot_editable = False
+        self.plot_edit_draw = False
+        self.channels = 1
         self.plot_style = {}
         self.mark_type = {}
         self.stroke_type = {}
@@ -146,7 +163,7 @@ class PlotElement (BaseElement):
             if self.obj_id is None:
                 log.debug("PlotElement: could not create", obj_type, obj_args)
             else:
-                self.send_params()
+                self.request_sync()
                 self.draw_ports()
 
             # FIXME set label to non-editing style
@@ -183,7 +200,14 @@ class PlotElement (BaseElement):
     async def make_edit_mode(self):
         return LabelEditMode(self.app_window, self, self.label)
 
-    @mutates('x_min', 'x_max', 'y_min', 'y_max', 'plot_type', 'obj_state', undoable=False)
+    @mutates(
+        'x_min', 'x_max', 'y_min', 'y_max',
+        'x_label', 'y_label',
+        'plot_editable', 'plot_edit_draw', 'plot_type', 'plot_style',
+        'curve_label', 'curve_color', 'mark_type', 'stroke_type',
+        'channels', 'obj_state',
+        undoable=False
+    )
     async def configure(self, params):
         self.set_label_text()
 
@@ -192,13 +216,21 @@ class PlotElement (BaseElement):
         y_min = params.get('y_min', self.y_min)
         y_max = params.get('y_max', self.y_max)
 
+        self.x_label = params.get('x_label', self.x_label)
+        self.y_label = params.get('y_label', self.y_label)
         self.plot_type = params.get('plot_type', self.plot_type)
         self.plot_editable = params.get('plot_editable', self.plot_editable)
         self.plot_edit_draw = params.get('plot_edit_draw', self.plot_edit_draw)
+        self.plot_style = params.get('plot_style', self.plot_style) or {}
+        self.curve_label = _normalize_curve_map(params.get('curve_label', self.curve_label))
+        self.curve_color = _normalize_curve_map(params.get('curve_color', self.curve_color))
+        self.mark_type = _normalize_curve_map(params.get('mark_type', self.mark_type))
+        self.stroke_type = _normalize_curve_map(params.get('stroke_type', self.stroke_type))
+        self.channels = params.get('channels', self.channels) or 1
 
         self.set_bounds(x_min, y_min, x_max, y_max)
 
-        for c in range(params.get("channels", 1)):
+        for c in range(self.channels):
             if c not in self.curve_label:
                 self.curve_label[c] = f"Curve {c}"
             if c not in self.mark_type:

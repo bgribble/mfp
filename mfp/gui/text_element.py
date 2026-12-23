@@ -34,11 +34,11 @@ class TextElement(BaseElement):
     ELBOW_ROOM = 5
 
     extra_params = {
-        "clickchange": ParamInfo(label="Click to change", param_type=bool, show=True),
-        "max_width": ParamInfo(label="Max width", param_type=float, show=True),
-        "value": ParamInfo(label="Text value", param_type=str, show=False),
-        "default": ParamInfo(label="Default value", param_type=str, show=False),
-        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True),
+        "clickchange": ParamInfo(label="Click to change", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "max_width": ParamInfo(label="Max width", param_type=float, show=True, sync=ParamInfo.SYNC_PARAMS),
+        "value": ParamInfo(label="Text value", param_type=str, show=False, sync=ParamInfo.SYNC_CUSTOM),
+        "default": ParamInfo(label="Default value", param_type=str, show=False, sync=ParamInfo.SYNC_PARAMS),
+        "save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS),
     }
 
     store_attrs = {**BaseElement.store_attrs, **extra_params}
@@ -79,19 +79,26 @@ class TextElement(BaseElement):
 
     @saga("value")
     async def post_value_change(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if action.type_name != self.RESTORE_STATE and action.payload.get("undoable") is False:
+            yield None
+            return
+        self.set_text()
         if action.type_name == self.RESTORE_STATE:
-            self.set_text()
-            yield self.action(self.SET_WIDTH, value=self.max_width, undoable=False)
+            yield self.action(
+                self.SET_WIDTH, value=self.max_width, undoable=False, sync=False
+            )
+        if self.obj_id is not None and self.mfp_sync_allowed():
+            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+            self.request_sync()
 
     @saga("style")
     async def update_all_styles(self, action, state_diff, previous):
         self._all_styles = self.combine_styles()
         self.label.set_color(self.get_color("text-element-text-color"))
         yield None
-
-    @saga("width", "height")
-    async def size_changed(self, action, state_diff, previous):
-        yield self.send_params()
 
     async def update(self):
         pass
@@ -111,7 +118,7 @@ class TextElement(BaseElement):
                 self.width = 1.5 * widget.width
                 self.height = 1.5 * widget.height
             self.set_text()
-            await MFPGUI().mfp.send(self.obj_id, 0, self.value)
+            self.request_sync()
         await self.update()
 
     async def end_edit(self):
@@ -160,8 +167,9 @@ class TextElement(BaseElement):
     def make_control_mode(self):
         return AltClickableControlMode(self.app_window, self, "Change text")
 
-    @mutates("clickchange", "max_width", "value", "default", undoable=False)
+    @mutates("clickchange", "max_width", "value", "default", "save_in_preset", undoable=False)
     async def configure(self, params):
+        self.save_in_preset = params.get("save_in_preset", self.save_in_preset)
         if params.get("value") is not None:
             new_text = params.get("value")
             if new_text != self.value:

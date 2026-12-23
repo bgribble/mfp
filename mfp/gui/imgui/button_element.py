@@ -40,7 +40,7 @@ class ImguiButtonElementImpl(ButtonElementImpl, ImguiBaseElementImpl, ButtonElem
         self.position_set = False
         self.indicator_triggered = 0
 
-    @mutates("position_x", "position_y", "width", "height", undoable=False)
+    @mutates("position_x", "position_y", "width", "height", undoable=False, sync=False)
     def render(self):
         """
         button element: similar to a message, but with an inner
