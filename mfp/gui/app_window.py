@@ -441,7 +441,7 @@ class AppWindow(SignalMixin):
 
         MFPGUI().async_task(self.signal_emit("remove", element))
 
-    async def add_element(self, factory, x=None, y=None):
+    async def add_element(self, factory, x=None, y=None, on_created=None):
         if x is None:
             x = self.input_mgr.pointer_x
         if y is None:
@@ -462,6 +462,8 @@ class AppWindow(SignalMixin):
             self.refresh(b)
             await self.select(b)
             await b.begin_edit()
+            if on_created is not None:
+                await on_created(b)
 
             if not b.obj_ready:
                 await b.obj_ready_event.wait()

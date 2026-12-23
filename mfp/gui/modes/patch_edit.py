@@ -325,17 +325,25 @@ class PatchEditMode(InputMode):
         else:
             dx = self._style_default(backend, "autoplace-dx", 0)
             dy = self._style_default(backend, "autoplace-dy", 0)
+            mode = self.autoplace_mode
+            target_x = self.autoplace_x
+            target_y = self.autoplace_y
+
+            async def finish_autoplace(obj):
+                port_center = obj.port_center(BaseElement.PORT_IN, 0)
+                off = port_center[0] - obj.position_x
+                await obj.move(obj.position_x - off, obj.position_y, update_state=True)
+                self.manager.disable_minor_mode(mode)
+                self.autoplace_mode = None
+                self.autoplace_x = None
+                self.autoplace_y = None
 
             obj = await self.window.add_element(
-                factory, self.autoplace_x + dx, self.autoplace_y + dy
+                factory,
+                target_x + dx,
+                target_y + dy,
+                on_created=finish_autoplace,
             )
-            port_center = obj.port_center(BaseElement.PORT_IN, 0)
-            off = port_center[0] - obj.position_x
-
-            await obj.move(obj.position_x - off, obj.position_y, update_state=True)
-
-            self.manager.disable_minor_mode(self.autoplace_mode)
-            self.autoplace_mode = None
         if obj:
             await self.window.select(obj)
         self.update_selection_mode()
