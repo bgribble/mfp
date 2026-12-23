@@ -2,7 +2,6 @@ import logging
 import weakref
 from contextlib import aclosing, asynccontextmanager, contextmanager
 
-from flopsy.action import Action
 from flopsy.reducer import reducer
 from flopsy.saga import saga
 from flopsy.store import Store
@@ -106,6 +105,7 @@ class UndoHistory(UndoableStore):
         self.position = 0
         self.history = []
         self.atoms_open = 0
+        self._pending_atoms = []
 
         super().__init__()
 
@@ -140,6 +140,7 @@ class UndoHistory(UndoableStore):
         self.history = []
         self.position = 0
         self.atoms_open = 0
+        self._pending_atoms = []
 
     def purge_stores(self, store_ids):
         """Drop history entries belonging to stores that no longer exist."""
@@ -201,6 +202,29 @@ class UndoHistory(UndoableStore):
         for pos, h in enumerate(self.history):
             logger.debug(f"  {pos}: {h}")
 
+    async def _record_entry(self, entry):
+        if self.position == 0:
+            yield self.action(
+                self.PREPEND_HISTORY, value=entry, undoable=False
+            )
+        else:
+            yield self.action(
+                self.REPLACE_HISTORY,
+                value=entry,
+                position=self.position,
+                undoable=False,
+            )
+            yield self.action(self.SET_POSITION, value=0, undoable=False)
+
+    async def _flush_pending_atoms(self):
+        for frame in self._pending_atoms:
+            if frame["emitted"]:
+                continue
+            async with aclosing(self._record_entry(frame["start_entry"])) as gen:
+                async for item in gen:
+                    yield item
+            frame["emitted"] = True
+
     async def record_action(self, store, action, state_diff, previous):
         logger.debug(f"[store_action] {store.store_id()} {action}")
         if (
@@ -220,30 +244,37 @@ class UndoHistory(UndoableStore):
                 clean_payload["value"] = StoreTag(clean_payload["value"])
                 action = store.action(action.type_name, **clean_payload)
 
-            if (
-                self.position == 0
-                and action.type_name == self.ATOM_END
-                and self.history
-                and self.history[0][1].type_name == self.ATOM_START
+            entry = [store.store_id(), action, clean_diff]
+            is_self = store.store_id() == self.store_id()
+            is_start = is_self and action.type_name == self.ATOM_START
+            is_end = is_self and action.type_name == self.ATOM_END
+
+            if is_start:
+                self._pending_atoms.append({"start_entry": entry, "emitted": False})
+                return
+            if is_end:
+                if not self._pending_atoms:
+                    logger.warning("[undo] ATOM_END without matching ATOM_START")
+                    return
+                frame = self._pending_atoms.pop()
+                if not frame["emitted"]:
+                    return
+            elif not clean_diff and action.type_name not in (
+                Store.STORE_INIT,
+                Store.STORE_DELETE,
             ):
-                # Remove an ATOM_START/ATOM_END pair (they are a no-op)
-                yield self.action(
-                    self.TRIM_HISTORY, position=self.position, undoable=False
+                logger.debug(
+                    f"[undo] Skipping no-op action {store.store_id()} {action.type_name}"
                 )
-            elif self.position == 0:
-                yield self.action(
-                    self.PREPEND_HISTORY,
-                    value=[store.store_id(), action, clean_diff],
-                    undoable=False,
-                )
-            else:
-                yield self.action(
-                    self.REPLACE_HISTORY,
-                    value=[store.store_id(), action, clean_diff],
-                    position=self.position,
-                    undoable=False,
-                )
-                yield self.action(self.SET_POSITION, value=0, undoable=False)
+                return
+
+            if not is_end:
+                async with aclosing(self._flush_pending_atoms()) as gen:
+                    async for item in gen:
+                        yield item
+            async with aclosing(self._record_entry(entry)) as gen:
+                async for item in gen:
+                    yield item
 
     @saga
     def undoable_action(self, action, state_diff, previous):
