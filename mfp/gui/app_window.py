@@ -27,6 +27,12 @@ from .prompter import Prompter
 from .text_widget import TextWidget
 from .undo_history import UndoableStore, UndoManager
 
+UNDO_ACTION_LABEL_OVERRIDES = {
+    "SET_CLICKCHANGE": "Set Click-to-change",
+    "SET_ZEROPOINT": "Set Zero Point",
+    "SET_OBJ_NAME": "Set Object Name",
+}
+
 
 class AppWindowImpl(BackendInterface, ABC):
     #####################
@@ -220,6 +226,7 @@ class AppWindow(SignalMixin):
         self.undo_manager = UndoManager(
             hud_callback=lambda msg: self.hud_write(msg),
             active_scope_provider=lambda: self.selected_patch,
+            action_labels=UNDO_ACTION_LABEL_OVERRIDES,
         )
         for undoable_type in UndoableStore.undoable_store_types:
             if undoable_type.store_type in ("BaseElement", "UndoHistory"):

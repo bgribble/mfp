@@ -462,7 +462,7 @@ class BaseElement(UndoableStore):
                 and getattr(undo_history, "atoms_open", 0) <= 0
             )
 
-            atom = undo_history.atom("Move selected") if wrap_atom else nullcontext()
+            atom = undo_history.atom("Move element") if wrap_atom else nullcontext()
             async with atom:
                 if dispatch_x:
                     await self.dispatch(

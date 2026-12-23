@@ -22,6 +22,7 @@ class Binding:
     mode: any = None
     selected: any = None
     enabled: bool = False
+    menuextra: any = None
 
     def copy(self, **kwargs):
         return Binding(**{
@@ -86,21 +87,26 @@ class InputMode:
         cls._extensions.append(mode_type)
 
     @classmethod
-    def bind(cls, label, action, helptext=None, keysym=None, menupath=None, selected=None):
+    def bind(
+        cls, label, action, helptext=None, keysym=None, menupath=None,
+        selected=None, menuextra=None
+    ):
         """
         binding at the class level lets us know what the mode's
         bindings are before we create an instance of it
         """
         if keysym is None:
             cls._default = Binding(
-                "default", action, helptext, InputMode._num_bindings, None, None, cls
+                "default", action, helptext, InputMode._num_bindings, None, None, cls,
+                menuextra=menuextra
             )
         else:
             if keysym == cls.NO_KEY:
                 keysym = f"__{len(cls._bindings)}"
 
             binding = Binding(
-                label, action, helptext, InputMode._num_bindings, keysym, menupath, cls, selected
+                label, action, helptext, InputMode._num_bindings, keysym, menupath, cls,
+                selected, menuextra=menuextra
             )
             cls._bindings[keysym] = binding
             InputMode._bindings_by_label[label] = binding

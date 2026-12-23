@@ -28,6 +28,16 @@ from .autoplace import AutoplaceMode
 from .selection import MultiSelectionEditMode, SingleSelectionEditMode
 
 
+def _undo_menu_extra(window):
+    hist = getattr(window, "active_undo_history", None)
+    return (hist.next_undo_label() or "") if hist is not None else ""
+
+
+def _redo_menu_extra(window):
+    hist = getattr(window, "active_undo_history", None)
+    return (hist.next_redo_label() or "") if hist is not None else ""
+
+
 class PatchEditMode(InputMode):
     def __init__(self, window):
         self.manager = window.input_mgr
@@ -44,10 +54,12 @@ class PatchEditMode(InputMode):
     @classmethod
     def init_bindings(cls):
         cls.bind(
-            "edit-undo", cls.undo, helptext="Undo last edit", keysym="C-z", menupath="Edit > Undo"
+            "edit-undo", cls.undo, helptext="Undo last edit", keysym="C-z",
+            menupath="Edit > Undo", menuextra=_undo_menu_extra
         )
         cls.bind(
-            "edit-redo", cls.redo, helptext="Redo last undo", keysym="C-Z", menupath="Edit > Redo"
+            "edit-redo", cls.redo, helptext="Redo last undo", keysym="C-Z",
+            menupath="Edit > Redo", menuextra=_redo_menu_extra
         )
         cls.bind(
             "edit-cut",

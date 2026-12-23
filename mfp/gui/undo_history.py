@@ -11,6 +11,29 @@ logger = logging.getLogger(__name__)
 
 _MISSING = object()
 
+_ACTION_TOKEN_LABELS = {
+    "BUF": "Buffer",
+    "DSP": "DSP",
+    "ID": "ID",
+    "LV2": "LV2",
+    "MIDI": "MIDI",
+    "OBJ": "Object",
+    "OSC": "OSC",
+}
+
+
+def _default_action_label(action):
+    action_type = action.type_name
+    if action_type == Store.STORE_INIT:
+        return "Create"
+    if action_type == Store.STORE_DELETE:
+        return "Delete"
+    words = [
+        _ACTION_TOKEN_LABELS.get(token, token.capitalize())
+        for token in action_type.split("_")
+    ]
+    return " ".join(words)
+
 
 class StoreTag:
     def __init__(self, store):
@@ -261,32 +284,97 @@ class UndoHistory(UndoableStore):
         position = action.payload.get("position")
         return previous[position + 1 :]
 
+    def _is_atom_marker(self, store_id, action):
+        return (
+            store_id == self.store_id()
+            and action.type_name in (self.ATOM_START, self.ATOM_END)
+        )
+
+    def _action_label(self, action):
+        if self.manager is not None:
+            return self.manager.action_label(action)
+        return _default_action_label(action)
+
+    def _next_undo_transaction(self):
+        if self.position >= len(self.history):
+            return None
+
+        actions_count = 1
+        atoms_open = self.atoms_open
+        label = None
+        fallback = None
+
+        for hist_item in self.history[self.position:]:
+            hist_store, hist_action, _ = hist_item
+            is_marker = self._is_atom_marker(hist_store, hist_action)
+            if not is_marker and fallback is None:
+                fallback = self._action_label(hist_action)
+
+            if is_marker and hist_action.type_name == UndoHistory.ATOM_END:
+                atoms_open += 1
+            elif is_marker and hist_action.type_name == UndoHistory.ATOM_START:
+                atoms_open -= 1
+            if atoms_open == 0:
+                payload_label = (hist_action.payload or {}).get("label")
+                if payload_label:
+                    label = str(payload_label)
+                break
+            actions_count += 1
+
+        if label is None:
+            label = fallback or "Edit"
+        return actions_count, label
+
+    def _next_redo_transaction(self):
+        if self.position <= 0:
+            return None
+
+        actions_count = 1
+        atoms_open = self.atoms_open
+        label = None
+        fallback = None
+        position = self.position - 1
+
+        for hist_item in self.history[position::-1]:
+            hist_store, hist_action, _ = hist_item
+            is_marker = self._is_atom_marker(hist_store, hist_action)
+            if not is_marker and fallback is None:
+                fallback = self._action_label(hist_action)
+
+            if is_marker and hist_action.type_name == UndoHistory.ATOM_END:
+                atoms_open -= 1
+            elif is_marker and hist_action.type_name == UndoHistory.ATOM_START:
+                payload_label = (hist_action.payload or {}).get("label")
+                if payload_label:
+                    label = str(payload_label)
+                atoms_open += 1
+            if atoms_open == 0:
+                break
+            actions_count += 1
+
+        if label is None:
+            label = fallback or "Edit"
+        return actions_count, label
+
+    def next_undo_label(self):
+        transaction = self._next_undo_transaction()
+        return transaction[1] if transaction else None
+
+    def next_redo_label(self):
+        transaction = self._next_redo_transaction()
+        return transaction[1] if transaction else None
+
     @saga
     async def undo_atom(self, action, state_diff, previous):
         if action.type_name != UndoHistory.UNDO:
             return
 
-        actions_count = 1
         position = self.position
-        atoms_open = self.atoms_open
-
-        if position >= len(self.history):
+        transaction = self._next_undo_transaction()
+        if transaction is None:
             logger.warning("[undo] Attempt to undo past the end of history")
             return
-
-        action_name = self.history[position][1].type_name
-
-        for hist_item in self.history[position:]:
-            hist_store, hist_action, hist_diff = hist_item
-            if hist_action.type_name == UndoHistory.ATOM_END:
-                atoms_open += 1
-            elif hist_action.type_name == UndoHistory.ATOM_START:
-                atoms_open -= 1
-            if atoms_open == 0:
-                if "label" in hist_action.payload:
-                    action_name = hist_action.payload.get("label")
-                break
-            actions_count += 1
+        actions_count, action_name = transaction
 
         self._hud_write(f"Undo: {action_name}")
 
@@ -311,27 +399,12 @@ class UndoHistory(UndoableStore):
         if action.type_name != UndoHistory.REDO:
             return
 
-        actions_count = 1
         position = self.position - 1
-        atoms_open = self.atoms_open
-
-        if position < 0:
+        transaction = self._next_redo_transaction()
+        if transaction is None:
             logger.warning("[redo] Attempt to redo with nothing undone")
             return
-
-        action_name = self.history[position][1].type_name
-
-        for hist_item in self.history[position:0:-1]:
-            hist_store, hist_action, hist_diff = hist_item
-            if hist_action.type_name == UndoHistory.ATOM_END:
-                atoms_open -= 1
-            elif hist_action.type_name == UndoHistory.ATOM_START:
-                if "label" in hist_action.payload:
-                    action_name = hist_action.payload.get("label")
-                atoms_open += 1
-            if atoms_open == 0:
-                break
-            actions_count += 1
+        actions_count, action_name = transaction
 
         self._hud_write(f"Redo: {action_name}")
 
@@ -427,9 +500,10 @@ class UndoHistory(UndoableStore):
 class UndoManager:
     """Application-level undo service routing actions to per-scope histories."""
 
-    def __init__(self, hud_callback=None, active_scope_provider=None):
+    def __init__(self, hud_callback=None, active_scope_provider=None, action_labels=None):
         self.hud_callback = hud_callback
         self._active_scope_provider = active_scope_provider
+        self.action_labels = dict(action_labels or {})
         self._active_scope = None
         self._suppress_depth = 0
         self._histories = weakref.WeakKeyDictionary()
@@ -440,6 +514,12 @@ class UndoManager:
     @property
     def suppressed(self):
         return self._suppress_depth > 0
+
+    def action_label(self, action):
+        override = self.action_labels.get(action.type_name)
+        if override is not None:
+            return override
+        return _default_action_label(action)
 
     def suppress_begin(self):
         self._suppress_depth += 1
