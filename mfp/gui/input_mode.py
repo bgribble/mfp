@@ -184,5 +184,14 @@ class InputMode:
             if inspect.isawaitable(cb):
                 MFPGUI().async_task(cb)
 
+    def suspend(self):
+        """Temporarily deactivate a minor mode for a zone change.
+
+        Default behavior is destructive disable; modes that need to preserve
+        in-progress state across zone changes override this and implement
+        reattachment in enable().
+        """
+        return self.disable()
+
     def __repr__(self):
         return f"<InputMode {self.description}>"

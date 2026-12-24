@@ -281,18 +281,38 @@ class InputManager:
         if do_enable:
             mode.enable()
 
+    def _remove_minor_mode_cache(self, mode):
+        for zone, modes in self.window.zone_modes.items():
+            mode_global, mode_major, modes_minor = modes
+            if mode in modes_minor:
+                modes_minor.remove(mode)
+
     def disable_minor_mode(self, mode, clear_cache=True):
         if mode not in self.minor_modes:
             return
 
         if clear_cache:
-            new_cache = {}
-            for zone, modes in self.window.zone_modes.items():
-                mode_global, mode_major, modes_minor = modes
-                if mode in modes_minor:
-                    modes_minor.remove(mode)
+            self._remove_minor_mode_cache(mode)
 
         cb = mode.disable()
+        if inspect.isawaitable(cb):
+            MFPGUI().async_task(cb)
+        self.minor_modes.remove(mode)
+        self.window.display_bindings()
+
+    def suspend_minor_mode(self, mode, clear_cache=True):
+        """Remove a minor mode from the active stack for a zone change.
+
+        Unlike disable_minor_mode, this lets modes override suspend() to keep
+        in-progress state alive until the zone is restored.
+        """
+        if mode not in self.minor_modes:
+            return
+
+        if clear_cache:
+            self._remove_minor_mode_cache(mode)
+
+        cb = mode.suspend()
         if inspect.isawaitable(cb):
             MFPGUI().async_task(cb)
         self.minor_modes.remove(mode)

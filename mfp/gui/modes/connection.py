@@ -33,8 +33,33 @@ class ConnectionMode(InputMode):
 
         InputMode.__init__(self, "Connect")
 
-        self.select_cbid = self.window.signal_listen("select", self.select_cb)
-        self.remove_cbid = self.window.signal_listen("remove", self.remove_cb)
+        self.select_cbid = None
+        self.remove_cbid = None
+        self._listen()
+
+    def _listen(self):
+        if self.select_cbid is None:
+            self.select_cbid = self.window.signal_listen("select", self.select_cb)
+        if self.remove_cbid is None:
+            self.remove_cbid = self.window.signal_listen("remove", self.remove_cb)
+
+    def _unlisten(self):
+        if self.select_cbid is not None:
+            self.window.signal_unlisten(self.select_cbid)
+            self.select_cbid = None
+        if self.remove_cbid is not None:
+            self.window.signal_unlisten(self.remove_cbid)
+            self.remove_cbid = None
+
+    def enable(self):
+        super().enable()
+        self._listen()
+
+    def suspend(self):
+        # Zone change: keep the tentative connection alive and restore
+        # signal subscriptions when this mode becomes active again.
+        self._unlisten()
+        return super().disable()
 
     @classmethod
     def init_bindings(cls):
@@ -137,10 +162,7 @@ class ConnectionMode(InputMode):
                 self.manager.disable_minor_mode(self)
 
     async def disable(self):
-        self.window.signal_unlisten(self.select_cbid)
-        self.select_cbid = None
-        self.window.signal_unlisten(self.remove_cbid)
-        self.remove_cbid = None
+        self._unlisten()
 
         if self.connection:
             await self.connection.delete()

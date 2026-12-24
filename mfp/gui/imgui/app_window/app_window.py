@@ -940,7 +940,7 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
                 self.zone_modes[old_zone] = old_modes
 
             for mode in old_modes[2]:
-                self.input_mgr.disable_minor_mode(mode, clear_cache=False)
+                self.input_mgr.suspend_minor_mode(mode, clear_cache=False)
 
             if new_global:
                 self.input_mgr.global_mode = new_global
