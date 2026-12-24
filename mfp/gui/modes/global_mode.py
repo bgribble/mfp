@@ -667,7 +667,6 @@ class GlobalMode(InputMode):
                 or self.window.bufedit_menu_open
                 or self.window.context_menu_open
                 or self.window.tile_resize_in_progress
-                or self.window.inspector
                 or nedit.get_hovered_pin().id()
             ):
                 return False

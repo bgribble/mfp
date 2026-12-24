@@ -20,6 +20,11 @@ def render(app_window):
             | imgui.WindowFlags_.no_move
             | imgui.WindowFlags_.no_title_bar
             | imgui.WindowFlags_.no_decoration
+            | (
+                imgui.WindowFlags_.no_bring_to_front_on_focus
+                if app_window.inspector is not None
+                else 0
+            )
         ),
     )
 

@@ -126,6 +126,11 @@ def render_tile(app_window, patch, num_patches):
             imgui.WindowFlags_.no_collapse
             | imgui.WindowFlags_.no_move
             | (imgui.WindowFlags_.no_resize if num_patches == 1 else 0)
+            | (
+                imgui.WindowFlags_.no_bring_to_front_on_focus
+                if app_window.inspector is not None
+                else 0
+            )
         ),
     )
 
