@@ -103,9 +103,15 @@ class PatchDisplay(Store, UndoScope):
 
         for obj in sorted(all_obj, key=lambda o: o.position_z):
             new_x, new_y, new_z = obj.calc_position()
-            yield Action(obj, obj.SET_POSITION_X, dict(value=new_x))
-            yield Action(obj, obj.SET_POSITION_Y, dict(value=new_y))
-            yield Action(obj, obj.SET_POSITION_Z, dict(value=new_z))
+            yield Action(
+                obj, obj.SET_POSITION_X, dict(value=new_x, undoable=False, sync=True)
+            )
+            yield Action(
+                obj, obj.SET_POSITION_Y, dict(value=new_y, undoable=False, sync=True)
+            )
+            yield Action(
+                obj, obj.SET_POSITION_Z, dict(value=new_z, undoable=False, sync=True)
+            )
 
     @mutates('panel_mode')
     async def configure(self, params):

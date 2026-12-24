@@ -7,6 +7,7 @@ A patch element corresponding to a signal or control processor
 
 import re
 from abc import ABCMeta, abstractmethod
+from contextlib import nullcontext
 
 from flopsy import mutates, saga
 
@@ -110,13 +111,19 @@ class ProcessorElement(BaseElement):
     async def change_label_offset(self, action, state_diff, previous):
         if "show_label" not in state_diff:
             return
-        for child in self.children:
-            if self.show_label:
-                child.export_offset_y += 18
-                await child.move(child.position_x, child.position_y + 18)
-            else:
-                child.export_offset_y -= 18
-                await child.move(child.position_x, child.position_y - 18)
+        if action.type_name == self.RESTORE_STATE:
+            # Child position/offset state is restored explicitly in the same
+            # undo transaction; do not apply the delta a second time.
+            return
+        manager = getattr(self.app_window, "undo_manager", None)
+        atom = manager.atom("Change label", scope=self) if manager else nullcontext()
+        delta = 18 if self.show_label else -18
+        async with atom:
+            for child in self.children:
+                await child.dispatch_setter(
+                    "export_offset_y", child.export_offset_y + delta
+                )
+                await child.move(child.position_x, child.position_y + delta)
 
     async def label_edit_finish(self, widget, text=None, aborted=False, undoable=True):
         if text is not None and not aborted:

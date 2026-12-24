@@ -9,7 +9,7 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 from abc import ABCMeta, abstractmethod
 from contextlib import nullcontext
 
-from flopsy import mutates, saga
+from flopsy import Store, mutates, saga
 
 from mfp.gui_main import MFPGUI
 
@@ -81,12 +81,20 @@ class EnumElement(BaseElement):
 
         if self.obj_type:
             args = f" {self.obj_args}" if self.obj_args is not None else ""
-            yield await self.label_edit_finish(None, f"{self.obj_type}{args}")
+            yield await self.label_edit_finish(
+                None,
+                f"{self.obj_type}{args}",
+                undoable=(action.type_name != self.RESTORE_STATE),
+            )
 
     @saga("min_value", "max_value", "digits", "scientific")
     async def reformat_label(self, action, state_diff, previous):
         self.format_update()
-        await self.update_value(self.value)
+        if action.type_name == self.RESTORE_STATE:
+            self.label.set_text(self.format_value(self.value))
+            self.redraw()
+        else:
+            await self.update_value(self.value)
         yield None
 
     @saga("style")
@@ -119,9 +127,9 @@ class EnumElement(BaseElement):
         if new_w is not None and new_w != self.width:
             await self.set_size(new_w, self.height, undoable=False)
 
-    async def create_obj(self):
+    async def create_obj(self, undoable=True):
         if self.obj_id is None:
-            await self.create(self.proc_type, str(self.value))
+            await self.create(self.proc_type, str(self.value), undoable=undoable)
         if self.obj_id is None:
             print("EnumElement: could not create var obj")
         else:
@@ -151,6 +159,8 @@ class EnumElement(BaseElement):
             ):
                 await self.update_value(self.value)
             self.request_sync()
+            if manager is not None:
+                await Store.drain_tasks()
 
     async def update_value(self, value, undoable=True, previous=None):
         if self.min_value is not None and value < self.min_value:
@@ -197,13 +207,13 @@ class EnumElement(BaseElement):
     async def label_edit_start(self):
         pass
 
-    async def label_edit_finish(self, widget=None, text=None, aborted=False):
+    async def label_edit_finish(self, widget=None, text=None, aborted=False, undoable=True):
         # called by labeleditmode
         t = self.label.get_text()
         if t and not aborted:
-            await self.update_value(float(t))
+            await self.update_value(float(t), undoable=undoable)
             if self.obj_id is None:
-                await self.create_obj()
+                await self.create_obj(undoable=undoable)
         self.redraw()
 
     @mutates(

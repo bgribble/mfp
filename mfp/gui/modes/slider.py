@@ -175,7 +175,7 @@ class SliderEditMode(InputMode):
     async def set_low(self):
         async def hud_cb(value):
             if value is not None:
-                await self.slider.dispatch_setter("min_value", float(value), undoable=True)
+                await self.slider.dispatch_setter("min_value", float(value))
 
         await self.window.cmd_get_input("Slider lower bound: ", hud_cb)
         return True
@@ -183,7 +183,7 @@ class SliderEditMode(InputMode):
     async def set_hi(self):
         async def hud_cb(value):
             if value is not None:
-                await self.slider.dispatch_setter("max_value", float(value), undoable=True)
+                await self.slider.dispatch_setter("max_value", float(value))
 
         await self.window.cmd_get_input("Slider upper bound: ", hud_cb)
         return True
@@ -192,13 +192,13 @@ class SliderEditMode(InputMode):
         async def hud_cb(value):
             if value is not None:
                 value = float(value)
-                await self.slider.dispatch_setter("zeropoint", value, undoable=True)
+                await self.slider.dispatch_setter("zeropoint", value)
 
         await self.window.cmd_get_input("Slider zero point: ", hud_cb)
         return True
 
     async def toggle_scale(self):
-        await self.slider.dispatch_setter("show_scale", (not self.slider.show_scale), undoable=True)
+        await self.slider.dispatch_setter("show_scale", (not self.slider.show_scale))
         return True
 
     async def toggle_orient(self):
@@ -209,7 +209,7 @@ class SliderEditMode(InputMode):
             if self.slider.orientation == SlideMeterElement.HORIZONTAL
             else SlideMeterElement.HORIZONTAL
         )
-        await self.slider.dispatch_setter("orientation", new_orient, undoable=True)
+        await self.slider.dispatch_setter("orientation", new_orient)
         return True
 
     async def toggle_side(self):

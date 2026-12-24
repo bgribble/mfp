@@ -227,13 +227,14 @@ class SlideMeterElement(BaseElement):
     async def bounds_changed(self, action, state_diff, previous):
         self.scale.set_bounds(self.min_value, self.max_value)
 
-        newval = None
-        if self.max_value is not None and self.value > self.max_value:
-            newval = self.max_value
-        if self.min_value is not None and self.value < self.min_value:
-            newval = self.min_value
-        if newval is not None and newval != self.value:
-            await self.update_value(newval, undoable=False)
+        if action.type_name != self.RESTORE_STATE:
+            newval = None
+            if self.max_value is not None and self.value > self.max_value:
+                newval = self.max_value
+            if self.min_value is not None and self.value < self.min_value:
+                newval = self.min_value
+            if newval is not None and newval != self.value:
+                await self.update_value(newval, undoable=False)
 
         self.scale_ticks = None
         await self.update()
