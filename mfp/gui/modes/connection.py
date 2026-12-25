@@ -132,6 +132,8 @@ class ConnectionMode(InputMode):
                 await self.connection.dispatch_setter("port_2", self.dest_port)
 
         await self.connection.draw()
+        if self.source_obj is not None:
+            self.source_obj.request_sync()
 
     async def select(self, obj):
         if not obj.editable:
@@ -209,6 +211,7 @@ class ConnectionMode(InputMode):
                 if self.connection not in self.dest_obj.connections_in:
                     self.dest_obj.connections_in.append(self.connection)
                 await self.connection.draw()
+                self.source_obj.request_sync()
                 self.connection = None
             else:
                 log.debug("ConnectionMode: Cannot make connection")

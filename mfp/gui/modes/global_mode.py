@@ -833,6 +833,7 @@ class GlobalMode(InputMode):
             dest_obj.connections_in.append(connection)
 
             await MFPGUI().mfp.connect(src_obj.obj_id, src_port, dest_obj.obj_id, dest_port)
+            src_obj.request_sync()
 
     def selbox_end(self, select_mode=None):
         if not self.selbox_started and not self.selection_drag_started:
@@ -962,13 +963,11 @@ class GlobalMode(InputMode):
                 cc = [c for c in self.window.selected if isinstance(c, ConnectionElement)]
                 if len(cc) == 1:
                     self.snoop_conn = cc[0]
-                    self.snoop_conn.snoop = True
                     self.snoop_source = self.snoop_conn.obj_1
-                    self.snoop_source.request_sync()
+                    await self.snoop_conn.dispatch_setter("snoop", True)
                     self.window.hud_write(f"Snooping on connection {self.snoop_conn}")
         else:
-            self.snoop_conn.snoop = False
-            self.snoop_source.request_sync()
+            await self.snoop_conn.dispatch_setter("snoop", False)
             self.snoop_conn = None
             self.snoop_source = None
             self.window.hud_write("Snooping disabled")

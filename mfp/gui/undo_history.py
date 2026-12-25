@@ -522,7 +522,14 @@ class UndoHistory(UndoableStore):
                 else:
                     xdo_target = type_ctor(**kwargs)
                 if xdo_action.type_name == Store.STORE_DELETE:
-                    xdo_state_diff = xdo_action.payload.get("state_diff")
+                    raw_diff = xdo_action.payload.get("state_diff") or {}
+                    xdo_state_diff = {
+                        state_var: tuple(
+                            StoreTag(state_val) if isinstance(state_val, Store) else state_val
+                            for state_val in state_values
+                        )
+                        for state_var, state_values in raw_diff.items()
+                    }
 
             restore = xdo_target.action(
                 UndoableStore.RESTORE_STATE,

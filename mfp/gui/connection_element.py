@@ -4,9 +4,10 @@ connection_element.py -- connection between elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
+import asyncio
 from abc import ABCMeta, abstractmethod
 
-from flopsy import mutates, saga
+from flopsy import Store, mutates, saga
 
 from mfp import log
 from mfp.gui_main import MFPGUI
@@ -135,6 +136,43 @@ class ConnectionElement(BaseElement):
             self.dsp_connect = True
         self.redraw()
 
+    def _request_endpoint_sync(self, *endpoints):
+        seen = set()
+        for endpoint in endpoints:
+            if endpoint is None or endpoint in seen:
+                continue
+            seen.add(endpoint)
+            if getattr(endpoint, "obj_id", None) is not None:
+                endpoint.request_sync()
+
+    async def _wait_endpoint_ready(self, endpoint):
+        if endpoint is None:
+            return
+        event = getattr(endpoint, "obj_ready_event", None)
+        if event is None or getattr(endpoint, "obj_ready", True):
+            return
+        try:
+            await asyncio.wait_for(event.wait(), timeout=2.0)
+        except asyncio.TimeoutError:
+            log.warning("[connection] timed out waiting for endpoint recreation")
+
+    @saga("obj_1", "port_1", "obj_2", "port_2", "dashed", "snoop")
+    async def sync_connection_info(self, action, state_diff, previous):
+        if action.payload.get("sync") is False:
+            yield None
+            return
+        if (
+            action.type_name != self.RESTORE_STATE
+            and action.payload.get("undoable") is False
+            and action.payload.get("sync") is not True
+        ):
+            yield None
+            return
+
+        old_obj_1 = state_diff.get("obj_1", (None, self.obj_1))[0]
+        self._request_endpoint_sync(old_obj_1, self.obj_1)
+        yield None
+
     @saga("obj_1", "port_1", "obj_2", "port_2", "dashed")
     async def restore_connection(self, action, state_diff, previous):
         if action.type_name != self.RESTORE_STATE:
@@ -144,27 +182,44 @@ class ConnectionElement(BaseElement):
         if trigger is None or trigger.type_name not in ("UNDO", "REDO"):
             yield None
             return
+        trigger_action = action.payload.get("action")
 
-        def old(attr):
-            if attr in state_diff:
-                return state_diff[attr][0]
-            return getattr(self, attr)
+        if (
+            trigger.type_name == "UNDO"
+            and trigger_action is not None
+            and trigger_action.type_name == Store.STORE_DELETE
+        ):
+            # Undoing a STORE_DELETE recreates the connection. The recorded
+            # state_diff has (restored_state, None), so there is no previous
+            # connection to disconnect; only connect the restored one.
+            old_obj_1 = old_port_1 = old_obj_2 = old_port_2 = None
+            old_dashed = True
+            new_obj_1 = self.obj_1
+            new_port_1 = self.port_1
+            new_obj_2 = self.obj_2
+            new_port_2 = self.port_2
+            new_dashed = self.dashed
+        else:
+            def old(attr):
+                if attr in state_diff:
+                    return state_diff[attr][0]
+                return getattr(self, attr)
 
-        def new(attr):
-            if attr in state_diff:
-                return state_diff[attr][1]
-            return getattr(self, attr)
+            def new(attr):
+                if attr in state_diff:
+                    return state_diff[attr][1]
+                return getattr(self, attr)
 
-        old_obj_1 = old("obj_1")
-        old_port_1 = old("port_1")
-        old_obj_2 = old("obj_2")
-        old_port_2 = old("port_2")
-        old_dashed = old("dashed")
-        new_obj_1 = new("obj_1")
-        new_port_1 = new("port_1")
-        new_obj_2 = new("obj_2")
-        new_port_2 = new("port_2")
-        new_dashed = new("dashed")
+            old_obj_1 = old("obj_1")
+            old_port_1 = old("port_1")
+            old_obj_2 = old("obj_2")
+            old_port_2 = old("port_2")
+            old_dashed = old("dashed")
+            new_obj_1 = new("obj_1")
+            new_port_1 = new("port_1")
+            new_obj_2 = new("obj_2")
+            new_port_2 = new("port_2")
+            new_dashed = new("dashed")
 
         if old_obj_1 and old_obj_1 is not new_obj_1:
             if self in old_obj_1.connections_out:
@@ -176,6 +231,9 @@ class ConnectionElement(BaseElement):
             new_obj_1.connections_out.append(self)
         if new_obj_2 and self not in new_obj_2.connections_in:
             new_obj_2.connections_in.append(self)
+
+        await self._wait_endpoint_ready(new_obj_1)
+        await self._wait_endpoint_ready(new_obj_2)
 
         old_connected = (
             old_obj_1 is not None
@@ -231,6 +289,9 @@ class ConnectionElement(BaseElement):
             self.app_window.input_mgr.enable_minor_mode(m)
 
     async def delete(self, delete_obj=True, **kwargs):
+        if self.obj_state == self.OBJ_DELETED:
+            return
+        source = self.obj_1
         for mode in self.app_window.input_mgr.minor_modes:
             if isinstance(mode, ConnectionMode) and mode.connection == self:
                 mode.connection = None
@@ -255,6 +316,7 @@ class ConnectionElement(BaseElement):
 
         self.obj_1 = None
         self.obj_2 = None
+        self._request_endpoint_sync(source)
 
     def corners(self):
         if self.obj_1 and self.obj_2:

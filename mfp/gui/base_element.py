@@ -301,14 +301,21 @@ class BaseElement(UndoableStore):
     @reducer
     def restore_state(self, action, state, previous):
         new_state = super().restore_state(self, action, state, previous)
+        if state in ("position_x", "position_y", "position_z") and new_state is None:
+            new_state = previous if previous is not None else 0.0
 
         trigger = action.payload.get("trigger")
         trigger_action = action.payload.get("action")
 
-        if (
-            trigger.type_name == "REDO"
-            and trigger_action.type_name == Store.STORE_INIT
-            and state == "display_type"
+        if state == "display_type" and (
+            (
+                trigger.type_name == "REDO"
+                and trigger_action.type_name == Store.STORE_INIT
+            )
+            or (
+                trigger.type_name == "UNDO"
+                and trigger_action.type_name == Store.STORE_DELETE
+            )
         ):
             MFPGUI().appwin.register(self)
 
@@ -527,7 +534,10 @@ class BaseElement(UndoableStore):
             self.request_sync()
 
     async def delete(self, delete_obj=True, **kwargs):
+        if self.obj_state == self.OBJ_DELETED:
+            return
         undoable = kwargs.get("undoable", True) and self.store_undoable
+        deleted_layer = self.layer
         MFPGUI().appwin.unregister(self)
         if isinstance(self.container, BaseElement) and self in self.container.children:
             self.container.children.remove(self)
@@ -543,7 +553,14 @@ class BaseElement(UndoableStore):
         parent_kwargs = kwargs.copy()
         if not self.store_undoable:
             parent_kwargs["undoable"] = False
-        await super().delete(**parent_kwargs)
+        # unregister() detaches from the layer; keep the layer in the
+        # deletion snapshot so undo can restore/recreate the element.
+        if deleted_layer is not None and self.layer is None:
+            self.layer = deleted_layer
+        try:
+            await super().delete(**parent_kwargs)
+        finally:
+            self.layer = None
         self.obj_id = None
         self.obj_state = self.OBJ_DELETED
 

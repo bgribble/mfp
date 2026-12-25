@@ -30,6 +30,7 @@ class FakeEndpoint(UndoableStore):
 
     def __init__(self, name="", obj_id=None, **kwargs):
         self.name = name
+        self.sync_requests = 0
         super().__init__(**kwargs)
         self.obj_id = obj_id
         self.connections_out = []
@@ -40,6 +41,16 @@ class FakeEndpoint(UndoableStore):
 
     def get_position(self):
         return (0, 0)
+
+    def request_sync(self, deferred=False):
+        self.sync_requests += 1
+
+    def synced_params(self):
+        return {
+            "name": self.name,
+            "obj_id": self.obj_id,
+            "connection_info": [c.synced_params() for c in self.connections_out],
+        }
 
 
 class FakeMFP:
@@ -231,3 +242,181 @@ class ConnectionRestoreTests(IsolatedAsyncioTestCase):
         self.assertTrue(restored.dashed)
         self.assertIn(restored, self.e1.connections_out)
         self.assertIn(restored, self.e2.connections_in)
+
+    async def test_snoop_undo_redo_syncs_source_connection_info(self):
+        conn = await self._make_connection()
+        self.e1.sync_requests = 0
+
+        await conn.dispatch_setter("snoop", True)
+        await Store.drain_tasks()
+
+        self.assertTrue(conn.snoop)
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertTrue(info["snoop"])
+        self.assertEqual(self.hist.next_undo_label(), "Set Snoop")
+
+        self.e1.sync_requests = 0
+        await self._undo()
+        self.assertFalse(conn.snoop)
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertFalse(info["snoop"])
+
+        self.e1.sync_requests = 0
+        await self._redo()
+        self.assertTrue(conn.snoop)
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertTrue(info["snoop"])
+
+    async def test_port_change_undo_redo_reconnects_and_syncs_source(self):
+        conn = await self._make_connection()
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+
+        async with self.hist.atom("Change port"):
+            await conn.dispatch_setter("port_2", 1)
+        await Store.drain_tasks()
+
+        self.assertEqual(conn.port_2, 1)
+        self.assertGreater(self.e1.sync_requests, 0)
+
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+        await self._undo()
+        self.assertEqual(conn.port_2, 0)
+        self.assertEqual(
+            self.fake_mfp.calls,
+            [("disconnect", 10, 0, 11, 1), ("connect", 10, 0, 11, 0)],
+        )
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertEqual(info["port_2"], 0)
+
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+        await self._redo()
+        self.assertEqual(conn.port_2, 1)
+        self.assertEqual(
+            self.fake_mfp.calls,
+            [("disconnect", 10, 0, 11, 0), ("connect", 10, 0, 11, 1)],
+        )
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertEqual(info["port_2"], 1)
+
+    async def test_endpoint_change_undo_redo_updates_lists_and_sources(self):
+        e3 = FakeEndpoint("to2", obj_id=12, id="e3")
+        await e3.store_initialized()
+        e3.undo_scope = self.scope
+
+        conn = await self._make_connection()
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+        self.e2.sync_requests = 0
+        e3.sync_requests = 0
+
+        async with self.hist.atom("Change destination"):
+            self.e2.connections_in.remove(conn)
+            e3.connections_in.append(conn)
+            await conn.dispatch_setter("obj_2", e3)
+        await Store.drain_tasks()
+
+        self.assertIs(conn.obj_2, e3)
+        self.assertNotIn(conn, self.e2.connections_in)
+        self.assertIn(conn, e3.connections_in)
+        self.assertGreater(self.e1.sync_requests, 0)
+
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+        await self._undo()
+        self.assertIs(conn.obj_2, self.e2)
+        self.assertIn(conn, self.e2.connections_in)
+        self.assertNotIn(conn, e3.connections_in)
+        self.assertEqual(
+            self.fake_mfp.calls,
+            [("disconnect", 10, 0, 12, 0), ("connect", 10, 0, 11, 0)],
+        )
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertIs(info["obj_2"], self.e2)
+
+        self.fake_mfp.calls.clear()
+        self.e1.sync_requests = 0
+        await self._redo()
+        self.assertIs(conn.obj_2, e3)
+        self.assertNotIn(conn, self.e2.connections_in)
+        self.assertIn(conn, e3.connections_in)
+        self.assertEqual(
+            self.fake_mfp.calls,
+            [("disconnect", 10, 0, 11, 0), ("connect", 10, 0, 12, 0)],
+        )
+        self.assertGreater(self.e1.sync_requests, 0)
+        info = self.e1.synced_params()["connection_info"][0]
+        self.assertIs(info["obj_2"], e3)
+
+    async def test_multi_object_delete_undo_restores_endpoints_and_connection(self):
+        class DeletableEndpoint(FakeEndpoint):
+            store_type = "ConnectionRestoreDeletableEndpoint"
+            store_attrs = ["name", "obj_id"]
+
+            def __init__(self, name="", obj_id=None, **kwargs):
+                self.obj_id = obj_id
+                super().__init__(name=name, obj_id=obj_id, **kwargs)
+
+        restored_endpoints = []
+
+        def endpoint_factory(**kwargs):
+            ep = DeletableEndpoint(
+                name=kwargs.get("name", ""),
+                obj_id=kwargs.get("obj_id"),
+                id=kwargs.get("id"),
+                undoable=False,
+            )
+            restored_endpoints.append(ep)
+            return ep
+
+        self.manager.monitor(DeletableEndpoint, factory=endpoint_factory)
+        e1 = DeletableEndpoint("from", obj_id=10, id="d1")
+        e2 = DeletableEndpoint("to", obj_id=11, id="d2")
+        await e1.store_initialized()
+        await e2.store_initialized()
+        e1.undo_scope = self.scope
+        e2.undo_scope = self.scope
+        self.e1 = e1
+        self.e2 = e2
+        await Store.drain_tasks()
+        self.hist.reset()
+
+        conn = await self._make_connection()
+        self.hist.reset()
+        self.fake_mfp.calls.clear()
+        e1.sync_requests = 0
+
+        async with self.hist.atom("Delete selection"):
+            await conn.delete()
+            await e1.delete()
+            await e2.delete()
+            await conn.delete()  # connection may also still be in selection list
+        await Store.drain_tasks()
+
+        self.assertEqual(self.hist.next_undo_label(), "Delete selection")
+        self.assertIsNone(Store.find_store(conn.store_id()))
+        self.assertIsNone(Store.find_store(e1.store_id()))
+        self.assertIsNone(Store.find_store(e2.store_id()))
+
+        await self._undo()
+        restored_conn = Store.find_store(conn.store_id())
+        restored_e1 = Store.find_store(e1.store_id())
+        restored_e2 = Store.find_store(e2.store_id())
+        self.assertIsNotNone(restored_conn)
+        self.assertIsNotNone(restored_e1)
+        self.assertIsNotNone(restored_e2)
+        self.assertIs(restored_conn.obj_1, restored_e1)
+        self.assertIs(restored_conn.obj_2, restored_e2)
+        self.assertIn(restored_conn, restored_e1.connections_out)
+        self.assertIn(restored_conn, restored_e2.connections_in)
+        self.assertIn(restored_conn, self.appwin.registered)
+        self.assertIn(("connect", 10, 0, 11, 0), self.fake_mfp.calls)
+        self.assertGreater(e1.sync_requests, 0)
