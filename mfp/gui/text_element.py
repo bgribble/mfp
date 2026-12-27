@@ -5,6 +5,7 @@ A text element (comment) in a patch
 """
 
 from abc import ABCMeta, abstractmethod
+from contextlib import nullcontext
 
 from flopsy import mutates, saga
 
@@ -112,13 +113,15 @@ class TextElement(BaseElement):
         if self.obj_id is None:
             log.warning("TextElement: could not create obj")
         elif new_text != self.value and not aborted:
-            await self.dispatch_setter(self.VALUE, new_text)
-            if widget:
-                # just setting text, don't be aggressive about shrinking
-                self.width = 1.5 * widget.width
-                self.height = 1.5 * widget.height
-            self.set_text()
-            self.request_sync()
+            history = self.undo_history
+            atom = history.atom("Edit text") if history else nullcontext()
+            async with atom:
+                await self.dispatch_setter(self.VALUE, new_text)
+                if widget:
+                    # just setting text, don't be aggressive about shrinking
+                    await self.set_size(1.5 * widget.width, 1.5 * widget.height)
+                self.set_text()
+                self.request_sync()
         await self.update()
 
     async def end_edit(self):

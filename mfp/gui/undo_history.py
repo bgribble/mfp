@@ -93,8 +93,17 @@ class UndoHistory(UndoableStore):
     UNDO = "UNDO"
     REDO = "REDO"
 
+    default_max_history_entries = 1000
+    default_max_history_transactions = 200
+
     def __init__(self, manager=None, scope=None):
         self.manager = manager
+        self.max_history_entries = getattr(
+            manager, "max_history_entries", self.default_max_history_entries
+        )
+        self.max_history_transactions = getattr(
+            manager, "max_history_transactions", self.default_max_history_transactions
+        )
         self._scope_ref = None
         self._scope_obj = None
         if scope is not None:
@@ -142,6 +151,64 @@ class UndoHistory(UndoableStore):
         self.position = 0
         self.atoms_open = 0
         self._pending_atoms = []
+
+    def _is_atom_marker_item(self, item):
+        return self._is_atom_marker(item[0], item[1])
+
+    def _find_transaction_start(self, end):
+        """Return the start index of the oldest transaction ending at `end`."""
+        idx = end - 1
+        item = self.history[idx]
+        if not self._is_atom_marker_item(item):
+            return idx
+        if item[1].type_name != self.ATOM_START:
+            return idx
+        depth = 0
+        while idx >= 0:
+            item = self.history[idx]
+            if self._is_atom_marker_item(item):
+                if item[1].type_name == self.ATOM_START:
+                    depth += 1
+                elif item[1].type_name == self.ATOM_END:
+                    depth -= 1
+                    if depth == 0:
+                        return idx
+            idx -= 1
+        return 0
+
+    def _trim_history(self):
+        """Trim oldest complete transactions to respect history limits."""
+        entries_limit = self.max_history_entries
+        tx_limit = self.max_history_transactions
+        entries_enabled = entries_limit is not None and entries_limit > 0
+        tx_enabled = tx_limit is not None and tx_limit > 0
+        if not self.history or not (entries_enabled or tx_enabled):
+            return
+
+        chunks = []
+        end = len(self.history)
+        while end > 0:
+            start = self._find_transaction_start(end)
+            chunks.append((start, end))
+            end = start
+
+        total_entries = len(self.history)
+        num_tx = len(chunks)
+        remove_from = len(self.history)
+        for start, chunk_end in chunks:
+            if num_tx <= 1:
+                break
+            over_entries = entries_enabled and total_entries > entries_limit
+            over_tx = tx_enabled and num_tx > tx_limit
+            if not (over_entries or over_tx):
+                break
+            remove_from = start
+            total_entries -= chunk_end - start
+            num_tx -= 1
+
+        if remove_from < len(self.history):
+            self.history = self.history[:remove_from]
+            self.position = min(self.position, len(self.history))
 
     def purge_stores(self, store_ids):
         """Drop history entries belonging to stores that no longer exist."""
@@ -288,6 +355,7 @@ class UndoHistory(UndoableStore):
             async with aclosing(self._record_entry(entry)) as gen:
                 async for item in gen:
                     yield item
+            self._trim_history()
 
     @saga
     def undoable_action(self, action, state_diff, previous):
@@ -556,10 +624,19 @@ class UndoHistory(UndoableStore):
 class UndoManager:
     """Application-level undo service routing actions to per-scope histories."""
 
-    def __init__(self, hud_callback=None, active_scope_provider=None, action_labels=None):
+    def __init__(
+        self,
+        hud_callback=None,
+        active_scope_provider=None,
+        action_labels=None,
+        max_history_entries=UndoHistory.default_max_history_entries,
+        max_history_transactions=UndoHistory.default_max_history_transactions,
+    ):
         self.hud_callback = hud_callback
         self._active_scope_provider = active_scope_provider
         self.action_labels = dict(action_labels or {})
+        self.max_history_entries = max_history_entries
+        self.max_history_transactions = max_history_transactions
         self._active_scope = None
         self._suppress_depth = 0
         self._histories = weakref.WeakKeyDictionary()

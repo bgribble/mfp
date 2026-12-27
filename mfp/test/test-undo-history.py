@@ -197,3 +197,123 @@ class UndoHistoryTests(IsolatedAsyncioTestCase):
         restored = Store.find_store("UndoHistoryTestStore:2")
         self.assertIsNotNone(restored)
         self.assertEqual(restored.value, 42)
+
+    async def test_history_entry_limit_trims_oldest_actions(self):
+        self.hist.max_history_entries = 3
+        self.hist.max_history_transactions = None
+
+        for value in (1, 2, 3, 4):
+            await self._set(value)
+
+        self.assertEqual(len(self.hist.history), 3)
+        self.assertEqual(self.hist.position, 0)
+
+        for _ in range(3):
+            await self._undo()
+        self.assertEqual(self.store.value, 1)
+        self.assertEqual(self.hist.position, 3)
+
+    async def test_history_transaction_limit_trims_whole_atoms(self):
+        self.hist.max_history_entries = None
+        self.hist.max_history_transactions = 2
+
+        async with self.hist.atom("First"):
+            await self._set(1)
+        async with self.hist.atom("Second"):
+            await self._set(2)
+        async with self.hist.atom("Third"):
+            await self._set(3)
+        await Store.drain_tasks()
+
+        self.assertEqual(len(self.hist.history), 6)
+        self.assertFalse(
+            any(item[1].payload.get("label") == "First" for item in self.hist.history)
+        )
+        self.assertEqual(self.hist.next_undo_label(), "Third")
+
+        await self._undo()
+        self.assertEqual(self.store.value, 2)
+        self.assertEqual(self.hist.next_undo_label(), "Second")
+        await self._undo()
+        self.assertEqual(self.store.value, 1)
+        self.assertEqual(self.hist.position, len(self.hist.history))
+
+    async def test_single_oversized_atom_is_kept_intact(self):
+        self.hist.max_history_entries = 4
+        self.hist.max_history_transactions = None
+
+        await self._set(9)
+        async with self.hist.atom("Big"):
+            await self._set(10)
+            await self._set(11)
+            await self._set(12)
+        await Store.drain_tasks()
+
+        self.assertGreater(len(self.hist.history), 4)
+        self.assertEqual(self.hist.next_undo_label(), "Big")
+        await self._undo()
+        self.assertEqual(self.store.value, 9)
+        self.assertEqual(self.hist.position, len(self.hist.history))
+
+    async def test_multi_scope_independence(self):
+        scope_b = TestScope()
+        active = [self.scope]
+        self.manager.set_active_scope_provider(lambda: active[0])
+        store_b = self.store_cls(id="2", value=0)
+        store_b.undo_scope = scope_b
+        await store_b.store_initialized()
+        hist_b = self.manager.history_for(scope_b)
+        self.hist.reset()
+        hist_b.reset()
+
+        # actions route to the store's own scope regardless of active scope
+        await self._set(1)
+        await store_b.dispatch_setter("value", 7)
+        await Store.drain_tasks()
+        self.assertEqual(len(self.hist.history), 1)
+        self.assertEqual(len(hist_b.history), 1)
+        self.assertEqual(self.hist.next_undo_label(), "Set Value")
+        self.assertEqual(hist_b.next_undo_label(), "Set Value")
+
+        # switching the active scope switches undo target without mixing histories
+        active[0] = scope_b
+        self.assertIs(self.manager.active_history, hist_b)
+        self.assertTrue(await self.manager.undo())
+        await Store.drain_tasks()
+        self.assertEqual(store_b.value, 0)
+        self.assertEqual(self.store.value, 1)
+        self.assertEqual(self.hist.position, 0)
+        self.assertEqual(hist_b.position, 1)
+        self.assertEqual(hist_b.next_redo_label(), "Set Value")
+
+        active[0] = self.scope
+        self.assertIs(self.manager.active_history, self.hist)
+        self.assertTrue(await self.manager.undo())
+        await Store.drain_tasks()
+        self.assertEqual(self.store.value, 0)
+        self.assertEqual(hist_b.position, 1)
+
+        # a scoped atom does not affect another scope's history
+        async with self.manager.atom("Scoped", scope=scope_b):
+            pass
+        self.assertEqual(self.hist.atoms_open, 0)
+
+        # dropping one scope leaves other scopes' histories intact
+        self.manager.drop_scope(scope_b)
+        self.assertIsNot(self.manager.history_for(scope_b), hist_b)
+        self.assertEqual(self.manager.history_for(scope_b).history, [])
+        self.assertEqual(hist_b.history, [])
+        self.assertEqual(self.hist.position, 1)
+        self.assertEqual(self.hist.next_redo_label(), "Set Value")
+
+    async def test_drop_active_scope_clears_active_target(self):
+        scope_b = TestScope()
+        self.manager.set_active_scope_provider(None)
+        self.manager.active_scope = scope_b
+        hist_b = self.manager.history_for(scope_b)
+        self.assertIs(self.manager.active_history, hist_b)
+
+        self.manager.drop_scope(scope_b)
+
+        self.assertIsNone(self.manager.active_scope)
+        self.assertIsNone(self.manager.active_history)
