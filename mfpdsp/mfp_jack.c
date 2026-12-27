@@ -115,7 +115,10 @@ mfp_jack_connect_defaults(
         JackPortIsInput | JackPortIsPhysical
     );
 
-    if (sys_playback[0] != NULL && (num_outports > 0)) {
+    if (!sys_playback || sys_playback[0] == NULL) {
+        mfp_log_debug("[autoconnect] no physical playback ports found\n");
+    }
+    else if (num_outports > 0) {
         mfp_log_debug(
             "[autoconnect] %s --> %s\n",
             jack_port_name(g_array_index(ctxt->info.jack->output_ports, jack_port_t *, 0)),
@@ -142,7 +145,9 @@ mfp_jack_connect_defaults(
         }
     }
 
-    jack_free(sys_playback);
+    if (sys_playback) {
+        jack_free(sys_playback);
+    }
 
     const char ** sys_record = jack_get_ports(
         ctxt->info.jack->client,
@@ -151,7 +156,10 @@ mfp_jack_connect_defaults(
         JackPortIsOutput | JackPortIsPhysical
     );
 
-    if (sys_record[0] != NULL && (num_inports > 0)) {
+    if (!sys_record || sys_record[0] == NULL) {
+        mfp_log_debug("[autoconnect] no physical recording ports found\n");
+    }
+    else if (num_inports > 0) {
         mfp_log_debug(
             "[autoconnect] %s --> %s\n",
             sys_record[0],
@@ -176,7 +184,9 @@ mfp_jack_connect_defaults(
         }
     }
 
-    jack_free(sys_record);
+    if (sys_record) {
+        jack_free(sys_record);
+    }
 }
 
 
