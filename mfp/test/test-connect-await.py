@@ -18,6 +18,9 @@ class FakeGuiCommand:
         await asyncio.sleep(0.01)
         self.completed = True
 
+    async def disconnect(self, *args):
+        self.calls.append(args)
+
 
 class AwaitGuiConnectTests(IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
@@ -53,6 +56,43 @@ class AwaitGuiConnectTests(IsolatedAsyncioTestCase):
 
         self.assertTrue(gui.completed)
         self.assertEqual(gui.calls, [(1, 0, 2, 0)])
+
+    async def test_processor_connect_show_gui_false_skips_gui_command(self):
+        gui = FakeGuiCommand()
+        self.app.gui_command = gui
+        src = self._make_processor(1, "src", outlets=1)
+        dst = self._make_processor(2, "dst", inlets=1)
+
+        self.assertTrue(await src.connect(0, dst, 0, show_gui=False))
+
+        self.assertEqual(gui.calls, [])
+
+    async def test_processor_disconnect_show_gui_false_skips_gui_command(self):
+        gui = FakeGuiCommand()
+        self.app.gui_command = gui
+        src = self._make_processor(1, "src", outlets=1)
+        dst = self._make_processor(2, "dst", inlets=1)
+        await src.connect(0, dst, 0, show_gui=False)
+
+        self.assertTrue(await src.disconnect(0, dst, 0, show_gui=False))
+
+        self.assertEqual(gui.calls, [])
+
+    async def test_mfp_command_show_gui_false_passthrough(self):
+        gui = FakeGuiCommand()
+        self.app.gui_command = gui
+        src = self._make_processor(1, "src", outlets=1)
+        dst = self._make_processor(2, "dst", inlets=1)
+        old_objects = self.app.objects
+        self.app.objects = {1: src, 2: dst}
+        try:
+            cmd = MFPCommand()
+            await cmd.connect(1, 0, 2, 0, show_gui=False)
+            await cmd.disconnect(1, 0, 2, 0, show_gui=False)
+        finally:
+            self.app.objects = old_objects
+
+        self.assertEqual(gui.calls, [])
 
     async def test_json_unpack_connections_passes_await_gui(self):
         calls = []

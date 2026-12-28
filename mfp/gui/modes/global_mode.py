@@ -832,7 +832,13 @@ class GlobalMode(InputMode):
             src_obj.connections_out.append(connection)
             dest_obj.connections_in.append(connection)
 
-            await MFPGUI().mfp.connect(src_obj.obj_id, src_port, dest_obj.obj_id, dest_port)
+            await MFPGUI().mfp.connect(
+                src_obj.obj_id,
+                src_port,
+                dest_obj.obj_id,
+                dest_port,
+                show_gui=False,
+            )
             src_obj.request_sync()
 
     def selbox_end(self, select_mode=None):

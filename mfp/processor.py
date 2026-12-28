@@ -817,7 +817,7 @@ class Processor:
                 MFPApp().async_task(gui_connect)
         return True
 
-    async def disconnect(self, outlet, target, inlet):
+    async def disconnect(self, outlet, target, inlet, show_gui=True):
         from .mfp_app import MFPApp
         # is this a DSP connection?
         if outlet in self.dsp_outlets:
@@ -842,6 +842,7 @@ class Processor:
         if (
             self.gui_created
             and target.gui_created
+            and show_gui
             and target.display_type not in (
                 "hidden", "sendvia", "sendsignalvia"
             ) and self.display_type not in (

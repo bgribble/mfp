@@ -56,23 +56,44 @@ class FakeEndpoint(UndoableStore):
 class FakeMFP:
     def __init__(self):
         self.calls = []
+        self.kwargs_calls = []
 
-    async def connect(self, *args):
+    async def connect(self, *args, **kwargs):
         self.calls.append(("connect",) + args)
+        self.kwargs_calls.append(("connect", kwargs))
 
-    async def disconnect(self, *args):
+    async def disconnect(self, *args, **kwargs):
         self.calls.append(("disconnect",) + args)
+        self.kwargs_calls.append(("disconnect", kwargs))
 
 
 class FakeInputMgr:
     def __init__(self):
         self.minor_modes = []
 
+    def enable_minor_mode(self, mode):
+        if mode in self.minor_modes:
+            self.minor_modes.remove(mode)
+        self.minor_modes.insert(0, mode)
+
+    def disable_minor_mode(self, mode):
+        if mode in self.minor_modes:
+            self.minor_modes.remove(mode)
+
 
 class FakeAppWin:
     def __init__(self):
         self.input_mgr = FakeInputMgr()
         self.registered = []
+        self._next_listener = 1
+
+    def signal_listen(self, *args, **kwargs):
+        listener_id = self._next_listener
+        self._next_listener += 1
+        return listener_id
+
+    def signal_unlisten(self, *args, **kwargs):
+        return None
 
     def register(self, obj):
         if obj not in self.registered:
@@ -138,6 +159,8 @@ class ConnectionRestoreTests(IsolatedAsyncioTestCase):
             input_mgr = self.appwin.input_mgr
 
         self.window = Win()
+        self.window.signal_listen = self.appwin.signal_listen
+        self.window.signal_unlisten = self.appwin.signal_unlisten
 
     async def asyncTearDown(self):
         await Store.drain_tasks()
@@ -420,3 +443,52 @@ class ConnectionRestoreTests(IsolatedAsyncioTestCase):
         self.assertIn(restored_conn, self.appwin.registered)
         self.assertIn(("connect", 10, 0, 11, 0), self.fake_mfp.calls)
         self.assertGreater(e1.sync_requests, 0)
+
+    async def test_accept_connection_undo_redo_keeps_connection_and_mode(self):
+        conn = await self._make_connection(dashed=True)
+        self.appwin.register(conn)
+        self.fake_mfp.calls.clear()
+        self.fake_mfp.kwargs_calls.clear()
+
+        async with self.hist.atom("Accept connection"):
+            await conn.dispatch_setter("dashed", False)
+        await Store.drain_tasks()
+
+        self.assertFalse(conn.dashed)
+        self.assertEqual(self.hist.next_undo_label(), "Accept connection")
+
+        await self._undo()
+        self.assertTrue(conn.dashed)
+        self.assertIs(Store.find_store(conn.store_id()), conn)
+        self.assertIn(conn, self.e1.connections_out)
+        self.assertIn(conn, self.e2.connections_in)
+        self.assertIn(conn, self.appwin.registered)
+        self.assertEqual(self.fake_mfp.calls, [("disconnect", 10, 0, 11, 0)])
+        self.assertEqual(
+            self.fake_mfp.kwargs_calls, [("disconnect", {"show_gui": False})]
+        )
+        pending = [
+            mode
+            for mode in self.appwin.input_mgr.minor_modes
+            if getattr(mode, "connection", None) is conn
+        ]
+        self.assertEqual(len(pending), 1)
+
+        self.fake_mfp.calls.clear()
+        self.fake_mfp.kwargs_calls.clear()
+        await self._redo()
+        self.assertFalse(conn.dashed)
+        self.assertIs(Store.find_store(conn.store_id()), conn)
+        self.assertIn(conn, self.e1.connections_out)
+        self.assertIn(conn, self.e2.connections_in)
+        self.assertIn(conn, self.appwin.registered)
+        self.assertEqual(self.fake_mfp.calls, [("connect", 10, 0, 11, 0)])
+        self.assertEqual(
+            self.fake_mfp.kwargs_calls, [("connect", {"show_gui": False})]
+        )
+        pending = [
+            mode
+            for mode in self.appwin.input_mgr.minor_modes
+            if getattr(mode, "connection", None) is conn
+        ]
+        self.assertEqual(pending, [])

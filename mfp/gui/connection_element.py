@@ -250,13 +250,23 @@ class ConnectionElement(BaseElement):
             and not new_dashed
         )
 
+        # The GUI ConnectionElement is already being restored here; do not ask
+        # the main process to create/delete GUI connections in response.
         if old_connected and old_obj_1.obj_id is not None and old_obj_2.obj_id is not None:
             await MFPGUI().mfp.disconnect(
-                old_obj_1.obj_id, old_port_1, old_obj_2.obj_id, old_port_2
+                old_obj_1.obj_id,
+                old_port_1,
+                old_obj_2.obj_id,
+                old_port_2,
+                show_gui=False,
             )
         if new_connected and new_obj_1.obj_id is not None and new_obj_2.obj_id is not None:
             await MFPGUI().mfp.connect(
-                new_obj_1.obj_id, new_port_1, new_obj_2.obj_id, new_port_2
+                new_obj_1.obj_id,
+                new_port_1,
+                new_obj_2.obj_id,
+                new_port_2,
+                show_gui=False,
             )
 
         if new_obj_1 is not None:
@@ -264,6 +274,12 @@ class ConnectionElement(BaseElement):
         else:
             self.dsp_connect = False
         yield None
+
+    def _cancel_connection_modes(self):
+        for mode in list(self.app_window.input_mgr.minor_modes):
+            if isinstance(mode, ConnectionMode) and mode.connection == self:
+                mode.connection = None
+                self.app_window.input_mgr.disable_minor_mode(mode)
 
     @saga("dashed")
     async def reenable_connection(self, action, state_diff, previous):
@@ -276,26 +292,26 @@ class ConnectionElement(BaseElement):
 
         trigger = action.payload.get("trigger").type_name
 
-        if trigger != "UNDO" or "dashed" not in state_diff:
+        if "dashed" not in state_diff:
             yield None
             return
 
-        if state_diff.get("dashed")[0] is False and self.dashed:
+        if trigger == "UNDO" and state_diff.get("dashed")[0] is False and self.dashed:
+            self._cancel_connection_modes()
             m = ConnectionMode(self.app_window, self.obj_1)
             m.source_port = self.port_1
             m.dest_obj = self.obj_2
             m.dest_port = self.port_2
             m.connection = self
             self.app_window.input_mgr.enable_minor_mode(m)
+        elif trigger == "REDO" and state_diff.get("dashed")[1] is False and not self.dashed:
+            self._cancel_connection_modes()
 
     async def delete(self, delete_obj=True, **kwargs):
         if self.obj_state == self.OBJ_DELETED:
             return
         source = self.obj_1
-        for mode in self.app_window.input_mgr.minor_modes:
-            if isinstance(mode, ConnectionMode) and mode.connection == self:
-                mode.connection = None
-                self.app_window.input_mgr.disable_minor_mode(mode)
+        self._cancel_connection_modes()
 
         await super().delete(**kwargs)
         if (
@@ -307,7 +323,11 @@ class ConnectionElement(BaseElement):
             and self.obj_2.obj_id is not None
         ):
             await MFPGUI().mfp.disconnect(
-                self.obj_1.obj_id, self.port_1, self.obj_2.obj_id, self.port_2
+                self.obj_1.obj_id,
+                self.port_1,
+                self.obj_2.obj_id,
+                self.port_2,
+                show_gui=False,
             )
         if self.obj_1 and self in self.obj_1.connections_out:
             self.obj_1.connections_out.remove(self)

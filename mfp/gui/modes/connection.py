@@ -199,7 +199,11 @@ class ConnectionMode(InputMode):
             and self.connection.obj_state != BaseElement.OBJ_DELETED
         ):
             if await MFPGUI().mfp.connect(
-                self.source_obj.obj_id, self.source_port, self.dest_obj.obj_id, self.dest_port
+                self.source_obj.obj_id,
+                self.source_port,
+                self.dest_obj.obj_id,
+                self.dest_port,
+                show_gui=False,
             ):
                 async with self.window.undo_manager.atom(
                     "Accept connection", scope=self.connection

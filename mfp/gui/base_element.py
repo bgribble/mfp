@@ -663,7 +663,13 @@ class BaseElement(UndoableStore):
             else:
                 self.connections_in.append(c)
                 if not c.dashed:
-                    await MFPGUI().mfp.connect(c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2)
+                    await MFPGUI().mfp.connect(
+                        c.obj_1.obj_id,
+                        c.port_1,
+                        c.obj_2.obj_id,
+                        c.port_2,
+                        show_gui=False,
+                    )
 
         for c in connections_out:
             if c.obj_1 is self and c.port_1 >= self.num_outlets:
@@ -674,7 +680,13 @@ class BaseElement(UndoableStore):
             else:
                 self.connections_out.append(c)
                 if not c.dashed:
-                    await MFPGUI().mfp.connect(c.obj_1.obj_id, c.port_1, c.obj_2.obj_id, c.port_2)
+                    await MFPGUI().mfp.connect(
+                        c.obj_1.obj_id,
+                        c.port_1,
+                        c.obj_2.obj_id,
+                        c.port_2,
+                        show_gui=False,
+                    )
         self.draw_ports()
         self.send_params()
 

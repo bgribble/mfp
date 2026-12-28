@@ -49,23 +49,23 @@ class MFPCommand:
             return True
         return False
 
-    def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
+    def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port, show_gui=True):
         from .mfp_app import MFPApp
         obj_1 = MFPApp().recall(obj_1_id)
         obj_2 = MFPApp().recall(obj_2_id)
         if isinstance(obj_1, Processor) and isinstance(obj_2, Processor):
-            return obj_1.connect(obj_1_port, obj_2, obj_2_port)
+            return obj_1.connect(obj_1_port, obj_2, obj_2_port, show_gui=show_gui)
         else:
             log.debug(f"[connect] can't connect {obj_1} {obj_1_id}:{obj_1_port} --> {obj_2} {obj_2_id}:{obj_2_port}")
         return None
 
-    def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
+    def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port, show_gui=True):
         from .mfp_app import MFPApp
         obj_1 = MFPApp().recall(obj_1_id)
         obj_2 = MFPApp().recall(obj_2_id)
 
         if isinstance(obj_1, Processor) and isinstance(obj_2, Processor):
-            return obj_1.disconnect(obj_1_port, obj_2, obj_2_port)
+            return obj_1.disconnect(obj_1_port, obj_2, obj_2_port, show_gui=show_gui)
         else:
             log.debug(f"[disconnect] can't disconnect {obj_1} {obj_1_id}:{obj_1_port} --> {obj_2} {obj_2_id}:{obj_2_port}")
         return None
