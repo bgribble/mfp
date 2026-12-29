@@ -115,7 +115,12 @@ mfp_jack_connect_defaults(
         JackPortIsInput | JackPortIsPhysical
     );
 
-    if (sys_playback[0] != NULL && (num_outports > 0)) {
+    if (sys_playback == NULL || sys_playback[0] == NULL) {
+        if (num_outports > 0) {
+            mfp_log_warning("[autoconnect] No matching physical JACK playback ports, skipping playback\n");
+        }
+    }
+    else if (num_outports > 0) {
         mfp_log_debug(
             "[autoconnect] %s --> %s\n",
             jack_port_name(g_array_index(ctxt->info.jack->output_ports, jack_port_t *, 0)),
@@ -142,7 +147,9 @@ mfp_jack_connect_defaults(
         }
     }
 
-    jack_free(sys_playback);
+    if (sys_playback != NULL) {
+        jack_free(sys_playback);
+    }
 
     const char ** sys_record = jack_get_ports(
         ctxt->info.jack->client,
@@ -151,7 +158,12 @@ mfp_jack_connect_defaults(
         JackPortIsOutput | JackPortIsPhysical
     );
 
-    if (sys_record[0] != NULL && (num_inports > 0)) {
+    if (sys_record == NULL || sys_record[0] == NULL) {
+        if (num_inports > 0) {
+            mfp_log_warning("[autoconnect] No matching physical JACK capture ports, skipping capture\n");
+        }
+    }
+    else if (num_inports > 0) {
         mfp_log_debug(
             "[autoconnect] %s --> %s\n",
             sys_record[0],
@@ -176,7 +188,10 @@ mfp_jack_connect_defaults(
         }
     }
 
-    jack_free(sys_record);
+    if (sys_record != NULL) {
+        jack_free(sys_record);
+    }
+    return 0;
 }
 
 
