@@ -5,28 +5,26 @@ Declare the main MFPApp object that holds app state in the GUI process
 """
 
 import asyncio
+import configparser
 import inspect
 import os
 import os.path
 import sys
-import configparser
-import simplejson as json
 
-from .patch import Patch
-from .patch_json import ExtendedEncoder, extended_decoder_hook
-from .scope import LexicalScope
-from .singleton import Singleton
-from .interpreter import Interpreter
-from .processor import Processor
-from .method import MethodCall
-from .utils import QuittableThread, AsyncExecMonitor, AsyncTaskManager, SignalMixin
-from .bang import Unbound
+import simplejson as json
 
 from pluginfo import PlugInfo
 
-from . import log
-from . import builtins
-from . import utils
+from . import builtins, log, utils
+from .bang import Unbound
+from .interpreter import Interpreter
+from .method import MethodCall
+from .patch import Patch
+from .patch_json import ExtendedEncoder, extended_decoder_hook
+from .processor import Processor
+from .scope import LexicalScope
+from .singleton import Singleton
+from .utils import AsyncExecMonitor, AsyncTaskManager, QuittableThread, SignalMixin
 
 
 class StartupError(Exception):
@@ -104,11 +102,12 @@ class MFPApp (Singleton, SignalMixin):
         self.async_task = AsyncTaskManager()
 
     async def setup(self):
-        from .mfp_command import MFPCommand
-        from .gui_command import GUICommand
-        from .mfp_main import version
         from carp.channel import UnixSocketChannel
         from carp.host import Host
+
+        from .gui_command import GUICommand
+        from .mfp_command import MFPCommand
+        from .mfp_main import version
 
         log.info(f"Starting MFP v{version()} pid={os.getpid()}")
 
@@ -165,8 +164,17 @@ class MFPApp (Singleton, SignalMixin):
 
             self.gui_command = await GUICommandFactory()
 
+            async def breaking_log_helper(msg, level):
+                MAX_LEN = 1024
+
+                for segment in [
+                    msg[MAX_LEN * i: MAX_LEN * (i+1)] 
+                    for i in range(int(len(msg) / MAX_LEN) + 1)
+                ]:
+                    await self.gui_command.log_write(segment, level)
+
             log.debug("Switching logging to GUI. Start with -v to always log to console.")
-            log.log_func = self.gui_command.log_write
+            log.log_func = breaking_log_helper
 
             self.console = Interpreter(dict(app=self))
 
@@ -180,7 +188,7 @@ class MFPApp (Singleton, SignalMixin):
             self.osc_mgr = osc.MFPOscManager(self.osc_port)
             self.osc_mgr.start()
             self.osc_port = self.osc_mgr.port
-            log.debug("OSC server started (UDP/%s)" % self.osc_port)
+            log.debug(f"OSC server started (UDP/{self.osc_port})")
 
             # crawl plugins
             log.debug("Collecting information about installed plugins...")
@@ -191,8 +199,7 @@ class MFPApp (Singleton, SignalMixin):
         self.pluginfo.samplerate = self.samplerate
         await asyncio.to_thread(self.pluginfo.index_ladspa)
         log.debug(
-            "Found %d LADSPA plugins in %d files" % (
-                len(self.pluginfo.pluginfo), len(self.pluginfo.libinfo))
+            f"Found {len(self.pluginfo.pluginfo):d} LADSPA plugins in {len(self.pluginfo.libinfo):d} files"
         )
 
     async def exec_batch(self):
@@ -254,7 +261,7 @@ class MFPApp (Singleton, SignalMixin):
         log.debug("MIDI started (ALSA Sequencer)")
 
     async def start_dsp(self, connect_io=False):
-        from .dsp_object import DSPObject, DSPContext
+        from .dsp_object import DSPContext, DSPObject
         if self.dsp_process is not None:
             log.debug("Terminating old DSP process...")
             await self.dsp_process.cancel()
@@ -320,7 +327,7 @@ class MFPApp (Singleton, SignalMixin):
             Patch.default_context and (peer_id == Patch.default_context.node_id)
             and not self.no_restart and self.restarts_remaining > 0
         ):
-            log.warning("Relaunching default backend (old id=%s)" % peer_id)
+            log.warning(f"Relaunching default backend (old id={peer_id})")
             patch_json = []
 
             for p in dead_patches:
@@ -350,7 +357,7 @@ class MFPApp (Singleton, SignalMixin):
                 await patch.create_gui()
             self.restarts_remaining -= 1
         else:
-            log.warning("Cleaning up RPC objects for remote (id=%s)" % peer_id)
+            log.warning(f"Cleaning up RPC objects for remote (id={peer_id})")
             log.warning("DSP backend exited with no-restart flag or too many restarts, not restarting")
             for p in dead_patches:
                 await p.delete()
@@ -377,7 +384,7 @@ class MFPApp (Singleton, SignalMixin):
                 log.debug("Found file", filepath)
                 (name, factory) = Patch.register_file(filepath)
             else:
-                log.error("No file '%s' in search path %s" % (loadfile, searchpath))
+                log.error(f"No file '{loadfile}' in search path {searchpath}")
                 if "." in loadfile:
                     name = '.'.join(loadfile.split('.')[:-1])
                 else:
@@ -408,7 +415,7 @@ class MFPApp (Singleton, SignalMixin):
             await patch.create_gui(**kwargs)
         patch.mark_ready()
         loadtime = datetime.now() - starttime
-        log.debug("Patch loaded, elapsed time %s" % loadtime)
+        log.debug(f"Patch loaded, elapsed time {loadtime}")
         if show_gui and patch.gui_created:
             await MFPApp().gui_command.select(patch.obj_id)
         return patch
@@ -522,8 +529,7 @@ class MFPApp (Singleton, SignalMixin):
 
             return obj
         except Exception as e:
-            log.error("Caught exception while trying to create %s (%s)"
-                      % (init_type, init_args))
+            log.error(f"Caught exception while trying to create {init_type} ({init_args})")
             log.debug_traceback(e)
             await self.cleanup()
             return None
@@ -596,8 +602,7 @@ class MFPApp (Singleton, SignalMixin):
         if obj is not Unbound:
             return obj
         if not quiet:
-            log.warning("resolve: can't resolve name '%s' in context %s"
-                        % (name, queryobj))
+            log.warning(f"resolve: can't resolve name '{name}' in context {queryobj}")
         return None
 
     async def finish(self):
@@ -667,7 +672,7 @@ class MFPApp (Singleton, SignalMixin):
                      "osc_port", "searchpath", "extpath", "max_blocksize"):
             val = getattr(self, attr)
             if isinstance(val, str):
-                val = '"%s"' % val
+                val = f"\"{val}\""
             else:
                 val = str(val)
             cp.set("mfp", attr, val)
@@ -757,10 +762,16 @@ class MFPApp (Singleton, SignalMixin):
         js = json.dumps(toplevel, indent=4, cls=ExtendedEncoder)
         return js
 
-    async def clipboard_paste(self, json_text, patch, scope, paste_mode):
+    async def clipboard_paste(self, json_text, patch, scope, paste_mode, layer_name=None):
         jdata = json.loads(json_text, object_hook=extended_decoder_hook)
+        if layer_name:
+            for objdata in jdata.get("objects", {}).values():
+                if isinstance(objdata, dict):
+                    gui_params = objdata.setdefault("gui_params", {})
+                    gui_params["layername"] = layer_name
+                    gui_params.pop("layer", None)
         idmap = await patch.json_unpack_objects(jdata, scope)
-        await patch.json_unpack_connections(jdata, idmap)
+        await patch.json_unpack_connections(jdata, idmap, await_gui=True)
         return [o.obj_id for o in idmap.values()]
 
     def toggle_pause(self):

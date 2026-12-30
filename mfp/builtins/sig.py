@@ -5,8 +5,8 @@ p_sig.py:  Builtin constant signal
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
 from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Sig(Processor):

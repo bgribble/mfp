@@ -6,8 +6,10 @@ Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp.processor import Processor
-from ..mfp_app import MFPApp
+
 from .. import Bang
+from ..mfp_app import MFPApp
+
 
 class Latency(Processor):
     doc_tooltip_obj = "Report DSP latency changes (in milliseconds)"

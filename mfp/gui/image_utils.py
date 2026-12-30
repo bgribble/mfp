@@ -3,7 +3,9 @@ image_utils.py -- load and convert images
 """
 
 import os
+
 import numpy as np
+
 from mfp import log
 from mfp.gui_main import MFPGUI
 from mfp.utils import find_file_in_path

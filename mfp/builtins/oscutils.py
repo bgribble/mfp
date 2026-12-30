@@ -5,9 +5,10 @@ oscutils.py -- Open Sound Control builtins for MFP
 Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor 
-from ..mfp_app import MFPApp 
-from ..bang import Uninit 
+from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class OSCPacket(object):
     def __init__(self, payload):

@@ -9,16 +9,29 @@ import asyncio
 import copy
 
 from mfp import log
+
 from .. import Bang, Uninit
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..method import MethodCall
+from ..mfp_app import MFPApp
 from ..midi import (
-    Note, NoteOn, NoteOff, NotePress,
-    MidiCC, MidiPgmChange, MidiUndef,
-    MidiClock, MidiPitchbend, MidiStart, MidiStop, MidiContinue,
-    MidiQFrame, MidiSysex, MidiSPP, MidiTimeSignature
+    MidiCC,
+    MidiClock,
+    MidiContinue,
+    MidiPgmChange,
+    MidiPitchbend,
+    MidiQFrame,
+    MidiSPP,
+    MidiStart,
+    MidiStop,
+    MidiSysex,
+    MidiTimeSignature,
+    MidiUndef,
+    Note,
+    NoteOff,
+    NoteOn,
+    NotePress,
 )
+from ..processor import Processor
 
 event_types = (
     Note, NoteOn, NoteOff, NotePress,

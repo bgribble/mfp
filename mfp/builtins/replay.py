@@ -5,14 +5,16 @@ replay.py: Metronome control processor
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-from ..timer import MultiTimer
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from datetime import datetime, timedelta
-from .. import Bang, Uninit
+
 from mfp import log
 
+from .. import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+from ..timer import MultiTimer
 from .metro import TimerTick
+
 
 class Replay (Processor):
     doc_tooltip_obj = "Basic event record/playback"

@@ -5,10 +5,13 @@ dbmath.py: dB/gain conversions
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
-from mfp.bang import Uninit 
 import math
+
+from mfp.bang import Uninit
+from mfp.processor import Processor
+
+from ..mfp_app import MFPApp
+
 
 class Ampl2DB(Processor):
 

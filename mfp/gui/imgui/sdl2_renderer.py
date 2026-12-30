@@ -14,13 +14,14 @@ import asyncio
 import ctypes
 import os
 
-from sdl2 import *  # noqa
 from imgui_bundle import imgui
 from imgui_bundle.python_backends.sdl2_backend import SDL2Renderer
+from sdl2 import *  # noqa
 
-from mfp.gui_main import MFPGUI
 from mfp import log as mfplog
-from ..event import KeyPressEvent, ScrollEvent, MotionEvent
+from mfp.gui_main import MFPGUI
+
+from ..event import KeyPressEvent, MotionEvent, ScrollEvent
 
 # keys that are often remapped at the OS level. Check for these
 # and manage them.

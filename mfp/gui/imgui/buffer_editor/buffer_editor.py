@@ -2,16 +2,17 @@
 buffer_editor.py -- BufferEditor() class definition
 """
 import asyncio
-import os
 import math
+import os
 from datetime import datetime
-from imgui_bundle import implot, imgui
+
 import numpy as np
+from imgui_bundle import imgui, implot
+from posix_ipc import SharedMemory
 
 from mfp import log
 from mfp.gui import image_utils
 from mfp.gui.colordb import ColorDB
-from posix_ipc import SharedMemory
 
 
 class BufferEditor:
@@ -208,6 +209,7 @@ class BufferEditor:
     # plots
     def render_channels(self, toolbar_height):
         from mfp.gui_main import MFPGUI
+
         from . import menu_button
         implot.set_current_context(self.implot_context)
         plot_hovered = False
@@ -756,11 +758,13 @@ class BufferEditor:
                     await MFPGUI().mfp.send(fx_id, 0, 0)
 
 
-from . import buffer_ops
-from . import clipboard_ops
-from . import working_patch
-from . import fx_patch
-from . import spectrogram
-from . import toolbar
-from . import playhead
-from . import analyze
+from . import (
+    analyze,
+    buffer_ops,
+    clipboard_ops,
+    fx_patch,
+    playhead,
+    spectrogram,
+    toolbar,
+    working_patch,
+)

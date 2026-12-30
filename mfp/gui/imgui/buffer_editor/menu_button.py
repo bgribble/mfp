@@ -5,9 +5,13 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import re
-from mfp import log
+
 from imgui_bundle import imgui
+
+from mfp import log
+
 from ..app_window.menu_bar import add_menu_items, load_menupaths
+
 
 def render_channel_menu(app_window, channel):
     imgui.push_style_var(imgui.StyleVar_.window_padding, (8, 8))

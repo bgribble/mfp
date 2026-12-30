@@ -5,9 +5,9 @@ trigger.py: Repeat input on multiple outputs
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
+from ..bang import Bang, Uninit
 from ..mfp_app import MFPApp
-from ..bang import Uninit, Bang
+from ..processor import Processor
 
 
 class Trigger (Processor):
@@ -56,7 +56,7 @@ class Trigger (Processor):
 
         self.doc_tooltip_outlet = []
         for i in range(numout):
-            self.doc_tooltip_outlet.append("Output %d" % (numout-i,))
+            self.doc_tooltip_outlet.append(f"Output {numout-i:d}")
 
     async def trigger(self):
         for i in range(len(self.outlets)):

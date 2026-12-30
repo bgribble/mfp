@@ -5,8 +5,8 @@ p_noise.py:  Builtin noise
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
 from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Noise(Processor):

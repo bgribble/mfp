@@ -1,12 +1,14 @@
 
-from unittest import TestCase
-from mfp.patch import Patch
-from ..mfp_app import MFPApp
-from mfp.scope import NaiveScope
-from mfp import log, builtins
-import threading
 import asyncio
-from unittest import IsolatedAsyncioTestCase
+import threading
+from unittest import IsolatedAsyncioTestCase, TestCase
+
+from mfp import builtins, log
+from mfp.patch import Patch
+from mfp.scope import NaiveScope
+
+from ..mfp_app import MFPApp
+
 
 async def mkproc(testcase, init_type, init_args=None):
     return await MFPApp().create(init_type, init_args, testcase.patch, None, init_type)

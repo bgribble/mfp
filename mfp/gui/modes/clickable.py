@@ -4,11 +4,11 @@ clickable.py: Control mode for clickable items (message, bang, toggle)
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
+from mfp import log
+
 from ..input_manager import InputManager
 from ..input_mode import InputMode
 from .label_edit import LabelEditMode
-
-from mfp import log
 
 
 class ClickableControlMode (InputMode):

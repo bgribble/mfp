@@ -1,29 +1,37 @@
 #! /usr/bin/env python
-'''
+"""
 app_window.py
 The main MFP window and associated code
-'''
+"""
 
 import asyncio
 from abc import ABC, abstractmethod
-from mfp import log
 
-from mfp.utils import SignalMixin
+from mfp import log
 from mfp.gui.collision import collision_check
+from mfp.utils import SignalMixin
+
 from ..gui_main import MFPGUI
 from .backend_interfaces import BackendInterface
+from .base_element import BaseElement
+from .colordb import ColorDB, RGBAColor
+from .console_manager import ConsoleManager
 from .event import PatchSelectEvent
 from .input_manager import InputManager
 from .input_mode import InputMode
 from .layer import Layer
-from .console_manager import ConsoleManager
-from .prompter import Prompter
-from .colordb import ColorDB, RGBAColor
-from .base_element import BaseElement
-from .text_widget import TextWidget
 from .modes.global_mode import GlobalMode
-from .modes.patch_edit import PatchEditMode
 from .modes.patch_control import PatchControlMode
+from .modes.patch_edit import PatchEditMode
+from .prompter import Prompter
+from .text_widget import TextWidget
+from .undo_history import UndoableStore, UndoManager
+
+UNDO_ACTION_LABEL_OVERRIDES = {
+    "SET_CLICKCHANGE": "Set Click-to-change",
+    "SET_ZEROPOINT": "Set Zero Point",
+    "SET_OBJ_NAME": "Set Object Name",
+}
 
 
 class AppWindowImpl(BackendInterface, ABC):
@@ -115,7 +123,7 @@ class AppWindowImpl(BackendInterface, ABC):
         pass
 
     @abstractmethod
-    def cmd_set_prompt(self, prompt, default='', space=True, filename=False):
+    def cmd_set_prompt(self, prompt, default="", space=True, filename=False):
         pass
 
     @abstractmethod
@@ -172,7 +180,25 @@ class AppWindowImpl(BackendInterface, ABC):
         pass
 
 
-class AppWindow (SignalMixin):
+def element_store_factory(element_type):
+    def _inner(**kwargs):
+        o = element_type.build(
+            MFPGUI().appwin,
+            kwargs.get("position_x", 0),
+            kwargs.get("position_y", 0),
+            id=kwargs.get("id", None),
+            undoable=False,
+        )
+
+        MFPGUI().remember(o)
+        MFPGUI().appwin.refresh(o)
+
+        return o
+
+    return _inner
+
+
+class AppWindow(SignalMixin):
     def __init__(self, **kwargs):
         super().__init__()
 
@@ -196,11 +222,21 @@ class AppWindow (SignalMixin):
         self.dsp_info = {}
         self.dsp_load = 0.0
 
+        self.undo_manager = UndoManager(
+            hud_callback=lambda msg: self.hud_write(msg),
+            active_scope_provider=lambda: self.selected_patch,
+            action_labels=UNDO_ACTION_LABEL_OVERRIDES,
+        )
+        for undoable_type in UndoableStore.undoable_store_types:
+            if undoable_type.store_type in ("BaseElement", "UndoHistory"):
+                continue
+            self.undo_manager.monitor(undoable_type, factory=element_store_factory(undoable_type))
+
         # dumb colors
-        self.color_unselected = self.get_color('stroke-color')
-        self.color_transparent = ColorDB().find('transparent')
-        self.color_selected = self.get_color('stroke-color:selected')
-        self.color_bg = self.get_color('canvas-color')
+        self.color_unselected = self.get_color("stroke-color")
+        self.color_transparent = ColorDB().find("transparent")
+        self.color_selected = self.get_color("stroke-color:selected")
+        self.color_bg = self.get_color("canvas-color")
 
         # viewport info has been modified by code (not a backend lib)
         self.viewport_zoom_set = False
@@ -227,11 +263,10 @@ class AppWindow (SignalMixin):
         self.initialize()
 
         self.cmd_input = TextWidget.build(self)
-        self.cmd_input.set_color(self.get_color('text-element-text-color'))
+        self.cmd_input.set_color(self.get_color("text-element-text-color"))
 
         self.cmd_manager = Prompter(
-            self, self.cmd_input,
-            completions=InputMode._bindings_by_label.keys()
+            self, self.cmd_input, completions=InputMode._bindings_by_label.keys()
         )
 
         # buffer editor
@@ -253,6 +288,7 @@ class AppWindow (SignalMixin):
 
     def input_handler(self, target, signal, event, *rest):
         from mfp.gui.event import EnterEvent
+
         try:
             rv = self.input_mgr.handle_event(target, event)
             self.grab_focus()
@@ -269,7 +305,7 @@ class AppWindow (SignalMixin):
                 if self.selected_patch:
                     await MFPGUI().mfp.dsp_load(self.selected_patch.obj_id)
                 await asyncio.sleep(0.5)
-                
+
         MFPGUI().async_task(loadmeter())
 
     def init_input(self):
@@ -279,18 +315,18 @@ class AppWindow (SignalMixin):
         self.input_mgr.major_mode.enable()
 
         # hook up input signals
-        self.signal_listen('button-press-event', self.input_handler)
-        self.signal_listen('patch-select', self.input_handler)
-        self.signal_listen('button-release-event', self.input_handler)
-        self.signal_listen('key-press-event', self.input_handler)
-        self.signal_listen('key-release-event', self.input_handler)
-        self.signal_listen('motion-event', self.input_handler)
-        self.signal_listen('scroll-event', self.input_handler)
-        self.signal_listen('enter-event', self.input_handler)
-        self.signal_listen('leave-event', self.input_handler)
-        self.signal_listen('quit', self.quit)
-        self.signal_listen('freewheel', self.freewheel_handler)
-        self.signal_listen('dsp_load', self.dsp_load_handler)
+        self.signal_listen("button-press-event", self.input_handler)
+        self.signal_listen("patch-select", self.input_handler)
+        self.signal_listen("button-release-event", self.input_handler)
+        self.signal_listen("key-press-event", self.input_handler)
+        self.signal_listen("key-release-event", self.input_handler)
+        self.signal_listen("motion-event", self.input_handler)
+        self.signal_listen("scroll-event", self.input_handler)
+        self.signal_listen("enter-event", self.input_handler)
+        self.signal_listen("leave-event", self.input_handler)
+        self.signal_listen("quit", self.quit)
+        self.signal_listen("freewheel", self.freewheel_handler)
+        self.signal_listen("dsp_load", self.dsp_load_handler)
 
     def freewheel_handler(self, target, signal, status):
         self.freewheel_in_progress = status
@@ -300,6 +336,7 @@ class AppWindow (SignalMixin):
 
     def get_color(self, colorspec):
         from mfp.gui_main import MFPGUI
+
         rgba = MFPGUI().style_defaults.get(colorspec)
         if not rgba:
             return None
@@ -312,10 +349,14 @@ class AppWindow (SignalMixin):
 
     def load_start(self):
         self.load_in_progress += 1
+        if getattr(self, "undo_manager", None):
+            self.undo_manager.suppress_begin()
 
     def load_complete(self):
+        if getattr(self, "undo_manager", None):
+            self.undo_manager.suppress_end()
         self.load_in_progress -= 1
-        if (self.load_in_progress <= 0):
+        if self.load_in_progress <= 0:
             if self.selected_layer is None and self.selected_patch is not None:
                 self.layer_select(self.selected_patch.layers[0])
             if self.selected_patch is None and len(self.patches):
@@ -342,7 +383,7 @@ class AppWindow (SignalMixin):
             patch = self.selected_layer.patch
         if patch and patch.panel_mode:
             return obj.panel_enable
-        if obj and hasattr(obj, 'layer'):
+        if obj and hasattr(obj, "layer"):
             return obj.layer == self.selected_layer
         return True
 
@@ -352,6 +393,13 @@ class AppWindow (SignalMixin):
                 self.layer_select(self.selected_patch.layers[0])
 
         return self.selected_layer
+
+    @property
+    def active_undo_history(self):
+        manager = getattr(self, "undo_manager", None)
+        if manager is None or self.selected_patch is None:
+            return None
+        return manager.history_for(self.selected_patch)
 
     def edit_major_mode(self):
         for o in self.selected:
@@ -392,27 +440,38 @@ class AppWindow (SignalMixin):
 
         MFPGUI().async_task(self.signal_emit("remove", element))
 
-    async def add_element(self, factory, x=None, y=None):
+    async def add_element(self, factory, x=None, y=None, on_created=None):
         if x is None:
             x = self.input_mgr.pointer_x
         if y is None:
             y = self.input_mgr.pointer_y
 
-        try:
-            b = factory(self, x, y)
-        except Exception as e:
-            log.debug(f"Error in factory: {e}")
-            return True
+        async with self.undo_manager.atom("Create element", scope=self.selected_patch):
+            try:
+                b = factory(self, x, y)
+            except Exception as e:
+                log.debug(f"Error in factory: {e}")
+                return True
 
-        self.active_layer().add(b)
-        self.register(b)
-        self.refresh(b)
-        await self.select(b)
-        await b.begin_edit()
+            layer = self.active_layer()
+            if layer is not None and hasattr(b, "_undo_scope"):
+                b._undo_scope = layer.patch
+            layer.add(b)
+            self.register(b)
+            self.refresh(b)
+            await self.select(b)
+            await b.begin_edit()
+            if on_created is not None:
+                await on_created(b)
+
+            if not b.obj_ready:
+                await b.obj_ready_event.wait()
+
         return b
 
     async def quit(self, *rest):
         from .patch_display import PatchDisplay
+
         if self.quit_in_progress:
             return
 
@@ -436,7 +495,7 @@ class AppWindow (SignalMixin):
                 self.close_in_progress = False
                 return False
 
-        if hasattr(self, 'console_manager') and self.console_manager:
+        if hasattr(self, "console_manager") and self.console_manager:
             self.console_manager.finish()
 
         await MFPGUI().mfp.quit()
@@ -455,7 +514,7 @@ class AppWindow (SignalMixin):
         self.console_activate()
 
     async def cmd_get_input(
-        self, prompt, callback, default='', filename=False, incremental=False, space=True
+        self, prompt, callback, default="", filename=False, incremental=False, space=True
     ):
         await self.cmd_manager.get_input(prompt, callback, default, filename, incremental, space)
 
@@ -469,35 +528,76 @@ class AppWindow (SignalMixin):
     async def clipboard_copy(self, pointer_pos):
         if self.selected:
             cliptxt = await MFPGUI().mfp.clipboard_copy(
-                pointer_pos,
-                [o.obj_id for o in self.selected if o.obj_id is not None]
+                pointer_pos, [o.obj_id for o in self.selected if o.obj_id is not None]
             )
             self.clipboard_set(cliptxt)
             return True
         return False
 
-    async def clipboard_paste(self, pointer_pos=None):
+    async def clipboard_paste(self, pointer_pos=None, action_label="Paste"):
         from .patch_display import PatchDisplay
+
         cliptxt = self.clipboard_get()
         if not cliptxt:
             return False
 
-        newobj = await MFPGUI().mfp.clipboard_paste(
-            cliptxt, self.selected_patch.obj_id,
-            self.selected_layer.scope, None
-        )
+        patch = self.selected_patch
+        layer = self.selected_layer
+        if patch is None or layer is None:
+            return False
 
-        if newobj is not None:
+        before_ids = set(MFPGUI().objects)
+        async with self.undo_manager.atom(action_label, scope=patch):
+            newobj = await MFPGUI().mfp.clipboard_paste(
+                cliptxt, patch.obj_id, layer.scope, None, layer.name
+            )
+            if not newobj:
+                return False
+
             await self.unselect_all()
-            for o in newobj:
-                obj = MFPGUI().recall(o)
-                if obj is None:
-                    return True
-                if not isinstance(obj, PatchDisplay):
-                    obj.move_to_layer(self.selected_layer)
+            new_elements = [
+                obj for obj_id, obj in MFPGUI().objects.items() if obj_id not in before_ids
+            ]
+
+            with self.undo_manager.suppress():
+                for obj in new_elements:
+                    if isinstance(obj, PatchDisplay):
+                        continue
+                    if obj.layer != layer:
+                        await obj.dispatch_setter("layer", layer)
                     if obj not in self.selected:
-                        await self.select(MFPGUI().recall(o))
-        return False
+                        await self.select(obj)
+
+            recorded = []
+            for obj in new_elements:
+                if isinstance(obj, PatchDisplay):
+                    continue
+                if not getattr(obj, "store_undoable", True):
+                    continue
+                if await self.undo_manager.record_new_store(obj, scope=patch):
+                    recorded.append(obj)
+
+            recorded_set = set(recorded)
+            connections = []
+            seen_connections = set()
+            for obj in recorded:
+                for conn in list(getattr(obj, "connections_out", [])) + list(
+                    getattr(obj, "connections_in", [])
+                ):
+                    if conn in seen_connections:
+                        continue
+                    if not getattr(conn, "store_undoable", True):
+                        continue
+                    if (
+                        getattr(conn, "obj_1", None) in recorded_set
+                        and getattr(conn, "obj_2", None) in recorded_set
+                    ):
+                        seen_connections.add(conn)
+                        connections.append(conn)
+            for conn in connections:
+                await self.undo_manager.record_new_store(conn, scope=patch)
+
+        return bool(new_elements)
 
     def find_contained(self, x0, y0, x1, y1):
         if x0 > x1:
@@ -506,9 +606,7 @@ class AppWindow (SignalMixin):
             y0, y1 = y1, y0
 
         enclosed = []
-        selection_corners = [
-            (x0, y0), (x1, y0), (x0, y1), (x1, y1)
-        ]
+        selection_corners = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)]
         for obj in self.selected_layer.objects:
             if obj.parent_id and MFPGUI().recall(obj.parent_id).parent_id:
                 continue
@@ -518,6 +616,7 @@ class AppWindow (SignalMixin):
                 enclosed.append(obj)
 
         return enclosed
+
 
 # additional methods in @extends wrappers
 from . import app_window_layer  # noqa

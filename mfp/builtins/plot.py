@@ -7,13 +7,14 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 import inspect
 from datetime import datetime
-from ..processor import Processor
-from ..mfp_app import MFPApp
+
+from mfp import log
+
 from .. import Bang, Uninit
 from ..method import MethodCall
-
+from ..mfp_app import MFPApp
+from ..processor import Processor
 from .buffer import BufferInfo
-from mfp import log
 
 
 class Scope (Processor):
@@ -91,7 +92,7 @@ class Scatter (Processor):
 
         self.doc_tooltip_inlet = []
         for i in range(channels):
-            self.doc_tooltip_inlet.append("Curve %d data/config input" % i)
+            self.doc_tooltip_inlet.append(f"Curve {i:d} data/config input")
 
         Processor.__init__(self, channels, 1, init_type, init_args, patch, scope, name, defs)
 

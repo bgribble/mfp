@@ -10,17 +10,17 @@ import math
 from gi.repository import Clutter
 
 from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..via_element import (
-    SendViaElement,
-    SendViaElementImpl,
-    SendSignalViaElement,
-    SendSignalViaElementImpl,
+    ReceiveSignalViaElement,
+    ReceiveSignalViaElementImpl,
     ReceiveViaElement,
     ReceiveViaElementImpl,
-    ReceiveSignalViaElement,
-    ReceiveSignalViaElementImpl
+    SendSignalViaElement,
+    SendSignalViaElementImpl,
+    SendViaElement,
+    SendViaElementImpl,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterBaseViaElementImpl(ClutterBaseElementImpl):
@@ -32,10 +32,10 @@ class ClutterBaseViaElementImpl(ClutterBaseElementImpl):
     LABEL_FUDGE = 0
     LABEL_Y = 0
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         self.label = None
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
         txs = self.VIA_SIZE + self.VIA_FUDGE
         self.texture = Clutter.CairoTexture.new(txs, txs)

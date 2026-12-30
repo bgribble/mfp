@@ -4,13 +4,15 @@ buffer_editor/clipboard_ops.py -- manipulate the clipboard
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from posix_ipc import SharedMemory
 import numpy as np
+from posix_ipc import SharedMemory
 
 from mfp import log
-from mfp.utils import extends
 from mfp.buffer_info import BufferInfo
+from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
+
 
 def is_zero(buf):
     ZERO = 0.0001

@@ -5,10 +5,11 @@ Extra methods to manage the layer display in the main window
 '''
 
 from mfp import log
-from ..utils import extends
+
 from ..gui_main import MFPGUI
-from .event import PatchSelectEvent
+from ..utils import extends
 from .app_window import AppWindow
+from .event import PatchSelectEvent
 from .layer import Layer
 
 
@@ -50,7 +51,7 @@ def layer_select(self, layer):
         if sname == "__patch__":
             sname = "Patch"
         self.hud_write(
-            "Layer: <b>%s</b> (lexical scope '%s')" % (layer.name, sname)
+            f"Layer: <b>{layer.name}</b> (lexical scope '{sname}')"
         )
         self.selected_layer = layer
 
@@ -66,7 +67,7 @@ def layer_select(self, layer):
 
 @extends(AppWindow)
 def layer_new(self):
-    l = Layer.build(self, self.selected_patch, "Layer %d" % len(self.selected_patch.layers))
+    l = Layer.build(self, self.selected_patch, f"Layer {len(self.selected_patch.layers):d}")
     self.selected_patch.send_params()
     self.layer_create(l, self.selected_patch)
     self.layer_select(l)
@@ -75,7 +76,7 @@ def layer_new(self):
 
 @extends(AppWindow)
 def layer_new_scope(self):
-    l = Layer.build(self, self.selected_patch, "Layer %d" % len(self.selected_patch.layers))
+    l = Layer.build(self, self.selected_patch, f"Layer {len(self.selected_patch.layers):d}")
     l.scope = l.name.replace(" ", "_").lower()
     MFPGUI().async_task(MFPGUI().mfp.add_scope(self.selected_patch.obj_id, l.scope))
 

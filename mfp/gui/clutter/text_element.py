@@ -4,23 +4,21 @@ clutter/text_element.py -- clutter backend for text (comment) elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
 
 from mfp.utils import catchall
+
 from ..colordb import ColorDB
+from ..text_element import TextElement, TextElementImpl
 from .base_element import ClutterBaseElementImpl
-from ..text_element import (
-    TextElement,
-    TextElementImpl
-)
 
 
 class ClutterTextElementImpl(TextElementImpl, ClutterBaseElementImpl, TextElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         self.texture = Clutter.Canvas.new()
         self.texture.connect("draw", self.draw_cb)

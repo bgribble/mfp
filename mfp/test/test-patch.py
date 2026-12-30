@@ -1,12 +1,15 @@
 
+import asyncio
+import threading
 from unittest import IsolatedAsyncioTestCase
+
+import simplejson as json
+
+from mfp import builtins, log
 from mfp.patch import Patch
 from mfp.scope import NaiveScope
+
 from ..mfp_app import MFPApp
-from mfp import log, builtins
-import simplejson as json
-import threading
-import asyncio
 
 
 async def mkproc(case, init_type, init_args=None):

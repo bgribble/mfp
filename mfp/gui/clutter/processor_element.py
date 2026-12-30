@@ -4,23 +4,24 @@ clutter/processor_element.py -- clutter backend for processor elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
 
 from mfp import log
+
 from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..processor_element import (
     ProcessorElement,
     ProcessorElementImpl,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterProcessorElementImpl(ProcessorElementImpl, ClutterBaseElementImpl, ProcessorElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create elements
         self.texture = Clutter.Canvas.new()

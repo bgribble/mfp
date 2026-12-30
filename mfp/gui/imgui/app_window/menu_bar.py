@@ -3,8 +3,10 @@ menu_bar.py -- main menu
 """
 
 import re
-from mfp import log
+
 from imgui_bundle import imgui
+
+from mfp import log
 from mfp.gui.input_mode import InputMode
 
 # items with checkmarks maintain their state here
@@ -58,11 +60,19 @@ def add_menu_items(app_window, itemdict):
                 else:
                     toggle_state = toggle_items_state.setdefault(menu_path, default_toggle)
 
+            # append any dynamic extra info in parentheses
+            display_name = itemname
+            menuextra = getattr(value, "menuextra", None)
+            if menuextra is not None:
+                extra = menuextra(app_window) if callable(menuextra) else menuextra
+                if extra:
+                    display_name = f"{itemname} ({extra})"
+
             # make the actual menu item
             imgui.dummy(app_window.scaled(1, 1))
             imgui.same_line()
             item_selected, item_toggled = imgui.menu_item(
-                itemname + '  ',
+                display_name + '  ',
                 '' if keysym.startswith('__') else keysym,
                 toggle_state, value.enabled
             )

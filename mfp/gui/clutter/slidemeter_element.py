@@ -4,31 +4,31 @@ clutter/slidemeter_element.py -- backend for fader and dial slider/meter types
 
 import math
 
-from gi.repository import Clutter
 import cairo
-
-from flopsy import saga, mutates
+from flopsy import mutates, saga
+from gi.repository import Clutter
 
 from mfp import log
 from mfp.utils import catchall
+
 from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
 from ..slidemeter_element import (
-    FaderElement,
-    FaderElementImpl,
     BarMeterElement,
     BarMeterElementImpl,
     DialElement,
     DialElementImpl,
+    FaderElement,
+    FaderElementImpl,
     SlideMeterElement,
 )
+from .base_element import ClutterBaseElementImpl
 
 
 class ClutterSlideMeterElementImpl(ClutterBaseElementImpl):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create the texture if needed
         if not hasattr(self, 'texture') or not self.texture:
@@ -218,11 +218,11 @@ class ClutterBarMeterElementImpl(
 class ClutterDialElementImpl(DialElementImpl, ClutterSlideMeterElementImpl, DialElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         # create the texture
         self.texture = Clutter.Canvas.new()
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
         self.texture.connect("draw", self.draw_cb)
         self.group.set_content(self.texture)

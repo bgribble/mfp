@@ -5,12 +5,15 @@ builtins/messagerec.py: Record/playback for message sequences
 Copyright (c) Bill Grbble <grib@billgribble.com>
 '''
 
+from dataclasses import dataclass
 from datetime import datetime
+
 from mfp import log
 from mfp.bang import Uninit
-from mfp.processor import Processor, MultiOutput
+from mfp.processor import MultiOutput, Processor
+
 from ..mfp_app import MFPApp
-from dataclasses import dataclass
+
 
 class RecEvent:
     def __init__(self, beat, timestamp, event, first_play=True):

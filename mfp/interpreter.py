@@ -8,8 +8,10 @@ the GUI or text-mode console
 import ast
 import io
 from code import InteractiveInterpreter
-from contextlib import redirect_stdout, redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
+
 from carp.serializer import Serializable
+
 from .evaluator import Evaluator
 
 

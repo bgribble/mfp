@@ -56,28 +56,25 @@ class MethodCall(object):
 
             m = getattr(target, self.method)
         except AttributeError:
-            raise MethodCallError("Method '%s' not found for type '%s'" % (self.method, target.init_type))
+            raise MethodCallError(f"Method '{self.method}' not found for type '{target.init_type}'")
 
         if callable(m):
             try:
                 return m(*self.args, **self.kwargs)
             except Exception as e:
                 log.debug("Error calling", self.method, "on", target)
-                log.debug("args=%s, kwargs=%s" % (self.args, self.kwargs))
+                log.debug(f"args={self.args}, kwargs={self.kwargs}")
                 log.debug_traceback(e)
-                raise MethodCallError("Method '%s' for type '%s' raised exception '%s' %s"
-                                      % (self.method, target.init_type, e, type(e)))
+                raise MethodCallError(f"Method '{self.method}' for type '{target.init_type}' raised exception '{e}' {type(e)}")
         elif self.fallback:
             try:
                 return self.fallback([self] + self.args, **self.kwargs)
             except Exception as e:
                 raise MethodCallError(
-                    "Method fallback '%s' for type '%s' raised exception '%s'"
-                    % (self.method, target.init_type, e)
+                    f"Method fallback '{self.method}' for type '{target.init_type}' raised exception '{e}'"
                 )
         else:
             log.debug("MethodCall.call():", target, self.method, m, type(m))
             raise MethodCallError(
-                "Method '%s' of type '%s' cannot be called"
-                % (self.method, target.init_type)
+                f"Method '{self.method}' of type '{target.init_type}' cannot be called"
             )

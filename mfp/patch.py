@@ -9,15 +9,15 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 import os
 from datetime import datetime
 
-from .processor import Processor, AsyncOutput
-from .evaluator import Evaluator
-from .scope import LexicalScope
-from .bang import Uninit, Unbound
-from .utils import TaskNibbler
-from .step_debugger import StepDebugger
+from mfp import log
 from mfp.gui.param_info import ParamInfo
 
-from mfp import log
+from .bang import Unbound, Uninit
+from .evaluator import Evaluator
+from .processor import AsyncOutput, Processor
+from .scope import LexicalScope
+from .step_debugger import StepDebugger
+from .utils import TaskNibbler
 
 
 class Patch(Processor):
@@ -258,9 +258,9 @@ class Patch(Processor):
     #############################
 
     async def trigger(self):
+        from .dsp_object import DSPObject
         from .mfp_app import MFPApp
         from .midi import MidiEvent
-        from .dsp_object import DSPObject
         from .processor import MultiOutput
 
         inlist = list(range(len(self.inlets)))
@@ -406,18 +406,20 @@ class Patch(Processor):
         except ValueError:
             pass
 
-    async def connect(self, outlet, target, inlet, show_gui=True):
+    async def connect(self, outlet, target, inlet, show_gui=True, await_gui=False):
         async def _patch_connect_retry(args):
             rv = await Processor.connect(*args)
             return rv
 
         # we may have to retry this if some outlets are made in
         # the loadbang
-        initial = await Processor.connect(self, outlet, target, inlet, show_gui)
+        initial = await Processor.connect(
+            self, outlet, target, inlet, show_gui, await_gui
+        )
         if not initial:
             Patch.task_nibbler.add_task(
                 lambda args: _patch_connect_retry(args), 20,
-                [self, outlet, target, inlet, show_gui]
+                [self, outlet, target, inlet, show_gui, await_gui]
             )
         return True
 
@@ -429,16 +431,14 @@ class Patch(Processor):
         try:
             return (self.inlet_objects[inlet].dsp_obj, 0)
         except IndexError:
-            log.error("Programming error: asked for inlet '%d' in patch %s but it has %d"
-                      % (inlet, self.name, len(self.inlet_objects)))
+            log.error(f"Programming error: asked for inlet '{inlet:d}' in patch {self.name} but it has {len(self.inlet_objects):d}")
             return (None, 0)
 
     def dsp_outlet(self, outlet):
         try:
             return (self.outlet_objects[outlet].dsp_obj, 0)
         except IndexError:
-            log.error("Programming error: asked for outlet '%d' in patch %s but it has %d"
-                      % (outlet, self.name, len(self.outlet_objects)))
+            log.error(f"Programming error: asked for outlet '{outlet:d}' in patch {self.name} but it has {len(self.outlet_objects):d}")
             return (None, 0)
 
     ############################
@@ -458,8 +458,7 @@ class Patch(Processor):
         basefile = os.path.basename(filename)
         parts = os.path.splitext(basefile)
 
-        log.debug("Patch.register_file: registering type '%s' from file '%s'"
-                  % (parts[0], filename))
+        log.debug(f"Patch.register_file: registering type '{parts[0]}' from file '{filename}'")
         MFPApp().register(parts[0], factory)
         return (parts[0], factory)
 
@@ -477,27 +476,28 @@ class Patch(Processor):
 
         if self.gui_params.get("top_level"):
             await MFPApp().gui_command.load_start()
+            try:
+                for oid, obj in list(self.objects.items()):
+                    if obj.display_type != "hidden":
+                        await obj.create_gui()
 
-            for oid, obj in list(self.objects.items()):
-                if obj.display_type != "hidden":
-                    await obj.create_gui()
-
-            for oid, obj in self.objects.items():
-                for srcport, connections in enumerate(obj.connections_out):
-                    for dstobj, dstport in connections:
-                        if (
-                            dstobj.gui_created
-                            and obj.display_type not in (
-                                "hidden", "sendvia", "sendsignalvia"
-                            )
-                            and dstobj.display_type not in (
-                                "hidden", "recvvia", "recvsignalvia"
-                            )
-                        ):
-                            await MFPApp().gui_command.connect(
-                                obj.obj_id, srcport, dstobj.obj_id, dstport
-                            )
-            await MFPApp().gui_command.load_complete()
+                for oid, obj in self.objects.items():
+                    for srcport, connections in enumerate(obj.connections_out):
+                        for dstobj, dstport in connections:
+                            if (
+                                dstobj.gui_created
+                                and obj.display_type not in (
+                                    "hidden", "sendvia", "sendsignalvia"
+                                )
+                                and dstobj.display_type not in (
+                                    "hidden", "recvvia", "recvsignalvia"
+                                )
+                            ):
+                                await MFPApp().gui_command.connect(
+                                    obj.obj_id, srcport, dstobj.obj_id, dstport
+                                )
+            finally:
+                await MFPApp().gui_command.load_complete()
             await MFPApp().gui_command.select(self.obj_id)
         else:
             await self.create_export_gui()
@@ -532,10 +532,10 @@ class Patch(Processor):
             # cdiff = difflib.context_diff(oldjson.split('\n'), newjson.split('\n'))
 
             if oldjson != newjson:
-                log.warning("Unsaved changes in '%s'" % self.name, "(%s)" % self.file_origin)
+                log.warning(f"Unsaved changes in '{self.name}'", f"({self.file_origin})")
                 return True
         elif len(self.objects):
-            log.warning("Unsaved changes in new patch '%s'" % self.name)
+            log.warning(f"Unsaved changes in new patch '{self.name}'")
             return True
         return False
 
@@ -556,7 +556,7 @@ class Patch(Processor):
 
     async def save_lv2(self, plugname, filename):
         import os.path
-        log.debug("save_lv2: %s, %s" % (plugname, filename))
+        log.debug(f"save_lv2: {plugname}, {filename}")
         plugpath = self.lv2_create_dir(plugname)
         ttlpath = os.path.join(plugpath, "manifest.ttl")
         self.lv2_write_ttl(ttlpath, plugname, filename)
@@ -663,10 +663,12 @@ class Patch(Processor):
         from .mfp_app import MFPApp
         # non-toplevel Patch means show the Export UI layer only
         await MFPApp().gui_command.load_start()
-        for oid, obj in list(self.objects.items()):
-            if self.obj_is_exportable(obj):
-                await obj.create_gui(is_export=True)
-        await MFPApp().gui_command.load_complete()
+        try:
+            for oid, obj in list(self.objects.items()):
+                if self.obj_is_exportable(obj):
+                    await obj.create_gui(is_export=True)
+        finally:
+            await MFPApp().gui_command.load_complete()
 
     async def delete(self):
         from .mfp_app import MFPApp

@@ -5,10 +5,12 @@ loadbang.py -- on-load message emitter
 Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor 
-from ..bang import Bang, Uninit 
-from ..mfp_app import MFPApp
 from mfp import log
+
+from ..bang import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class LoadBang (Processor):
     doc_tooltip_obj = "Emit a Bang message on patch load"

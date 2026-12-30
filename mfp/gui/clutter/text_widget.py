@@ -3,9 +3,10 @@ clutter/text_widget.py -- backend implementation of TextWidget for Clutter
 """
 
 from gi.repository import Clutter
+
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui.base_element import BaseElement
+from mfp.gui_main import MFPGUI
 
 from ..text_widget import TextWidget, TextWidgetImpl
 from .app_window import ClutterAppWindowImpl

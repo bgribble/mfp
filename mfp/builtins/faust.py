@@ -8,10 +8,11 @@ compiler runs.
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
-from .. import Uninit
 from mfp import log
+from mfp.processor import Processor
+
+from .. import Uninit
+from ..mfp_app import MFPApp
 
 
 class Faust(Processor):

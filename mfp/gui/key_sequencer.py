@@ -6,15 +6,15 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp import log
-from . import key_defs
 
+from . import key_defs
 from .event import (
     ButtonPressEvent,
     ButtonReleaseEvent,
     KeyPressEvent,
     KeyReleaseEvent,
     MotionEvent,
-    ScrollEvent
+    ScrollEvent,
 )
 
 
@@ -132,7 +132,7 @@ class KeySequencer (object):
                     key += event.unicode
             else:
                 log.debug("unhandled keycode", ks)
-                key += "%d" % ks
+                key += f"{ks:d}"
             return key
 
         if isinstance(event, (ButtonPressEvent, ButtonReleaseEvent)):
@@ -174,7 +174,7 @@ class KeySequencer (object):
             else:
                 for b in (1, 2, 3):
                     if b in self.mouse_buttons:
-                        key += 'M%d-' % b
+                        key += f"M{b:d}-"
                 key += 'SCROLL'
                 if event.smooth:
                     key += 'SMOOTH'

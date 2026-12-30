@@ -7,12 +7,12 @@ Copyright (c) 2010-2017 Bill Gribble <grib@billgribble.com>
 import copy
 import inspect
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
-from ..method import MethodCall
-from ..bang import Bang, Uninit
-
 from mfp import log
+
+from ..bang import Bang, Uninit
+from ..method import MethodCall
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 def get_arglist(thunk):
@@ -361,7 +361,7 @@ class PyFunc(Processor):
             self.argcount = len(arguments)
             self.doc_tooltip_inlet = []
             for v in arguments:
-                self.doc_tooltip_inlet.append("Argument %s" % v)
+                self.doc_tooltip_inlet.append(f"Argument {v}")
         else:
             self.argcount = None
             self.doc_tooltip_inlet = ["List or tuple of arguments"]
@@ -392,7 +392,7 @@ class PyAutoWrap(Processor):
                 self.doc_tooltip_obj = self.thunk.__doc__.split("\n")[0]
             self.doc_tooltip_inlet = []
             for v in arguments:
-                self.doc_tooltip_inlet.append("Argument %s" % v)
+                self.doc_tooltip_inlet.append(f"Argument {v}")
         else:
             self.argcount = 0
             self.doc_tooltip_inlet = ["List or tuple of arguments"]
@@ -530,9 +530,10 @@ def mk_cmproute(pyfunc, name, doc=None):
     MFPApp().register(name, factory)
 
 
-import operator
-import math
 import cmath
+import math
+import operator
+
 
 def make_date(args):
     import datetime

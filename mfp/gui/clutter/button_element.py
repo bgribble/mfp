@@ -5,22 +5,24 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import math
-from gi.repository import Clutter
+
 import cairo
+from gi.repository import Clutter
 
 from mfp.utils import catchall
-from ..colordb import ColorDB
-from .base_element import ClutterBaseElementImpl
+
 from ..button_element import (
-    ButtonElement,
-    ButtonElementImpl,
     BangButtonElement,
     BangButtonElementImpl,
+    ButtonElement,
+    ButtonElementImpl,
     ToggleButtonElement,
     ToggleButtonElementImpl,
     ToggleIndicatorElement,
     ToggleIndicatorElementImpl,
 )
+from ..colordb import ColorDB
+from .base_element import ClutterBaseElementImpl
 
 
 def circle(ctx, xorig, yorig, w, h):
@@ -58,8 +60,8 @@ class ClutterButtonElementImpl(ButtonElementImpl, ClutterBaseElementImpl, Button
         'padding': dict(left=8, top=6, right=8, bottom=6)
     }
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create elements
         self.texture = Clutter.Canvas.new()

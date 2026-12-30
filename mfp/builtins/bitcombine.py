@@ -6,9 +6,11 @@ Copyright (c) 2017 Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp import log
-from ..processor import Processor
-from ..mfp_app import MFPApp
+
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class BitCombine (Processor):
     doc_tooltip_obj = "Combine bits into a numeric value" 
@@ -26,7 +28,7 @@ class BitCombine (Processor):
 
         self.doc_tooltip_inlet = []
         for i in range(num_inlets): 
-            self.doc_tooltip_inlet.append("Bit %d (%s) input" % (i, 2**i)) 
+            self.doc_tooltip_inlet.append(f"Bit {i:d} ({2**i}) input") 
 
     async def trigger(self):
         if len(self.inlets) == 1 and isinstance(self.inlets[0], (list, tuple)):
@@ -55,7 +57,7 @@ class BitSplit(Processor):
 
         self.doc_tooltip_outlet = []
         for i in range(num_outlets): 
-            self.doc_tooltip_outlet.append("Bit %d (%s) output" % (i, 2**i)) 
+            self.doc_tooltip_outlet.append(f"Bit {i:d} ({2**i}) output") 
 
     async def trigger(self):
         remainder = int(self.inlets[0])

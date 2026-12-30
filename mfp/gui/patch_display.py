@@ -8,13 +8,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 from flopsy import Action, Store, mutates, reducer, saga
+
 from mfp import log
+
 from ..gui_main import MFPGUI
 from .layer import Layer
-from .param_info import ParamInfo, ListOfInt, CodeBlock, DictOfProperty
+from .param_info import CodeBlock, DictOfProperty, ListOfInt, ParamInfo
+from .undo_history import UndoScope
 
 
-class PatchDisplay(Store):
+class PatchDisplay(Store, UndoScope):
 
     display_type = "patch"
     store_attrs = {
@@ -49,6 +52,13 @@ class PatchDisplay(Store):
     @classmethod
     def build(cls, *args, **kwargs):
         return cls.get_factory()(*args, **kwargs)
+
+    @property
+    def undo_history(self):
+        manager = getattr(self.app_window, "undo_manager", None)
+        if manager is None:
+            return None
+        return manager.history_for(self)
 
     async def update(self):
         pass
@@ -93,9 +103,15 @@ class PatchDisplay(Store):
 
         for obj in sorted(all_obj, key=lambda o: o.position_z):
             new_x, new_y, new_z = obj.calc_position()
-            yield Action(obj, obj.SET_POSITION_X, dict(value=new_x))
-            yield Action(obj, obj.SET_POSITION_Y, dict(value=new_y))
-            yield Action(obj, obj.SET_POSITION_Z, dict(value=new_z))
+            yield Action(
+                obj, obj.SET_POSITION_X, dict(value=new_x, undoable=False, sync=True)
+            )
+            yield Action(
+                obj, obj.SET_POSITION_Y, dict(value=new_y, undoable=False, sync=True)
+            )
+            yield Action(
+                obj, obj.SET_POSITION_Z, dict(value=new_z, undoable=False, sync=True)
+            )
 
     @mutates('panel_mode')
     async def configure(self, params):
@@ -161,9 +177,9 @@ class PatchDisplay(Store):
         # delete connections first -- they can cross layers,
         # leading to some error conditions
         for o in conn_to_delete:
-            await o.delete(delete_obj=delete_obj)
+            await o.delete(delete_obj=delete_obj, undoable=False)
         for o in proc_to_delete:
-            await o.delete(delete_obj=delete_obj)
+            await o.delete(delete_obj=delete_obj, undoable=False)
         for layer in self.layers:
             layer.delete()
 

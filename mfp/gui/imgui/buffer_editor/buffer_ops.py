@@ -7,14 +7,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 import asyncio
 import os
 from datetime import datetime
+
 import numpy as np
-from posix_ipc import SharedMemory
 from imgui_bundle import implot
+from posix_ipc import SharedMemory
 
 from mfp import log
+from mfp.buffer_info import BufferInfo
 from mfp.gui_main import MFPGUI
 from mfp.utils import extends
-from mfp.buffer_info import BufferInfo
+
 from .buffer_editor import BufferEditor
 
 
@@ -192,8 +194,8 @@ async def buffer_trim_to_selection(self):
 
 @extends(BufferEditor)
 async def buffer_change_tempo(self, ratio, method):
-    import samplerate as rateconv
     import paulstretch
+    import samplerate as rateconv
 
     if not self.buffer_data:
         return

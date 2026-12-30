@@ -6,6 +6,7 @@ Test for collision between objects
 '''
 from math import sqrt
 
+
 def point_sqr_dist(p_1, p_2):
     p1x, p1y = p_1
     p2x, p2y = p_2

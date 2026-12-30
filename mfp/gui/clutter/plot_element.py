@@ -5,18 +5,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from datetime import datetime
+
 from gi.repository import Clutter
 
+from mfp import log
 from mfp.gui_main import MFPGUI
 from mfp.mfp_app import MFPApp
-from mfp import log
 
-from .utils import clutter_do_later
+from ..plot_element import PlotElement, PlotElementImpl
 from .base_element import ClutterBaseElementImpl
-from ..plot_element import (
-    PlotElement,
-    PlotElementImpl
-)
+from .utils import clutter_do_later
 from .xyplot.scatterplot import ScatterPlot
 from .xyplot.scopeplot import ScopePlot
 
@@ -24,8 +22,8 @@ from .xyplot.scopeplot import ScopePlot
 class ClutterPlotElementImpl(PlotElementImpl, ClutterBaseElementImpl, PlotElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # display elements
         self.rect = None

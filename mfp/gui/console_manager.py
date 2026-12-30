@@ -5,10 +5,12 @@ console.py -- Python read-eval-print console for MFP
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-from abc import ABC, abstractmethod
 import asyncio
+from abc import ABC, abstractmethod
+
 from mfp import log
 from mfp.gui_main import MFPGUI
+
 from .backend_interfaces import BackendInterface
 
 DEFAULT_PROMPT = ">>> "

@@ -5,9 +5,9 @@ p_route.py: Route inputs to an output based on "address" in first element
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from .. import Bang, Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class Route (Processor):
@@ -85,7 +85,7 @@ class Route (Processor):
         self.nomatch = len(values)
         self.doc_tooltip_outlet = [] 
         for i in range(len(values)):
-            self.doc_tooltip_outlet.append("Items matching %s" % (values[i],))
+            self.doc_tooltip_outlet.append(f"Items matching {values[i]}")
         self.doc_tooltip_outlet.append("Unmatched items")
 
     async def trigger(self):

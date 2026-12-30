@@ -7,8 +7,10 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
 import math
-from mfp.gui.colordb import ColorDB, RGBAColor
+
 from mfp import log
+from mfp.gui.colordb import ColorDB, RGBAColor
+
 
 class MarkStyle:
     SQRT_3 = 3.0 ** 0.5

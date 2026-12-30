@@ -6,10 +6,12 @@ Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
 from abc import ABCMeta, abstractmethod
+
 from carp.serializer import Serializable
+
+from ..delegate import DelegateMixin, delegatemethod
 from ..singleton import Singleton
 from .backend_interfaces import BackendInterface
-from ..delegate import DelegateMixin, delegatemethod
 
 
 class RGBAColor(Serializable):

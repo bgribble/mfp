@@ -1,6 +1,6 @@
 #! /usr/bin/env python
 
-from setuptools import setup, Extension
+from setuptools import Extension, setup
 
 setup(
     name='pluginfo',

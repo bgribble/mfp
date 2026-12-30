@@ -4,12 +4,13 @@ p_inletoutlet.py: inlet and outlet processors for patches
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor, AsyncOutput
-from ..mfp_app import MFPApp
-from .. import Uninit
+from mfp import log
 from mfp.gui.param_info import ParamInfo
 
-from mfp import log
+from .. import Uninit
+from ..mfp_app import MFPApp
+from ..processor import AsyncOutput, Processor
+
 
 class Inlet(Processor):
     doc_tooltip_obj = "Message input to patch"

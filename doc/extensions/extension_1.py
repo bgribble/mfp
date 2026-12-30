@@ -1,6 +1,7 @@
 
-from mfp.processor import Processor
 from mfp.mfp_app import MFPApp
+from mfp.processor import Processor
+
 
 class Extension1 (Processor):
     def __init__(self, init_type, init_args, patch, scope, name):

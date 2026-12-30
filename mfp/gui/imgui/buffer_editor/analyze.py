@@ -3,16 +3,19 @@ buffer_editor/analyze.py -- helpers for audio analysis
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
-import math
-import numpy as np
 import asyncio
+import math
 from threading import Thread
-import pyloudnorm
+
 import librosa
+import numpy as np
+import pyloudnorm
 
 from mfp import log
 from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
+
 
 @extends(BufferEditor)
 async def analyze_loudness(self):

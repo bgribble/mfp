@@ -1,34 +1,34 @@
 #! /usr/bin/env python
-'''
+"""
 input_manager.py: Handle keyboard and mouse input and route through input modes
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
-'''
+"""
 
 import asyncio
-from datetime import datetime, timedelta
 import inspect
+from datetime import datetime, timedelta
 
 from mfp import log
 
-from .input_mode import InputMode
-from .key_sequencer import KeySequencer
+from ..gui_main import MFPGUI
 from .event import (
-    KeyPressEvent,
-    KeyReleaseEvent,
     ButtonPressEvent,
     ButtonReleaseEvent,
+    EnterEvent,
+    KeyPressEvent,
+    KeyReleaseEvent,
+    LeaveEvent,
+    MotionEvent,
     PatchSelectEvent,
     ScrollEvent,
-    MotionEvent,
-    EnterEvent,
-    LeaveEvent,
 )
-from ..gui_main import MFPGUI
+from .input_mode import InputMode
+from .key_sequencer import KeySequencer
 
 
 class InputManager:
-    class InputNeedsRequeue (Exception):
+    class InputNeedsRequeue(Exception):
         pass
 
     def __init__(self, window):
@@ -123,9 +123,9 @@ class InputManager:
                     current_handler = handler
                     handler_rv = handler()
                     if inspect.isawaitable(handler_rv):
-                        MFPGUI().async_task(self.run_handlers(
-                            handlers, keysym, coro=handler_rv, offset=item
-                        ))
+                        MFPGUI().async_task(
+                            self.run_handlers(handlers, keysym, coro=handler_rv, offset=item)
+                        )
                         return True
                     if handler_rv:
                         return True
@@ -145,10 +145,10 @@ class InputManager:
         _, event = args
 
         keysym = None
-        if isinstance(event, (
-            KeyPressEvent, KeyReleaseEvent, ButtonPressEvent, ButtonReleaseEvent,
-            ScrollEvent
-        )):
+        if isinstance(
+            event,
+            (KeyPressEvent, KeyReleaseEvent, ButtonPressEvent, ButtonReleaseEvent, ScrollEvent),
+        ):
             try:
                 self.keyseq.process(event)
             except Exception as e:
@@ -157,15 +157,13 @@ class InputManager:
             if len(self.keyseq.sequences) > 0:
                 keysym = self.keyseq.pop()
         elif isinstance(event, PatchSelectEvent):
-            self.pointer_x, self.pointer_y = (
-                self.window.screen_to_canvas(self.pointer_ev_x, self.pointer_ev_y)
+            self.pointer_x, self.pointer_y = self.window.screen_to_canvas(
+                self.pointer_ev_x, self.pointer_ev_y
             )
         elif isinstance(event, MotionEvent):
             self.pointer_ev_x = event.x
             self.pointer_ev_y = event.y
-            self.pointer_x, self.pointer_y = (
-                self.window.screen_to_canvas(event.x, event.y)
-            )
+            self.pointer_x, self.pointer_y = self.window.screen_to_canvas(event.x, event.y)
             self.keyseq.process(event)
             if len(self.keyseq.sequences) > 0:
                 keysym = self.keyseq.pop()
@@ -173,16 +171,11 @@ class InputManager:
         elif isinstance(event, EnterEvent):
             src = event.target
             now = datetime.now()
-            if (
-                self.pointer_leave_time is not None
-                and (now - self.pointer_leave_time) > timedelta(milliseconds=100)
+            if self.pointer_leave_time is not None and (now - self.pointer_leave_time) > timedelta(
+                milliseconds=100
             ):
                 self.window.grab_focus()
-            if (
-                src
-                and src != self.window
-                and self.window.object_visible(src)
-            ):
+            if src and src != self.window and self.window.object_visible(src):
                 self.pointer_obj = src
                 self.pointer_obj_time = now
 
@@ -198,7 +191,7 @@ class InputManager:
 
         return self.handle_keysym(keysym)
 
-    def global_binding(self, key, action, helptext=''):
+    def global_binding(self, key, action, helptext=""):
         self.global_mode.bind(key, action, helptext)
 
     def set_major_mode(self, mode):
@@ -288,18 +281,38 @@ class InputManager:
         if do_enable:
             mode.enable()
 
+    def _remove_minor_mode_cache(self, mode):
+        for zone, modes in self.window.zone_modes.items():
+            mode_global, mode_major, modes_minor = modes
+            if mode in modes_minor:
+                modes_minor.remove(mode)
+
     def disable_minor_mode(self, mode, clear_cache=True):
         if mode not in self.minor_modes:
             return
 
         if clear_cache:
-            new_cache = {}
-            for zone, modes in self.window.zone_modes.items():
-                mode_global, mode_major, modes_minor = modes
-                if mode in modes_minor:
-                    modes_minor.remove(mode)
+            self._remove_minor_mode_cache(mode)
 
         cb = mode.disable()
+        if inspect.isawaitable(cb):
+            MFPGUI().async_task(cb)
+        self.minor_modes.remove(mode)
+        self.window.display_bindings()
+
+    def suspend_minor_mode(self, mode, clear_cache=True):
+        """Remove a minor mode from the active stack for a zone change.
+
+        Unlike disable_minor_mode, this lets modes override suspend() to keep
+        in-progress state alive until the zone is restored.
+        """
+        if mode not in self.minor_modes:
+            return
+
+        if clear_cache:
+            self._remove_minor_mode_cache(mode)
+
+        cb = mode.suspend()
         if inspect.isawaitable(cb):
             MFPGUI().async_task(cb)
         self.minor_modes.remove(mode)
@@ -311,12 +324,15 @@ class InputManager:
     def _wrap_handler(self, func, mode):
         def inner(*args, **kwargs):
             named_args = [
-                vname for vname, p in inspect.signature(func).parameters.items()
-                if p.kind in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+                vname
+                for vname, p in inspect.signature(func).parameters.items()
+                if p.kind
+                in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
             ]
             if len(named_args) > 0:
                 return func(mode)
             return func()
+
         return inner
 
     def get_handlers_unwrapped(self, keysym):

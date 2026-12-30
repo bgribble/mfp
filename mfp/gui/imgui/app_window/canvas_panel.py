@@ -6,14 +6,16 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 import math
 from datetime import datetime
 
-from imgui_bundle import imgui, imgui_node_editor as nedit, ImVec4
+from imgui_bundle import ImVec4, imgui
+from imgui_bundle import imgui_node_editor as nedit
+
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui.base_element import BaseElement
 from mfp.gui.colordb import ColorDB
-from mfp.gui.text_widget import TextWidget
 from mfp.gui.connection_element import ConnectionElement
 from mfp.gui.modes.patch_edit import PatchEditMode
+from mfp.gui.text_widget import TextWidget
+from mfp.gui_main import MFPGUI
 
 from . import menu_bar
 
@@ -124,6 +126,11 @@ def render_tile(app_window, patch, num_patches):
             imgui.WindowFlags_.no_collapse
             | imgui.WindowFlags_.no_move
             | (imgui.WindowFlags_.no_resize if num_patches == 1 else 0)
+            | (
+                imgui.WindowFlags_.no_bring_to_front_on_focus
+                if app_window.inspector is not None
+                else 0
+            )
         ),
     )
 

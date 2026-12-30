@@ -5,10 +5,9 @@ p_snap.py: Grab a single sample from the block
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
+from .. import Bang, Uninit, log
 from ..mfp_app import MFPApp
-from .. import Bang, Uninit
-from .. import log
+from ..processor import Processor
 
 
 class Snap(Processor):
@@ -52,7 +51,7 @@ class Snap(Processor):
                 try:
                     await self.dsp_setparam(param, float(val))
                 except Exception as e:
-                    import traceback 
+                    import traceback
                     tb = traceback.format_exc()
                     log.debug("snap~: Error setting param", param, "to", type(val), str(val))
                     log.debug("snap~: Exception:", str(e))

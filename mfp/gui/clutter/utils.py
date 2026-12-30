@@ -1,5 +1,6 @@
 from mfp import log
 
+
 def _callback_wrapper(thunk):
     try:
         return thunk()

@@ -5,9 +5,10 @@ radiogroup.py: Manage state of a set of radio buttons
 Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
+
 
 class RGForceFalse (object):
     pass
@@ -40,8 +41,8 @@ class RadioGroup (Processor):
         self.doc_tooltip_outlet = []
 
         for i in range(num_inlets):
-            self.doc_tooltip_inlet.append("Button %(port_num)d input")
-            self.doc_tooltip_outlet.append("Button %(port_num)d output")
+            self.doc_tooltip_inlet.append(f"Button {i} input")
+            self.doc_tooltip_outlet.append(f"Button {i} output")
 
         Processor.__init__(self, num_inlets, num_inlets+1,
                            init_type, init_args, patch, scope, name, defs)

@@ -6,8 +6,9 @@ Copyright (c) 2018 Bill Gribble <grib@billgribble.com>
 '''
 
 from mfp.processor import Processor
-from ..mfp_app import MFPApp
+
 from .. import Bang, Uninit
+from ..mfp_app import MFPApp
 
 
 class PulseSel(Processor):

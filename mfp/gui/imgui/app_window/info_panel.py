@@ -5,22 +5,26 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 from datetime import datetime
-from imgui_bundle import imgui, imgui_color_text_edit as ed
+
+from flopsy.store import Store
+from imgui_bundle import imgui
+from imgui_bundle import imgui_color_text_edit as ed
+
 from mfp import log
-from mfp.gui_main import MFPGUI
 from mfp.gui import image_utils
-from mfp.gui.colordb import ColorDB, RGBAColor
 from mfp.gui.base_element import BaseElement
+from mfp.gui.colordb import ColorDB, RGBAColor
 from mfp.gui.param_info import (
-    ParamInfo,
     BitArray,
+    CodeBlock,
+    DictOfProperty,
+    DictOfRGBAColor,
     ListOfInt,
     ListOfPairs,
-    DictOfRGBAColor,
-    DictOfProperty,
+    ParamInfo,
     PyLiteral,
-    CodeBlock,
 )
+from mfp.gui_main import MFPGUI
 
 single_params = [
     'obj_type',
@@ -46,6 +50,19 @@ any_params = [
 
 TAB_PADDING_X = 12
 TAB_PADDING_Y = 4
+
+
+async def apply_setter(app_window, elem, param, value):
+    """Apply one info-panel setter, keeping derived saga changes in the same undo step."""
+    ptype = getattr(elem, "store_attrs", {}).get(param)
+    label = f"Set {ptype.label}" if ptype and getattr(ptype, "label", None) else None
+    manager = getattr(app_window, "undo_manager", None)
+    if manager is None:
+        await elem.dispatch_setter(param, value)
+        return
+    async with manager.atom(label, scope=elem):
+        await elem.dispatch_setter(param, value)
+        await Store.drain_tasks()
 
 
 def render_code_editor(app_window, param_name, param_type, param_value, target):
@@ -80,7 +97,7 @@ def render_code_editor(app_window, param_name, param_type, param_value, target):
         new_val["body"] = editor.get_text()
         new_val["lang"] = "python"
         new_val["errorinfo"] = None
-        MFPGUI().async_task(target.dispatch_setter(param_name, new_val))
+        MFPGUI().async_task(apply_setter(app_window, target, param_name, new_val))
     imgui.same_line()
 
     if imgui.button("Revert"):
@@ -760,6 +777,15 @@ def render_patch_tab(app_window):
     imgui.end_group()
 
 
+async def apply_multi_setters(app_window, param, updates, label):
+    if not updates:
+        return
+    async with app_window.undo_manager.atom(label, scope=updates[0][0]):
+        for elem, value in updates:
+            await elem.dispatch_setter(param, value)
+        await Store.drain_tasks()
+
+
 def render_object_tab(app_window):
     ######################
     # a little padding
@@ -776,7 +802,7 @@ def render_object_tab(app_window):
             pvalue = getattr(sel, param)
             newval = render_param(app_window, param, ptype, pvalue, sel)
             if newval != pvalue:
-                MFPGUI().async_task(sel.dispatch_setter(param, newval))
+                MFPGUI().async_task(apply_setter(app_window, sel, param, newval))
     for param in any_params:
         ptype = BaseElement.store_attrs.get(param)
         if len(app_window.selected) == 1:
@@ -784,7 +810,7 @@ def render_object_tab(app_window):
             pvalue = getattr(sel, param)
             newval = render_param(app_window, param, ptype, pvalue, sel)
             if newval != pvalue:
-                MFPGUI().async_task(sel.dispatch_setter(param, newval))
+                MFPGUI().async_task(apply_setter(app_window, sel, param, newval))
         elif len(app_window.selected) > 1:
             min_val = min(
                 getattr(elem, param) for elem in app_window.selected
@@ -792,11 +818,14 @@ def render_object_tab(app_window):
             new_val = render_param(app_window, param, ptype, min_val)
             if min_val != new_val:
                 delta = new_val - min_val
-                for elem in app_window.selected:
-                    old_val = getattr(elem, param)
-                    MFPGUI().async_task(
-                        elem.dispatch_setter(param, old_val + delta)
-                    )
+                updates = [
+                    (elem, getattr(elem, param) + delta)
+                    for elem in app_window.selected
+                ]
+                label = f"Set {getattr(ptype, 'label', param)}"
+                MFPGUI().async_task(
+                    apply_multi_setters(app_window, param, updates, label)
+                )
     imgui.end_group()
 
 
@@ -818,7 +847,7 @@ def render_params_tab(app_window, param_list):
         pvalue = getattr(sel, param)
         newval = render_param(app_window, param, ptype, pvalue, sel)
         if newval != pvalue:
-            MFPGUI().async_task(sel.dispatch_setter(param, newval))
+            MFPGUI().async_task(apply_setter(app_window, sel, param, newval))
 
     imgui.end_group()
 
@@ -963,7 +992,7 @@ def render_style_tab(app_window):
                 imgui.end_tab_item()
 
         if style is not None and style_changed:
-            MFPGUI().async_task(sel.dispatch_setter('style', style))
+            MFPGUI().async_task(apply_setter(app_window, sel, 'style', style))
 
         imgui.end_tab_bar()
 

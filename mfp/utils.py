@@ -7,18 +7,19 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import asyncio
-import inspect
 import cProfile
+import inspect
 import threading
 from collections import defaultdict
-from threading import Thread, Lock
-from mfp import log
 from datetime import datetime, timedelta
+from threading import Lock, Thread
+
+from mfp import log
 
 
 def homepath(fn):
-    import os.path
     import os
+    import os.path
     return os.path.join(os.environ.get("HOME", "~"), fn)
 
 
@@ -54,8 +55,8 @@ def joinpath(elts):
 
 
 def find_file_in_path(filename, pathspec):
-    import os.path
     import os
+    import os.path
     searchdirs = splitpath(pathspec)
     for d in searchdirs:
         path = os.path.join(d, filename)
@@ -80,7 +81,7 @@ def logcall(func):
     def wrapper(*args, **kwargs):
         from mfp import log
         if "log" not in func.__name__:
-            log.debug("called: %s.%s (%s)" % (type(args[0]).__name__, func.__name__, args[0]))
+            log.debug(f"called: {type(args[0]).__name__}.{func.__name__} ({args[0]})")
         return func(*args, **kwargs)
 
     return wrapper
@@ -375,7 +376,7 @@ def log_monitor(message, log_module, debug=False):
         if "Process error" in message:
             log.error("JACK: " + message, module=log_module)
     elif debug and len(message):
-        log.debug("%s " % log_module, message)
+        log.debug(f"{log_module} ", message)
 
 
 class AsyncTaskManager:
@@ -458,6 +459,7 @@ class AsyncExecMonitor:
 
     async def start(self):
         import shutil
+
         from mfp import log
 
         execfile = shutil.which(self.exec_file)

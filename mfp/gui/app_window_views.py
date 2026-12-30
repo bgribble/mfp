@@ -4,13 +4,14 @@ app_window_views.py -- manage object and layer views
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from mfp.gui_main import MFPGUI
 from mfp import log
+from mfp.gui_main import MFPGUI
+
 from ..utils import extends
 from .app_window import AppWindow
 from .base_element import BaseElement
-from .patch_display import PatchDisplay
 from .layer import Layer
+from .patch_display import PatchDisplay
 
 
 @extends(AppWindow)
@@ -19,7 +20,7 @@ def init_object_view(self):
         if isinstance(o, BaseElement):
             return o.obj_name
         if isinstance(o, PatchDisplay):
-            return "%s (%s)" % (o.obj_name, o.context_name)
+            return f"{o.obj_name} ({o.context_name})"
         if isinstance(o, tuple):
             return o[0]
         return ""
@@ -75,16 +76,16 @@ def init_object_view(self):
 def init_layer_view(self):
     def get_sortname(o):
         if isinstance(o, Layer):
-            return o.patch.obj_name + ':%04d' % o.patch.layers.index(o)
+            return o.patch.obj_name + f":{o.patch.layers.index(o):04d}"
         if isinstance(o, PatchDisplay):
-            return "%s (%s)" % (o.obj_name, o.context_name)
+            return f"{o.obj_name} ({o.context_name})"
         return ""
 
     def get_layer_name(o):
         if isinstance(o, Layer):
             return o.name
         if isinstance(o, PatchDisplay):
-            return "%s (%s)" % (o.obj_name, o.context_name)
+            return f"{o.obj_name} ({o.context_name})"
         return ""
 
     def get_layer_scopename(o):

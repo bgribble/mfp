@@ -4,10 +4,11 @@ patch_clonescope.py: methods for cloning a scope within a patch
 (aka hygienic subpatch copying)
 '''
 
-from .utils import extends
-from .patch import Patch
 from . import log
 from .bang import Uninit
+from .patch import Patch
+from .utils import extends
+
 
 @extends(Patch)
 async def clonescope(self, scopename, num_copies, **kwargs):
@@ -78,8 +79,7 @@ async def clonescope(self, scopename, num_copies, **kwargs):
         obj_copied = {}
         obj_idmap = {}
 
-        fmt = "%%s_%%0%dd" % cdigits
-        newscope = self.add_scope(fmt % (basename, copynum + ccount))
+        newscope = self.add_scope(f"{basename}_{copynum + ccount:0{cdigits}d}")
         newscope.clonenum = copynum + 1
 
         if grid[0] and not grid[1]:

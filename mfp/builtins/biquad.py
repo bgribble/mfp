@@ -5,11 +5,14 @@ biquad.py: Biquad filter implementation
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
-from mfp.processor import Processor
-from ..mfp_app import MFPApp
-from mfp import log
 import math
+
+from mfp import log
+from mfp.processor import Processor
+
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+
 
 class Biquad(Processor):
     doc_tooltip_obj = "Biquad filter (5-parameter normalized form)"
@@ -77,7 +80,7 @@ def bq_bandpass(freq, q):
     return params
 
 class BiquadWrapper(Processor):
-    doc_tooltip_obj = "%s filter (biquad implementation)"
+    doc_tooltip_obj = "biquad filter (biquad implementation)"
     doc_tooltip_inlet = ["Signal in",
                          "Frequency of interest (default: initarg 0)",
                          "Q (filter steepness) (default: initarg 1)"]
@@ -125,7 +128,7 @@ class BiquadWrapper(Processor):
 def mk_biquad(thunk, filter_name):
     def factory(init_type, init_args, patch, scope, name, defs=None):
         bq = BiquadWrapper(thunk, init_type, init_args, patch, scope, name, defs)
-        bq.doc_tooltip_obj = BiquadWrapper.doc_tooltip_obj % filter_name
+        bq.doc_tooltip_obj = f"{filter_name} filter (biquad implementation)"
         return bq
 
     return factory

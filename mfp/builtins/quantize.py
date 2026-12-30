@@ -5,11 +5,9 @@ quantize.py: Quantize a note number to a scale
 Copyright (c) Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
+from .. import Bang, Uninit, midi, scale
 from ..mfp_app import MFPApp
-from .. import Bang, Uninit
-from .. import scale
-from .. import midi
+from ..processor import Processor
 
 
 class Quantize(Processor):

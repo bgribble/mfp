@@ -8,6 +8,7 @@ Copyright (c) 2010 Bill Gribble <grib@billgribble.com>
 
 import threading
 
+
 class SingletonMeta (type):
     def __init__(self, clsname, baseclasses, clsdict):
         self._singleton_lock = threading.RLock()

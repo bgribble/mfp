@@ -4,24 +4,23 @@ imgui/plot_element.py -- imgui backend for x/y plot elements, using implot
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from datetime import datetime
 import asyncio
 import os
+from datetime import datetime
 
-from flopsy import mutates, saga
 import numpy as np
+from flopsy import mutates
+from imgui_bundle import ImVec4, imgui, implot
+from imgui_bundle import imgui_node_editor as nedit
 from posix_ipc import SharedMemory
 
-from imgui_bundle import imgui_node_editor as nedit, ImVec4, implot, imgui
-from mfp.gui_main import MFPGUI
 from mfp import log
 from mfp.gui.colordb import ColorDB
 from mfp.gui.modes.table_control import TableControlMode
+from mfp.gui_main import MFPGUI
+
+from ..plot_element import PlotElement, PlotElementImpl
 from .base_element import ImguiBaseElementImpl
-from ..plot_element import (
-    PlotElement,
-    PlotElementImpl
-)
 
 
 def find_data_bounds(data_array, point_accessor):
@@ -61,8 +60,8 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
     backend_name = "imgui"
     FLOAT_SIZE = 4
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create display
         width = self.INIT_WIDTH + self.WIDTH_PAD
@@ -105,12 +104,8 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
     async def set_size(self, width, height, **kwargs):
         await super().set_size(width, height, **kwargs)
 
-    @saga('x_min', 'x_max', 'y_min', 'y_max')
-    async def on_bounds_update(self, action, state_diff, previous):
-        self.send_params()
-
     # methods useful for interaction
-    @mutates('x_min', 'x_max', 'y_min', 'y_max')
+    @mutates('x_min', 'x_max', 'y_min', 'y_max', undoable=False, sync=False)
     def set_bounds(self, x_min, y_min, x_max, y_max):
         if x_min is not None and x_min != self.x_min:
             self.x_min = x_min
@@ -135,7 +130,7 @@ class ImguiPlotElementImpl(PlotElementImpl, ImguiBaseElementImpl, PlotElement):
 
         return spec
 
-    @mutates('position_x', 'position_y', 'width', 'height')
+    @mutates('position_x', 'position_y', 'width', 'height', undoable=False, sync=False)
     def render(self):
         """
         plot element

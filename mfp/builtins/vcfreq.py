@@ -5,9 +5,9 @@ vcfreq.py: Convert frequency to V/oct signal
 Copyright (c) 2020 Bill Gribble <grib@billgribble.com>
 '''
 
-from ..processor import Processor
-from ..mfp_app import MFPApp
 from ..bang import Uninit
+from ..mfp_app import MFPApp
+from ..processor import Processor
 
 
 class VCFreq(Processor):

@@ -19,6 +19,12 @@ I'm working on documentation but there are some really neat
 features that aren't yet documented so here's just a quick
 preview. These are all in the `master` branch.
 
+
+* **Undo/redo v1.** This is just bread and butter stuff, I know, but
+  I didn't build robust undo into MFP from the beginning so it's
+  been sort of an odyssey to add it. C-z to undo, C-Z to redo; 
+  history is per-patch and in-memory only (does not persist with save).
+  v1 does not support undo for the buffer editor; that's next.
 * **Sample/waveform editor for buffer~.** C-b now opens a new
   mini-app in the Log/Console zone. It's a basic wave editor that
   operates on any open `[buffer~]` objects. You can

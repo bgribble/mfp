@@ -6,13 +6,14 @@ Helper methods for patch window selection
 Copyright (c) 2012-2013 Bill Gribble <grib@billgribble.com>
 '''
 
+from mfp import log
+
+from ..gui_main import MFPGUI
 from ..utils import extends
 from .app_window import AppWindow
 from .base_element import BaseElement
 from .connection_element import ConnectionElement
 from .modes.select_mru import SelectMRUMode
-from ..gui_main import MFPGUI
-from mfp import log
 
 
 @extends(AppWindow)
@@ -65,7 +66,11 @@ async def patch_close(self, patch=None, delete_obj=True, allow_quit=True):
         self.patch_select_next()
         if p in self.patches:
             self.patches.remove(p)
-        await p.delete(delete_obj=delete_obj)
+        with self.undo_manager.suppress():
+            try:
+                await p.delete(delete_obj=delete_obj)
+            finally:
+                self.undo_manager.drop_scope(p)
     else:
         log.debug("Cannot close window. Close UI via plugin host Edit button")
 
@@ -234,14 +239,19 @@ async def select_mru(self):
 
 @extends(AppWindow)
 async def move_selected(self, dx, dy):
-    for obj in self.selected:
-        if obj.editable and obj.display_type != 'connection':
-            await obj.move(
-                obj.position_x + dx * self.selected_patch.display_info.view_zoom,
-                obj.position_y + dy * self.selected_patch.display_info.view_zoom
-            )
-            if obj.obj_id is not None:
-                obj.send_params()
+    targets = [
+        obj for obj in self.selected
+        if obj.editable and obj.display_type != 'connection'
+    ]
+    if targets and (dx != 0 or dy != 0):
+        async with self.undo_manager.atom("Move selection", scope=self.selected_patch):
+            for obj in targets:
+                await obj.move(
+                    obj.position_x + dx * self.selected_patch.display_info.view_zoom,
+                    obj.position_y + dy * self.selected_patch.display_info.view_zoom
+                )
+                if obj.obj_id is not None:
+                    obj.request_sync()
     if self.selected:
         return True
     else:
@@ -252,9 +262,11 @@ async def move_selected(self, dx, dy):
 async def delete_selected(self):
     olist = [*self.selected]
     await self.unselect_all()
-    for o in olist:
-        if o.editable:
-            await o.delete()
+    targets = [o for o in olist if o.editable]
+    if targets:
+        async with self.undo_manager.atom("Delete selection", scope=self.selected_patch):
+            for o in targets:
+                await o.delete()
     return True
 
 

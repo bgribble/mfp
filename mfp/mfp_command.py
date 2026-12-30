@@ -5,12 +5,14 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
 import json
+
 from carp.service import apiclass, noresp
 
 from mfp import log
+
 from .bang import Bang, Unbound
-from .patch import Patch
 from .method import MethodCall
+from .patch import Patch
 from .processor import Processor
 
 
@@ -47,23 +49,23 @@ class MFPCommand:
             return True
         return False
 
-    def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
+    def connect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port, show_gui=True):
         from .mfp_app import MFPApp
         obj_1 = MFPApp().recall(obj_1_id)
         obj_2 = MFPApp().recall(obj_2_id)
         if isinstance(obj_1, Processor) and isinstance(obj_2, Processor):
-            return obj_1.connect(obj_1_port, obj_2, obj_2_port)
+            return obj_1.connect(obj_1_port, obj_2, obj_2_port, show_gui=show_gui)
         else:
             log.debug(f"[connect] can't connect {obj_1} {obj_1_id}:{obj_1_port} --> {obj_2} {obj_2_id}:{obj_2_port}")
         return None
 
-    def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port):
+    def disconnect(self, obj_1_id, obj_1_port, obj_2_id, obj_2_port, show_gui=True):
         from .mfp_app import MFPApp
         obj_1 = MFPApp().recall(obj_1_id)
         obj_2 = MFPApp().recall(obj_2_id)
 
         if isinstance(obj_1, Processor) and isinstance(obj_2, Processor):
-            return obj_1.disconnect(obj_1_port, obj_2, obj_2_port)
+            return obj_1.disconnect(obj_1_port, obj_2, obj_2_port, show_gui=show_gui)
         else:
             log.debug(f"[disconnect] can't disconnect {obj_1} {obj_1_id}:{obj_1_port} --> {obj_2} {obj_2_id}:{obj_2_port}")
         return None
@@ -123,7 +125,7 @@ class MFPCommand:
         obj = MFPApp().recall(obj_id)
         if isinstance(obj, Processor):
             await obj.send(
-                MethodCall("add_output", port, from_lv2(event)),
+                MethodCall("add_output", port, from_lv2(data)),
                 port
             )
         return True
@@ -220,8 +222,8 @@ class MFPCommand:
             return ''
 
     def get_buffer_info(self):
-        from mfp.builtins.buffer import Buffer
         from mfp.buffer_info import BufferInfo
+        from mfp.builtins.buffer import Buffer
         response = []
         for shm_id, buf in Buffer.registry.items():
             response.append(dict(
@@ -274,6 +276,9 @@ class MFPCommand:
     def rename_obj(self, obj_id, new_name):
         from .mfp_app import MFPApp
         obj = MFPApp().recall(obj_id)
+        if not isinstance(obj, Processor):
+            log.debug(f"Cannot find object for {obj_id} to rename to {new_name}")
+            return
         obj.rename(new_name)
 
     @noresp
@@ -282,7 +287,7 @@ class MFPCommand:
         obj = MFPApp().recall(obj_id)
 
         if obj is None or isinstance(obj, MFPApp):
-            log.debug("Cannot find object for %s to set scope to %s" % (obj_id, scope_name))
+            log.debug(f"Cannot find object for {obj_id} to set scope to {scope_name}")
             return
 
         scope = obj.patch.scopes.get(scope_name)
@@ -307,8 +312,7 @@ class MFPCommand:
         from .mfp_app import MFPApp
         patch = MFPApp().objects.get(obj_id)
         if not isinstance(patch, Patch):
-            log.warning("show_editor: error: obj_id=%s, obj=%s is not a patch"
-                        % (obj_id, patch))
+            log.warning(f"show_editor: error: obj_id={obj_id}, obj={patch} is not a patch")
         elif show:
             await patch.create_gui()
         else:
@@ -334,25 +338,26 @@ class MFPCommand:
         from .mfp_app import MFPApp
         return MFPApp().clipboard_copy(pointer_pos, objlist)
 
-    def clipboard_paste(self, json_txt, patch_id, scope_name, mode):
+    def clipboard_paste(self, json_txt, patch_id, scope_name, mode, layer_name=None):
         from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         scope = patch.scopes.get(scope_name)
-        return MFPApp().clipboard_paste(json_txt, patch, scope, mode)
+        return MFPApp().clipboard_paste(
+            json_txt, patch, scope, mode, layer_name=layer_name
+        )
 
     def open_context(self, node_id, context_id, owner_pid, samplerate):
         from .dsp_object import DSPContext
         from .mfp_app import MFPApp
         try:
-            exec_name = open("/proc/%d/cmdline" % owner_pid, "r").read().split("\x00")[0]
+            exec_name = open(f"/proc/{owner_pid:d}/cmdline", "r").read().split("\x00")[0]
             ctxt_name = f"{exec_name.split('/')[-1]}_{owner_pid}_{context_id}"
             log.debug(f"open_context: new context, name={ctxt_name}")
         except Exception:
             ctxt_name = ""
 
         if MFPApp().samplerate != samplerate:
-            log.debug("open_context: samplerate changing from %d to %d" %
-                      (MFPApp().samplerate, samplerate))
+            log.debug(f"open_context: samplerate changing from {MFPApp().samplerate:d} to {samplerate:d}")
             MFPApp().samplerate = samplerate
 
         if DSPContext.create(node_id, context_id, ctxt_name):
@@ -361,8 +366,8 @@ class MFPCommand:
         return False
 
     async def load_context(self, file_name, node_id, context_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPContext
+        from .mfp_app import MFPApp
         log.debug(f"load_context: loading {file_name} in context node={node_id} ctxt_id={context_id}")
         ctxt = DSPContext.lookup(node_id, context_id)
         patch = await MFPApp().open_file(file_name, ctxt, False)
@@ -372,8 +377,8 @@ class MFPCommand:
         return patch.obj_id
 
     async def close_context(self, node_id, context_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPContext
+        from .mfp_app import MFPApp
         ctxt = DSPContext.lookup(node_id, context_id)
 
         to_delete = []
@@ -392,8 +397,8 @@ class MFPCommand:
             return None
 
     async def freewheel(self, patch_id, num_frames):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPObject
+        from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         dsp_factory = await MFPApp().rpc_host.require(
             DSPObject, host_id=patch.context.node_id
@@ -402,8 +407,8 @@ class MFPCommand:
         await dsp_factory.freewheel(patch_id, context_id, num_frames)
 
     async def dsp_load(self, patch_id):
-        from .mfp_app import MFPApp
         from .dsp_object import DSPObject
+        from .mfp_app import MFPApp
         patch = MFPApp().recall(patch_id)
         if not patch or not MFPApp().rpc_host:
             return 0

@@ -3,10 +3,11 @@ from datetime import datetime
 
 from imgui_bundle import imgui
 
+from mfp import log
 from mfp.gui import image_utils
 from mfp.gui.colordb import ColorDB
 from mfp.gui.modes.console_mode import ConsoleMode
-from mfp import log
+
 
 def filter_logs(filter_text, raw_log):
     filtered = []

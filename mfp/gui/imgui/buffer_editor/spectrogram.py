@@ -1,9 +1,11 @@
 
 import math
+
 import numpy as np
 
 from mfp import log
 from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
 
 

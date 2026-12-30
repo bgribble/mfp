@@ -6,23 +6,25 @@ Copyright (c) Bill Gribble <grib@billgribble.com>
 
 import math
 from datetime import datetime
-from imgui_bundle import imgui, imgui_node_editor as nedit
-from flopsy import mutates
+
+from flopsy import mutates, reducer
+from imgui_bundle import imgui
+from imgui_bundle import imgui_node_editor as nedit
 
 from mfp import log
-from mfp.gui_main import MFPGUI
-from mfp.gui.event import EnterEvent, LeaveEvent
 from mfp.gui.base_element import BaseElement, BaseElementImpl
-from ..colordb import ColorDB
-from .app_window.menu_bar import load_menupaths, add_menu_items
+from mfp.gui.event import EnterEvent, LeaveEvent
+from mfp.gui_main import MFPGUI
 
+from ..colordb import ColorDB
+from .app_window.menu_bar import add_menu_items, load_menupaths
 
 jump_logline = None
 
 class ImguiBaseElementImpl(BaseElementImpl):
     backend_name = "imgui"
 
-    def __init__(self, window, x, y):
+    def __init__(self, window, x, y, **kwargs):
         # instance vars that are actually declared in BaseElement
         if not hasattr(self, 'app_window'):
             self.app_window = None
@@ -67,7 +69,7 @@ class ImguiBaseElementImpl(BaseElementImpl):
         # data for code editor
         self.imgui_code_editor = None
 
-        super().__init__(window, x, y)
+        super().__init__(window, x, y, **kwargs)
 
     def select(self):
         self.selection_set = True
@@ -439,7 +441,7 @@ class ImguiBaseElementImpl(BaseElementImpl):
             if ec > 9:
                 ec = "!"
             elif ec > 0:
-                ec = "%d" % ec
+                ec = f"{ec:d}"
             if ec:
                 self.badge_current = (ec, self.get_color('badge-error-color'))
                 tagged = True

@@ -1,5 +1,7 @@
-from .singleton import Singleton
 from carp.serializer import Serializable
+
+from .singleton import Singleton
+
 
 class BangType (Serializable, Singleton):
     def __repr__(self):

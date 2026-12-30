@@ -10,13 +10,14 @@ OBSOLETE: This is not compatible with nose2 unfortunately.
 '''
 
 import logging
-import sys, os
-from nose.plugins.base import Plugin
-from nose.util import tolist
+import os
 import re
+import sys
 from datetime import datetime
 from unittest import TestCase
 
+from nose.plugins.base import Plugin
+from nose.util import tolist
 
 log = logging.getLogger('nose.plugins')
 
@@ -41,7 +42,7 @@ class DynLibTestCase (TestCase):
             self.expected = 2
 
         TestCase.__init__(self)
-        self._testMethodDoc = '%s:%s' % (libname.split('/')[-1], funcname)
+        self._testMethodDoc = f"{libname.split('/')[-1]}:{funcname}"
 
     def runTest(self):
         import subprocess

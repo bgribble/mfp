@@ -8,9 +8,11 @@ Copyright (c) 2013 Bill Gribble <grib@billgribble.com>
 '''
 
 import inspect
-from gi.repository import Gtk, GObject
-from mfp.gui_main import MFPGUI
+
+from gi.repository import GObject, Gtk
+
 from mfp import log
+from mfp.gui_main import MFPGUI
 
 
 class TreeDisplay (object):

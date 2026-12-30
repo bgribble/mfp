@@ -4,12 +4,14 @@ Toolbar render method for buffer editor
 
 import locale
 from datetime import datetime
+
 from imgui_bundle import imgui
 
 from mfp import log
-from mfp.utils import extends
 from mfp.gui import image_utils
 from mfp.gui.colordb import ColorDB
+from mfp.utils import extends
+
 from .buffer_editor import BufferEditor
 
 locale.setlocale(locale.LC_NUMERIC, "")
@@ -31,7 +33,8 @@ def fmt_time(ttime, units):
 
 
 def unfmt_time(strtime, units):
-    import re, locale
+    import locale
+    import re
     if units == BufferEditor.SECONDS:
         matches = re.match(r"^(-)?([0-9]+):([0-9.,]+)$", strtime)
         try:
@@ -49,6 +52,7 @@ def unfmt_time(strtime, units):
 @extends(BufferEditor)
 def render_toolbar(self):
     from mfp.gui_main import MFPGUI
+
     from . import menu_button
 
     line_height = imgui.get_text_line_height()

@@ -1,7 +1,7 @@
 
 from gi.repository import Gtk
-from ..console_manager import ConsoleManager, ConsoleManagerImpl
 
+from ..console_manager import ConsoleManager, ConsoleManagerImpl
 from ..key_defs import *  # noqa
 
 

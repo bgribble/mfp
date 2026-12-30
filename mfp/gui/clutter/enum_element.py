@@ -4,23 +4,21 @@ clutter/enum_element.py -- clutter backend for numeric/enumerated elements
 Copyright (c) Bill Gribble <grib@billgribble.com>
 """
 
-from gi.repository import Clutter
 import cairo
+from gi.repository import Clutter
+
+from mfp.gui.base_element import BaseElement
 
 from ..colordb import ColorDB
-from mfp.gui.base_element import BaseElement
+from ..enum_element import EnumElement, EnumElementImpl
 from .base_element import ClutterBaseElementImpl
-from ..enum_element import (
-    EnumElement,
-    EnumElementImpl
-)
 
 
 class ClutterEnumElementImpl(EnumElementImpl, ClutterBaseElementImpl, EnumElement):
     backend_name = "clutter"
 
-    def __init__(self, window, x, y):
-        super().__init__(window, x, y)
+    def __init__(self, window, x, y, **kwargs):
+        super().__init__(window, x, y, **kwargs)
 
         # create elements
         self.texture = Clutter.Canvas.new()

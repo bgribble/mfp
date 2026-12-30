@@ -7,9 +7,10 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import simplejson as json
+
+from . import log
 from .patch import Patch
 from .utils import extends
-from . import log
 
 
 def _dumb_load(ctor, values):
@@ -37,13 +38,14 @@ def ext_encode(klass):
 
 
 class ExtendedEncoder (json.JSONEncoder):
+    from datetime import date, datetime
+
     from .bang import BangType, UninitType
+    from .buffer_info import BufferInfo
     from .evaluator import LazyExpr
     from .gui.colordb import RGBAColor
     from .gui.ticks import ScaleType
-    from .buffer_info import BufferInfo
     from .method import MethodCall
-    from datetime import datetime, date
 
     DICTTYPES = {
         '__BangType__': BangType,
@@ -72,11 +74,11 @@ class ExtendedEncoder (json.JSONEncoder):
 
     def default(self, obj):
         if isinstance(obj, tuple([t[0] for t in ExtendedEncoder.ATTRTYPES.values()])):
-            key = "__%s__" % obj.__class__.__name__
+            key = f"__{obj.__class__.__name__}__"
             attrs = ExtendedEncoder.ATTRTYPES.get(key)[1]
             return {key: {a: getattr(obj, a) for a in attrs}}
         elif isinstance(obj, tuple(ExtendedEncoder.DICTTYPES.values())):
-            key = "__%s__" % obj.__class__.__name__
+            key = f"__{obj.__class__.__name__}__"
             return {key: obj.__dict__}
         elif isinstance(obj, self.DUMBTYPES):
             return str(obj)
@@ -197,7 +199,7 @@ async def json_deserialize(self, json_data):
 
 
 @extends(Patch)
-async def json_unpack_connections(self, data, idmap):
+async def json_unpack_connections(self, data, idmap, await_gui=False):
     for oid, prms in data.get('objects', {}).items():
         oid = int(oid)
         conn = prms.get("connections", [])
@@ -210,7 +212,9 @@ async def json_unpack_connections(self, data, idmap):
                 dstobj = idmap.get(c[0])
                 inlet = c[1]
                 if dstobj is not None:
-                    await srcobj.connect(outlet, dstobj, inlet)
+                    await srcobj.connect(
+                        outlet, dstobj, inlet, await_gui=await_gui
+                    )
 
 
 @extends(Patch)
@@ -272,8 +276,8 @@ async def json_unpack_objects(self, data, scope):
 
 @extends(Patch)
 async def json_serialize(self):
-    from .processor import Processor
     from .mfp_app import MFPApp
+    from .processor import Processor
     f = {}
     f['type'] = self.init_type
     gprms = {

@@ -6,10 +6,12 @@ clutter widget supporting a tiled, viewport-oriented Cairo texture
 Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
+import math
+
 from gi.repository import Clutter as clutter
 from gi.repository import GObject
+
 from mfp import log
-import math
 
 
 class Quilt (clutter.Group):

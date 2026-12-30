@@ -6,13 +6,14 @@ Copyright (c) 2012 Bill Gribble <grib@billgribble.com>
 '''
 
 import asyncio
-from threading import Lock
 from datetime import datetime
+from threading import Lock
+
 import alsa_midi
-from . import lv2midi
-from . import log
-from .utils import isiterable
+
+from . import log, lv2midi
 from .patch_json import ext_encode
+from .utils import isiterable
 
 
 class LV2MidiEvent:
@@ -74,7 +75,7 @@ class MidiEvent:
 @ext_encode
 class MidiUndef (MidiEvent):
     def __repr__(self):
-        return "<MidiUndef %s>" % self.event
+        return f"<MidiUndef {self.event}>"
 
 
 @ext_encode
@@ -142,7 +143,7 @@ class NoteOn (Note):
         )
 
     def __repr__(self):
-        return "<NoteOn %s %s %s>" % (self.channel, self.key, self.velocity)
+        return f"<NoteOn {self.channel} {self.key} {self.velocity}>"
 
 
 @ext_encode
@@ -184,7 +185,7 @@ class NoteOff (Note):
         )
 
     def __repr__(self):
-        return "<NoteOff %s %s %s>" % (self.channel, self.key, self.velocity)
+        return f"<NoteOff {self.channel} {self.key} {self.velocity}>"
 
 
 @ext_encode
@@ -232,7 +233,7 @@ class NotePress (Note):
         )
 
     def __repr__(self):
-        return "<NotePress %s %s %s>" % (self.channel, self.key, self.velocity)
+        return f"<NotePress {self.channel} {self.key} {self.velocity}>"
 
 
 @ext_encode
@@ -273,7 +274,7 @@ class MidiPgmChange (MidiEvent):
         )
 
     def __repr__(self):
-        return "<MidiPgmChange %s %s>" % (self.channel, self.program)
+        return f"<MidiPgmChange {self.channel} {self.program}>"
 
 
 @ext_encode
@@ -314,7 +315,7 @@ class MidiCC (MidiEvent):
         )
 
     def __repr__(self):
-        return "<MidiCC %s %s %s>" % (self.channel, self.controller, self.value)
+        return f"<MidiCC {self.channel} {self.controller} {self.value}>"
 
 
 @ext_encode
@@ -352,7 +353,7 @@ class MidiPitchbend (MidiEvent):
         )
 
     def __repr__(self):
-        return "<MidiPitchbend %s %s>" % (self.channel, self.value)
+        return f"<MidiPitchbend {self.channel} {self.value}>"
 
 
 @ext_encode
@@ -450,7 +451,7 @@ class MidiSPP(MidiEvent):
         )
 
     def __repr__(self):
-        return "<MidiSPP %s %s>" % (self.channel, self.position)
+        return f"<MidiSPP {self.channel} {self.position}>"
 
 
 @ext_encode
@@ -467,7 +468,7 @@ class MidiTimeSignature(MidiEvent):
         self.value = seqevent.value
 
     def __repr__(self):
-        return "<MidiTimeSignature %s %s>" % (self.channel, self.value)
+        return f"<MidiTimeSignature {self.channel} {self.value}>"
 
 
 @ext_encode
@@ -566,6 +567,7 @@ class MFPMidiManager:
 
     def register(self, callback, data=None, filters=None):
         import copy
+
         from .utils import isiterable
         if filters is None:
             filters = {}
