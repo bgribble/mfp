@@ -189,7 +189,6 @@ def element_store_factory(element_type):
             id=kwargs.get("id", None),
             undoable=False,
         )
-        log.debug(f"[factory] {o} {element_type}")
 
         MFPGUI().remember(o)
         MFPGUI().appwin.refresh(o)
@@ -231,9 +230,7 @@ class AppWindow(SignalMixin):
         for undoable_type in UndoableStore.undoable_store_types:
             if undoable_type.store_type in ("BaseElement", "UndoHistory"):
                 continue
-            self.undo_manager.monitor(
-                undoable_type, factory=element_store_factory(undoable_type)
-            )
+            self.undo_manager.monitor(undoable_type, factory=element_store_factory(undoable_type))
 
         # dumb colors
         self.color_unselected = self.get_color("stroke-color")
@@ -330,11 +327,6 @@ class AppWindow(SignalMixin):
         self.signal_listen("quit", self.quit)
         self.signal_listen("freewheel", self.freewheel_handler)
         self.signal_listen("dsp_load", self.dsp_load_handler)
-
-        self.signal_listen("add", self.new_element_handler)
-
-    def new_element_handler(self, target, signal, element):
-        log.debug(f"new_element: {target} {signal} {element}")
 
     def freewheel_handler(self, target, signal, status):
         self.freewheel_in_progress = status
@@ -564,9 +556,7 @@ class AppWindow(SignalMixin):
 
             await self.unselect_all()
             new_elements = [
-                obj
-                for obj_id, obj in MFPGUI().objects.items()
-                if obj_id not in before_ids
+                obj for obj_id, obj in MFPGUI().objects.items() if obj_id not in before_ids
             ]
 
             with self.undo_manager.suppress():

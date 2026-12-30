@@ -35,7 +35,11 @@ class MessageElement(BaseElement):
     help_patch = "message.help.mfp"
     store_type = "MessageElement"
 
-    extra_params = {"save_in_preset": ParamInfo(label="Save in preset", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS)}
+    extra_params = {
+        "save_in_preset": ParamInfo(
+            label="Save in preset", param_type=bool, show=True, sync=ParamInfo.SYNC_PARAMS
+        )
+    }
     store_attrs = {**BaseElement.store_attrs, **extra_params}
 
     label_off_x = 4
@@ -75,13 +79,7 @@ class MessageElement(BaseElement):
         if "obj_state" in state_diff and state_diff["obj_state"][0] == None:
             return
 
-        if action.type_name == MessageElement.RESTORE_STATE:
-            undoable = False
-        else:
-            undoable = True
-
         if self.obj_type:
-            log.debug(f"[message] recreate_element {action} {state_diff}")
             yield await self.label_edit_finish(
                 None,
                 f"{self.obj_args}",
@@ -120,7 +118,6 @@ class MessageElement(BaseElement):
     async def label_edit_finish(self, widget=None, text=None, aborted=False, undoable=True):
         if text is not None and not aborted and text != self.message_text:
             self.message_text = text
-            log.debug("[message] label_edit_finish creating message obj")
             await self.create(self.proc_type, self.message_text, undoable=undoable)
 
         if self.obj_id is not None:
