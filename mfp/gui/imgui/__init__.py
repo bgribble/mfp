@@ -1,6 +1,7 @@
 
 from .app_window import ImguiAppWindowImpl
 from .base_element import ImguiBaseElementImpl
+from .buffer_editor import BufferEditor
 from .button_element import (
     ImguiBangButtonElementImpl,
     ImguiToggleButtonElementImpl,

@@ -12,6 +12,18 @@ from mfp.gui_main import MFPGUI
 from ..input_mode import InputMode
 
 
+def _buffer_undo_menu_extra(window):
+    editor = getattr(window, "buffer_editor", None)
+    hist = getattr(editor, "undo_history", None) if editor else None
+    return (hist.next_undo_label() or "") if hist is not None else ""
+
+
+def _buffer_redo_menu_extra(window):
+    editor = getattr(window, "buffer_editor", None)
+    hist = getattr(editor, "undo_history", None) if editor else None
+    return (hist.next_redo_label() or "") if hist is not None else ""
+
+
 class BufferEditMode (InputMode):
     def __init__(self, window):
         self.manager = window.input_mgr
@@ -26,6 +38,17 @@ class BufferEditMode (InputMode):
 
     @classmethod
     def init_bindings(cls):
+        #####################
+        # Undo/redo
+        cls.bind(
+            "buffer-edit-undo", cls.undo, helptext="Undo last edit", keysym="C-z",
+            menupath="Edit > Undo", menuextra=_buffer_undo_menu_extra
+        )
+        cls.bind(
+            "buffer-edit-redo", cls.redo, helptext="Redo last undo", keysym="C-Z",
+            menupath="Edit > Redo", menuextra=_buffer_redo_menu_extra
+        )
+
         #####################
         # Edit operations
         cls.bind(
@@ -241,8 +264,10 @@ class BufferEditMode (InputMode):
         self.mouse_down_pos = imgui.get_mouse_pos()
         return True
 
-    def click_end(self, *args):
+    async def click_end(self, *args):
         from imgui_bundle import imgui
+        if self.editor:
+            await self.editor.commit_pending_selection()
         if self.window.bufedit_menu_open or not self.editor or not self.editor.implot_plot_hovered:
             return False
 
@@ -253,11 +278,31 @@ class BufferEditMode (InputMode):
         self.mouse_down_pos = None
         return True
 
+    async def undo(self):
+        if self.editor:
+            await self.editor.commit_pending_selection()
+        hist = self.editor.undo_history if self.editor else None
+        if hist is None or hist.position >= len(hist.history):
+            self.window.hud_write("Nothing to undo.")
+            return True
+        await hist.dispatch_action(hist.UNDO)
+        return True
+
+    async def redo(self):
+        if self.editor:
+            await self.editor.commit_pending_selection()
+        hist = self.editor.undo_history if self.editor else None
+        if hist is None or hist.position <= 0:
+            self.window.hud_write("Nothing to redo.")
+            return True
+        await hist.dispatch_action(hist.REDO)
+        return True
+
     async def playhead_move(self, amount):
         # 1x moves 1/1000 of displayed range
         lim = self.editor.implot_limits
         delta_one_x = (lim.x.max - lim.x.min) / 1000.0
-        await self.editor.playhead_move(self.editor.implot_playhead + amount * delta_one_x)
+        await self.editor.playhead_move(self.editor.playhead + amount * delta_one_x)
 
     async def buffer_reload(self):
         old_info = self.editor.buffer_source_info
@@ -274,7 +319,7 @@ class BufferEditMode (InputMode):
         self.editor.buffer_source_info = new_info
         self.editor.buffer_info = new_info.get('buf_info')
         self.editor.shm_obj = None
-        self.editor.buffer_grab()
+        await self.editor.buffer_grab()
         await self.editor.init_working_patch()
         return True
 
@@ -348,7 +393,7 @@ class BufferEditMode (InputMode):
         return True
 
     async def reset_origin_to_playhead(self):
-        self.editor.set_buffer_origin(self.editor.implot_playhead)
+        await self.editor.set_buffer_origin(self.editor.playhead)
         return True
 
     async def adjust_bpm(self, from_bpm=None, to_bpm=None):
@@ -428,8 +473,8 @@ class BufferEditMode (InputMode):
         )
         return True
 
-    def select_none(self):
-        self.editor.implot_selection = None
+    async def select_none(self):
+        await self.editor.playhead_clear_selection()
         return True
 
     async def trim(self):

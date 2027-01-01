@@ -576,6 +576,8 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
             inspector_keep_going = self.inspector.render()
             if not inspector_keep_going:
                 self.inspector = None
+            elif self._inspector_hovered():
+                self.zone_selected = "inspector"
 
         # process input state and convert to events
         imgui_process_inputs(self)
@@ -596,6 +598,16 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
             self.frame_timestamps = self.frame_timestamps[-10:]
 
         return keep_going
+
+    def _inspector_hovered(self):
+        if self.inspector is None:
+            return False
+        window = imgui.get_current_context().hovered_window
+        while window is not None:
+            if window.name == self.inspector.window_name:
+                return True
+            window = window.parent_window
+        return False
 
     # helper for interactive connect-by-click
     async def render_make_connection(self, src_obj, src_port, dest_obj, dest_port):
@@ -849,11 +861,12 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
         from mfp.gui.modes.buffer_edit import BufferEditMode
 
         await self.update_buffer_info()
+        self.undo_manager.monitor(BufferEditor)
         self.buffer_editor = BufferEditor(self)
         if self.buffer_info:
             self.buffer_editor.buffer_source_info = self.buffer_info[0]
             self.buffer_editor.buffer_info = self.buffer_info[0].get('buf_info')
-            self.buffer_editor.buffer_grab()
+            await self.buffer_editor.buffer_grab()
 
         self.zone_select("bufedit")
         self.console_panel_visible = True
@@ -900,7 +913,7 @@ class ImguiAppWindowImpl(AppWindow, AppWindowImpl):
         new_minor = []
 
         save_old = True
-        if old_zone in ('info',):
+        if old_zone in ('info', 'inspector'):
             save_old = False
 
         if zone_name in self.zone_modes:

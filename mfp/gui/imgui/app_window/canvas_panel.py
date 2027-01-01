@@ -103,7 +103,7 @@ def render_tile(app_window, patch, num_patches):
         layer_name = ' - ' + patch.selected_layer.name
 
     if app_window.viewport_selection_set:
-        if app_window.selected_patch == patch:
+        if app_window.selected_patch == patch and not app_window.inspector:
             imgui.set_next_window_focus()
     elif imgui.is_window_focused(imgui.FocusedFlags_.child_windows):
         if app_window.selected_patch != patch:

@@ -24,10 +24,20 @@ def render_channel_menu(app_window, channel):
             True
         )
         if selected:
+            from mfp.gui_main import MFPGUI
+
             if val:
-                app_window.buffer_editor.channel_options[channel]["spectrogram"] = True
+                MFPGUI().async_task(
+                    app_window.buffer_editor.set_channel_option(
+                        channel, "spectrogram", True
+                    )
+                )
             else:
-                del app_window.buffer_editor.channel_options[channel]["spectrogram"]
+                MFPGUI().async_task(
+                    app_window.buffer_editor.set_channel_option(
+                        channel, "spectrogram", None
+                    )
+                )
 
         imgui.separator()
 
@@ -39,7 +49,13 @@ def render_channel_menu(app_window, channel):
                 True
             )
             if selected:
-                app_window.buffer_editor.channel_options[channel]["size"] = size
+                from mfp.gui_main import MFPGUI
+
+                MFPGUI().async_task(
+                    app_window.buffer_editor.set_channel_option(
+                        channel, "size", size
+                    )
+                )
 
         imgui.end_popup()
     imgui.pop_style_var(2)
@@ -92,14 +108,20 @@ def render_bufedit_menu(app_window):
                 True
             )
             if buffer_selected:
+                from mfp.gui_main import MFPGUI
+
+                async def switch_buffer(editor, info):
+                    await editor.playhead_clear_selection(undoable=False)
+                    editor.buffer_source_info = info
+                    editor.buffer_info = info.get('buf_info')
+                    editor.shm_obj = None
+                    await editor.buffer_grab()
+                    await editor.init_working_patch()
+
                 app_window.buffer_selected = buffer_info
-                app_window.buffer_editor.implot_selection = None
-                app_window.buffer_editor.buffer_source_info = buffer_info
-                app_window.buffer_editor.buffer_info = buffer_info.get('buf_info')
-                # update data in chart
-                app_window.buffer_editor.shm_obj = None
-                app_window.buffer_editor.buffer_grab()
-                MFPGUI().async_task(app_window.buffer_editor.init_working_patch())
+                MFPGUI().async_task(
+                    switch_buffer(app_window.buffer_editor, buffer_info)
+                )
             imgui.pop_id()
 
         imgui.end_group()

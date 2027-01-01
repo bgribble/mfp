@@ -257,15 +257,12 @@ def render_toolbar(self):
     imgui.push_style_var(imgui.StyleVar_.frame_padding, (1, 1))
     imgui.push_style_var(imgui.StyleVar_.item_inner_spacing, (1, 1))
 
-    units_changed = False
     if imgui.radio_button("SEC", self.buffer_units == self.SECONDS):
         if self.buffer_units != self.SECONDS:
-            units_changed = True
-            self.set_buffer_units(self.SECONDS)
+            MFPGUI().async_task(self.set_buffer_units(self.SECONDS))
     if imgui.radio_button("BEAT", self.buffer_units == self.BEATS):
         if self.buffer_units != self.BEATS:
-            units_changed = True
-            self.set_buffer_units(self.BEATS)
+            MFPGUI().async_task(self.set_buffer_units(self.BEATS))
 
     imgui.pop_style_var(2)
     imgui.pop_font()
@@ -280,7 +277,7 @@ def render_toolbar(self):
     imgui.push_font(self.app_window.imgui_default_font, 18)
     imgui.push_style_var(imgui.StyleVar_.window_border_size, 1)
     imgui.set_next_item_width(6 * line_height)
-    orig_ph = fmt_time(self.implot_playhead or 0, self.buffer_units)
+    orig_ph = fmt_time(self.playhead or 0, self.buffer_units)
     ph_changed, new_ph = imgui.input_text(
         "##playhead_pos", orig_ph
     )
@@ -337,11 +334,7 @@ def render_toolbar(self):
     if bpm_changed:
         new_bpm = unfmt_time(bpm_new, self.BEATS)
         if new_bpm is not None:
-            self.set_buffer_bpm(new_bpm)
-
-    if units_changed or bpm_changed:
-        num_channels = len(self.buffer_data or [])
-        self.implot_limits_need_set = [True] * num_channels
+            MFPGUI().async_task(self.set_buffer_bpm(new_bpm))
 
     imgui.pop_style_var()
     imgui.pop_font()

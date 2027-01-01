@@ -7,20 +7,34 @@ import os
 from datetime import datetime
 
 import numpy as np
+from flopsy import Store, reducer, saga
 from imgui_bundle import imgui, implot
 from posix_ipc import SharedMemory
 
 from mfp import log
 from mfp.gui import image_utils
 from mfp.gui.colordb import ColorDB
+from mfp.gui.undo_history import UndoableStore, UndoScope
 
 
-class BufferEditor:
+class BufferEditor(UndoScope, UndoableStore):
     """
     Visual editor for buffer~ contents as audio waveforms
     """
+    store_type = "BufferEditor"
+    store_attrs = [
+        "selection_start",
+        "selection_end",
+        "playhead",
+        "buffer_bpm",
+        "buffer_units",
+        "buffer_origin",
+        "channel_options",
+    ]
+
     SECONDS = "seconds"
     BEATS = "beats"
+    SELECTION_COMMIT_DELAY = 0.2
 
     FLOAT_SIZE = 4
     SIZE_IN_LINES = {
@@ -30,16 +44,18 @@ class BufferEditor:
         'x-large': 16,
     }
 
-    def __init__(self, app_window):
+    @classmethod
+    def build(cls, app_window, *args, **kwargs):
+        return cls(app_window, id=kwargs.get("id"))
+
+    def __init__(self, app_window, id=None):
         self.app_window = app_window
         self.needs_focus = False
 
         self.implot_context = implot.create_context()
-        self.implot_selection = None         # global selection range
         self.implot_limits = None            # global plot limits
         self.implot_limits_need_set = [None]
         self.implot_limits_counter = 0
-        self.implot_playhead = 0
         self.implot_playhead_needs_set = False
         self.implot_playhead_start_time = None
         self.implot_playhead_start_pos = None
@@ -55,9 +71,15 @@ class BufferEditor:
         self.buffer_data = None
         self.buffer_data_last_update = None
         self.buffer_peaks = {}
+
+        # store-backed editor state
+        self.selection_start = None
+        self.selection_end = None
+        self.playhead = 0
         self.buffer_units = self.SECONDS
         self.buffer_bpm = 60
         self.buffer_origin = 0
+        self.channel_options = []             # switch settings for channels
 
         self.working_patch_id = None
         self.working_patch_info = None
@@ -80,7 +102,6 @@ class BufferEditor:
 
         self.channel_selections = [None]          # per-channel select box state (transient)
         self.channel_selections_active = [False]  # per-channel select box activity
-        self.channel_options = []                 # switch settings for channels
         self.rec_enabled = 0
         self.rec_recording = False
         self.rec_recording_updated = None
@@ -91,119 +112,509 @@ class BufferEditor:
         self.clipboard_size = None
         self.clipboard_pos = None
 
+        self._pending_selection = None
+        self._selection_dispatch_pending = False
+        self._selection_edit_base = None
+        self._selection_commit_generation = 0
+        self._selection_commit_running = False
+        self._selection_commit_task = None
+        self._cancel_implot_selection = False
+        self._pending_playhead = None
+        self._playhead_dispatch_pending = False
+
+        if id is not None:
+            super().__init__(id=id, undoable=False)
+        else:
+            super().__init__(undoable=False)
+
+    @property
+    def implot_selection(self):
+        if self.selection_start is None or self.selection_end is None:
+            return None
+        return implot.Rect(
+            x_min=self.selection_start,
+            x_max=self.selection_end,
+            y_min=-1,
+            y_max=1,
+        )
+
+    @property
+    def undo_manager(self):
+        return getattr(self.app_window, "undo_manager", None)
+
+    @property
+    def undo_history(self):
+        manager = self.undo_manager
+        if manager is None:
+            return None
+        return manager.history_for(self)
+
+    async def reset_undo_history(self):
+        self.cancel_pending_selection_commit()
+        manager = self.undo_manager
+        if manager is not None:
+            manager.drop_scope(self)
+
     def focus(self):
         self.needs_focus = True
 
     async def close(self):
         await self.close_working_patch()
+        await self.reset_undo_history()
 
     def set_playhead_at_pointer(self):
         self.implot_playhead_needs_set = True
 
-    def set_buffer_bpm(self, bpm):
-        if not bpm:
+    @reducer("selection_start", "selection_end")
+    def SET_SELECTION(self, action, state, previous):
+        if state in action.payload:
+            return action.payload[state]
+        return previous
+
+    async def _dispatch_selection(
+        self, start, end, undoable=True, previous=None, preview=False, from_drag=False
+    ):
+        payload = {"selection_start": start, "selection_end": end}
+        if not undoable:
+            payload["undoable"] = False
+        if preview:
+            payload["preview"] = True
+        if from_drag:
+            payload["from_drag"] = True
+        action = self.action(self.SET_SELECTION, **payload)
+        if previous is not None:
+            await self.dispatch(action, previous=previous)
+        else:
+            await self.dispatch(action)
+
+    def queue_selection_preview(self, start, end):
+        if self._selection_edit_base is None:
+            self._selection_edit_base = (
+                self.selection_start,
+                self.selection_end,
+            )
+        self._selection_commit_generation += 1
+        self._pending_selection = (start, end)
+        if not self._selection_dispatch_pending:
+            from mfp.gui_main import MFPGUI
+
+            self._selection_dispatch_pending = True
+            MFPGUI().async_task(self._flush_selection_preview())
+        if not self._selection_commit_running:
+            from mfp.gui_main import MFPGUI
+
+            self._selection_commit_running = True
+            self._selection_commit_task = MFPGUI().async_task(
+                self._selection_commit_loop()
+            )
+
+    async def _selection_commit_loop(self):
+        current_task = asyncio.current_task()
+        try:
+            while self._selection_edit_base is not None:
+                generation = self._selection_commit_generation
+                await asyncio.sleep(self.SELECTION_COMMIT_DELAY)
+                if generation != self._selection_commit_generation:
+                    continue
+                await self.flush_selection_preview()
+                if generation != self._selection_commit_generation:
+                    continue
+                await self._commit_selection_base()
+        finally:
+            if self._selection_commit_task is current_task:
+                self._selection_commit_running = False
+                self._selection_commit_task = None
+
+    def cancel_pending_selection_commit(self):
+        self._pending_selection = None
+        self._selection_edit_base = None
+        self._selection_commit_generation += 1
+        task = self._selection_commit_task
+        self._selection_commit_task = None
+        self._selection_commit_running = False
+        if task is not None:
+            task.cancel()
+
+    async def _commit_selection_base(self):
+        base = self._selection_edit_base
+        if base is None:
+            return
+        self._selection_edit_base = None
+        current_start = self.selection_start
+        current_end = self.selection_end
+        if (current_start, current_end) == base:
+            return
+        await self._dispatch_selection(
+            current_start,
+            current_end,
+            undoable=True,
+            previous={
+                "selection_start": base[0],
+                "selection_end": base[1],
+            },
+            from_drag=True,
+        )
+
+    async def commit_pending_selection(self):
+        await self.flush_selection_preview()
+        if self._selection_edit_base is not None:
+            await self._commit_selection_base()
+            self._selection_commit_generation += 1
+
+    async def _flush_selection_preview(self):
+        try:
+            while self._pending_selection is not None:
+                start, end = self._pending_selection
+                self._pending_selection = None
+                await self._dispatch_selection(
+                    start, end, undoable=False, preview=True
+                )
+        finally:
+            self._selection_dispatch_pending = False
+
+    async def flush_selection_preview(self):
+        if self._pending_selection is not None:
+            start, end = self._pending_selection
+            self._pending_selection = None
+            await self._dispatch_selection(
+                start, end, undoable=False, preview=True
+            )
+
+    def queue_playhead_display(self, position):
+        self._pending_playhead = position
+        if self._playhead_dispatch_pending:
+            return
+        from mfp.gui_main import MFPGUI
+
+        self._playhead_dispatch_pending = True
+        MFPGUI().async_task(self._flush_playhead_display())
+
+    async def _flush_playhead_display(self):
+        try:
+            while self._pending_playhead is not None:
+                position = self._pending_playhead
+                self._pending_playhead = None
+                action = self.action(
+                    self.SET_PLAYHEAD,
+                    value=position,
+                    undoable=False,
+                    sync=False,
+                )
+                await self.dispatch(action)
+        finally:
+            self._playhead_dispatch_pending = False
+
+    async def _dispatch_param_action(self, name, value, undoable=True, previous=None):
+        payload = {"value": value}
+        if not undoable:
+            payload["undoable"] = False
+        action = self.action(f"SET_{name.upper()}", **payload)
+        if previous is not None:
+            await self.dispatch(action, previous={name: previous})
+        else:
+            await self.dispatch(action)
+
+    async def _dispatch_state(self, changes, label=None, undoable=True, previous=None):
+        if self._selection_edit_base is not None:
+            await self.commit_pending_selection()
+        filtered = {}
+        prev_for = {}
+        for name, value in changes.items():
+            old_value = (
+                previous.get(name, getattr(self, name))
+                if previous is not None
+                else getattr(self, name)
+            )
+            if old_value == value:
+                continue
+            filtered[name] = value
+            prev_for[name] = old_value
+
+        if not filtered:
             return
 
+        manager = self.undo_manager
+        if undoable and label and manager is not None:
+            async with manager.atom(label, scope=self):
+                for name, value in filtered.items():
+                    await self._dispatch_param_action(
+                        name, value, undoable, prev_for.get(name)
+                    )
+        else:
+            for name, value in filtered.items():
+                await self._dispatch_param_action(
+                    name, value, undoable, prev_for.get(name)
+                )
+
+    async def set_selection_bounds(
+        self, start, end, undoable=True, label="Set Selection", previous=None
+    ):
+        if previous is None and self._selection_edit_base is not None:
+            await self.commit_pending_selection()
+        if start is None and end is None:
+            new_start = None
+            new_end = None
+        else:
+            new_start = start if start is not None else self.selection_start
+            new_end = end if end is not None else self.selection_end
+        if previous is None and (
+            new_start == self.selection_start and new_end == self.selection_end
+        ):
+            return
+        await self._dispatch_selection(
+            new_start, new_end, undoable=undoable, previous=previous
+        )
+
+    async def commit_selection_change(self, prev_start=None, prev_end=None, undoable=True):
+        await self.commit_pending_selection()
+
+    async def set_channel_option(self, channel, key, value, undoable=True):
+        if channel < 0 or channel >= len(self.channel_options):
+            return
+
+        new_options = []
+        changed = False
+        for idx, opt in enumerate(self.channel_options):
+            if idx != channel:
+                new_options.append(opt)
+                continue
+            new_opt = dict(opt)
+            if value is None:
+                if key in new_opt:
+                    del new_opt[key]
+                    changed = True
+            elif key not in new_opt or new_opt.get(key) != value:
+                new_opt[key] = value
+                changed = True
+            new_options.append(new_opt)
+
+        if not changed:
+            return
+
+        option_labels = {
+            "mute": "Mute",
+            "solo": "Solo",
+            "rec": "Rec",
+            "fx": "FX",
+            "spectrogram": "Spectrogram",
+            "size": "Channel Size",
+        }
+        label = f"Set Channel {option_labels.get(key, key.capitalize())}"
+        await self._dispatch_state(
+            {"channel_options": new_options}, label=label, undoable=undoable
+        )
+
+    async def set_buffer_bpm(self, bpm, undoable=True):
+        if not bpm or bpm == self.buffer_bpm:
+            return
+
+        changes = {"buffer_bpm": bpm}
         if self.buffer_units == self.BEATS:
             ratio = bpm / self.buffer_bpm
-            if self.implot_selection:
-                self.implot_selection.x.min *= ratio
-                self.implot_selection.x.max *= ratio
-            if self.implot_limits:
-                self.implot_limits.x.min *= ratio
-                self.implot_limits.x.max *= ratio
-                self.implot_limits_need_set = [True] * self.buffer_info.channels
-            if self.implot_playhead:
-                self.implot_playhead *= ratio
-            if self.implot_total_time:
-                self.implot_total_time *= ratio
+            if self.selection_start is not None:
+                changes["selection_start"] = self.selection_start * ratio
+            if self.selection_end is not None:
+                changes["selection_end"] = self.selection_end * ratio
+            if self.playhead:
+                changes["playhead"] = self.playhead * ratio
 
-        self.buffer_bpm = bpm
+        await self._dispatch_state(changes, label="Set BPM", undoable=undoable)
 
-    def set_buffer_origin(self, origin):
+    async def set_buffer_origin(self, origin, undoable=True):
         new_origin = origin + self.buffer_origin
         delta = new_origin - self.buffer_origin
-        if self.implot_selection:
-            self.implot_selection.x.min -= delta
-            self.implot_selection.x.max -= delta
-        if self.implot_limits:
-            self.implot_limits.x.min -= delta
-            self.implot_limits.x.max -= delta
-            self.implot_limits_need_set = [True] * self.buffer_info.channels
-        if self.implot_playhead:
-            self.implot_playhead = 0
+        changes = {"buffer_origin": new_origin}
+        if self.selection_start is not None:
+            changes["selection_start"] = self.selection_start - delta
+        if self.selection_end is not None:
+            changes["selection_end"] = self.selection_end - delta
+        if self.playhead:
+            changes["playhead"] = 0
 
-        self.buffer_origin = new_origin
+        await self._dispatch_state(
+            changes, label="Set Time Origin", undoable=undoable
+        )
 
-    def set_buffer_units(self, units):
+    async def set_buffer_units(self, units, undoable=True):
         if units == self.buffer_units:
             return
 
-        origin = self.sample_to_position(
-            self.position_to_sample(0),
-            units=units, origin=0
+        changes = {"buffer_units": units}
+        if self.buffer_data and self.buffer_info:
+            old_units = self.buffer_units
+            old_bpm = self.buffer_bpm
+            old_origin = self.buffer_origin
+            sample_zero = self._position_to_sample_with(
+                0, old_units, old_bpm, old_origin
+            )
+            new_origin = self._sample_to_position_with(
+                sample_zero, units, old_bpm, 0
+            )
+            changes["buffer_origin"] = new_origin
+            if self.selection_start is not None:
+                changes["selection_start"] = self._convert_position(
+                    self.selection_start,
+                    old_units, old_bpm, old_origin,
+                    units, old_bpm, new_origin,
+                )
+            if self.selection_end is not None:
+                changes["selection_end"] = self._convert_position(
+                    self.selection_end,
+                    old_units, old_bpm, old_origin,
+                    units, old_bpm, new_origin,
+                )
+            if self.playhead:
+                changes["playhead"] = self._convert_position(
+                    self.playhead,
+                    old_units, old_bpm, old_origin,
+                    units, old_bpm, new_origin,
+                )
+
+        await self._dispatch_state(
+            changes, label="Set Time Units", undoable=undoable
         )
 
-        if self.implot_selection:
-            self.implot_selection.x.min = self.sample_to_position(
-                self.position_to_sample(self.implot_selection.x.min),
-                units=units, origin=origin
-            )
-            self.implot_selection.x.max = self.sample_to_position(
-                self.position_to_sample(self.implot_selection.x.max),
-                units=units, origin=origin
-            )
-        if self.implot_limits:
-            self.implot_limits.x.min = self.sample_to_position(
-                self.position_to_sample(self.implot_limits.x.min),
-                units=units, origin=origin
-            )
-            self.implot_limits.x.max = self.sample_to_position(
-                self.position_to_sample(self.implot_limits.x.max),
-                units=units, origin=origin
-            )
-            self.implot_limits_need_set = [True] * self.buffer_info.channels
-        if self.implot_playhead:
-            self.implot_playhead = self.sample_to_position(
-                self.position_to_sample(self.implot_playhead),
-                units=units, origin=origin
-            )
+    def _position_to_sample_with(self, position, units, bpm, origin, clip=True):
+        position = position + origin
+        max_position = len(self.buffer_data[0]) if self.buffer_data else 0
+        if units == self.BEATS:
+            sample_pos = (60 * position / bpm) * self.buffer_info.rate
+        else:
+            sample_pos = position * self.buffer_info.rate
+        if clip:
+            return max(0, min(max_position, sample_pos))
+        return sample_pos
 
-        if self.implot_total_time:
-            self.implot_total_time = self.sample_to_position(
-                self.position_to_sample(self.implot_total_time),
-                units=units, origin=origin
-            )
-        self.buffer_units = units
-        self.buffer_origin = origin
+    def _sample_to_position_with(self, sample, units, bpm, origin):
+        if units == self.BEATS:
+            return (sample / self.buffer_info.rate) * (bpm / 60) - origin
+        return sample / self.buffer_info.rate - origin
+
+    def _convert_position(
+        self,
+        position,
+        old_units, old_bpm, old_origin,
+        new_units, new_bpm, new_origin,
+    ):
+        sample_pos = self._position_to_sample_with(
+            position, old_units, old_bpm, old_origin
+        )
+        return self._sample_to_position_with(
+            sample_pos, new_units, new_bpm, new_origin
+        )
 
     def position_to_sample(self, position, units=None, origin=None, clip=True):
         if units is None:
             units = self.buffer_units
         if origin is None:
             origin = self.buffer_origin
-        position = position + origin
-        max_position = len(self.buffer_data[0])
-
-        if units == self.BEATS:
-            sample_pos = (60 * position / self.buffer_bpm) * self.buffer_info.rate
-        else:
-            sample_pos = position * self.buffer_info.rate
-        if clip:
-            return max(0, min(max_position, sample_pos))
-        else:
-            return sample_pos
+        return self._position_to_sample_with(
+            position, units, self.buffer_bpm, origin, clip=clip
+        )
 
     def sample_to_position(self, sample, units=None, origin=None):
         if units is None:
             units = self.buffer_units
         if origin is None:
             origin = self.buffer_origin
+        return self._sample_to_position_with(
+            sample, units, self.buffer_bpm, origin
+        )
 
-        if units == self.BEATS:
-            return (sample / self.buffer_info.rate) * (self.buffer_bpm / 60) - origin
-        else:
-            return sample / self.buffer_info.rate - origin
+    @saga("playhead")
+    async def playhead_changed(self, action, state_diff, previous):
+        if action.type_name in (Store.STORE_INIT, Store.STORE_DELETE):
+            return
+        if action.payload.get("sync") is False:
+            return
+        if (
+            not self.buffer_data
+            or self.working_source_id is None
+            or self.working_sink_id is None
+        ):
+            return
+        from mfp.gui_main import MFPGUI
+
+        pos_samples = self.position_to_sample(self.playhead)
+        buffer_params = dict(buf_pos=pos_samples)
+        await MFPGUI().mfp.send(self.working_sink_id, 0, buffer_params)
+        await MFPGUI().mfp.send(self.working_source_id, 0, buffer_params)
+        if self.implot_playhead_start_time:
+            self.implot_playhead_start_time = datetime.now()
+            self.implot_playhead_start_pos = self.playhead
+
+    @saga("selection_start", "selection_end")
+    async def selection_changed(self, action, state_diff, previous):
+        if action.type_name in (Store.STORE_INIT, Store.STORE_DELETE):
+            return
+        from_drag = (
+            action.payload.get("preview") is True
+            or action.payload.get("from_drag") is True
+        )
+        if not from_drag:
+            self._cancel_implot_selection = True
+            if self.channel_selections:
+                self.channel_selections = [None] * len(self.channel_selections)
+                self.channel_selections_active = [
+                    False
+                ] * len(self.channel_selections_active)
+        if self.selection_start is None or self.selection_end is None:
+            return
+        if not self.buffer_data or not self.buffer_info:
+            return
+        await self.playhead_update_selection()
+
+    @saga("buffer_bpm", "buffer_units", "buffer_origin")
+    async def view_scale_changed(self, action, state_diff, previous):
+        if action.type_name in (Store.STORE_INIT, Store.STORE_DELETE):
+            return
+        if not self.buffer_data or not self.buffer_info:
+            return
+
+        old_bpm = state_diff.get("buffer_bpm", (self.buffer_bpm, self.buffer_bpm))[0]
+        old_units = state_diff.get("buffer_units", (self.buffer_units, self.buffer_units))[0]
+        old_origin = state_diff.get("buffer_origin", (self.buffer_origin, self.buffer_origin))[0]
+        new_bpm = self.buffer_bpm
+        new_units = self.buffer_units
+        new_origin = self.buffer_origin
+        if old_bpm == new_bpm and old_units == new_units and old_origin == new_origin:
+            return
+
+        if self.implot_limits:
+            limits = self.implot_limits
+            sample_min = self._position_to_sample_with(
+                limits.x.min, old_units, old_bpm, old_origin, clip=False
+            )
+            sample_max = self._position_to_sample_with(
+                limits.x.max, old_units, old_bpm, old_origin, clip=False
+            )
+            new_min = self._sample_to_position_with(
+                sample_min, new_units, new_bpm, new_origin
+            )
+            new_max = self._sample_to_position_with(
+                sample_max, new_units, new_bpm, new_origin
+            )
+            self.implot_limits = implot.Rect(
+                x_min=new_min,
+                x_max=new_max,
+                y_min=limits.y.min,
+                y_max=limits.y.max,
+            )
+            self.implot_limits_need_set = [True] * len(self.buffer_data)
+
+        self.implot_total_time = self._sample_to_position_with(
+            len(self.buffer_data[0]), new_units, new_bpm, 0
+        )
+
+    @saga("channel_options")
+    async def channel_options_changed(self, action, state_diff, previous):
+        if action.type_name in (Store.STORE_INIT, Store.STORE_DELETE):
+            return
+        if action.payload.get("sync") is False:
+            return
+        if self.working_source_id is None or self.working_sink_id is None:
+            return
+        await self.channel_options_update()
 
     ########################################
     # plots
@@ -219,6 +630,8 @@ class BufferEditor:
         num_channels = len(self.buffer_data or [])
         peak_scale = None
         peaks = None
+        cancel_selection = self._cancel_implot_selection
+        self._cancel_implot_selection = False
 
         line_height = imgui.get_text_line_height()
         imgui.set_next_window_size([
@@ -275,28 +688,28 @@ class BufferEditor:
 
                 if self.implot_playhead_looping and self.implot_selection:
                     raw_offset = self.implot_playhead_start_pos + playhead_offset
-                    if raw_offset < self.implot_selection.x.min:
-                        self.implot_playhead = self.implot_selection.x.min
-                    elif raw_offset <= self.implot_selection.x.max:
-                        self.implot_playhead = raw_offset
+                    if raw_offset < self.selection_start:
+                        new_playhead = self.selection_start
+                    elif raw_offset <= self.selection_end:
+                        new_playhead = raw_offset
                     else:
-                        window_size = self.implot_selection.x.max - self.implot_selection.x.min
-                        window_offset = raw_offset - self.implot_selection.x.min
-                        self.implot_playhead = (
-                            self.implot_selection.x.min
+                        window_size = self.selection_end - self.selection_start
+                        window_offset = raw_offset - self.selection_start
+                        new_playhead = (
+                            self.selection_start
                             + (window_offset % window_size)
                         )
                 else:
-                    self.implot_playhead = (
+                    new_playhead = (
                         self.implot_playhead_start_pos + playhead_offset
                     )
+                self.queue_playhead_display(new_playhead)
 
-                if self.implot_playhead + self.buffer_origin > self.implot_total_time:
+                if new_playhead + self.buffer_origin > self.implot_total_time:
                     self.implot_playhead_start_time = None
                     self.implot_playhead_looping = False
                     MFPGUI().async_task(self.playhead_pause())
 
-            options_changed = False
             limits_changed = False
             limit_delay_frames = 2
 
@@ -340,8 +753,9 @@ class BufferEditor:
                         self.channel_options[channel].get(option, False)
                     )
                     if changed:
-                        self.channel_options[channel][option] = checked
-                        options_changed = True
+                        MFPGUI().async_task(
+                            self.set_channel_option(channel, option, checked)
+                        )
 
                 imgui.pop_style_var()
                 imgui.pop_style_color()
@@ -446,16 +860,15 @@ class BufferEditor:
                         self.implot_limits_need_set[channel] = False
 
                     # catch changes done by implot when scroll-zooming
+                    if cancel_selection:
+                        implot.cancel_plot_selection()
                     chan_sel = implot.get_plot_selection()
                     chan_limits = implot.get_plot_limits()
 
                     if chan_sel.x.min not in (0, chan_sel.x.max):
-                        self.implot_selection = chan_sel
+                        self.queue_selection_preview(chan_sel.x.min, chan_sel.x.max)
                         self.channel_selections[channel] = chan_sel
                         self.channel_selections_active[channel] = True
-                        MFPGUI().async_task(
-                            self.playhead_update_selection()
-                        )
 
                     if (
                         not self.implot_limits_need_set[channel]
@@ -502,14 +915,13 @@ class BufferEditor:
                         rect = implot.drag_rect(0, ss.x.min, 1, ss.x.max, -1, drag_color)
 
                         if rect[1] != ss.x.min or rect[3] != ss.x.max:
-                            ss.x.min = rect[1]
-                            ss.x.max = rect[3]
-                            self.channel_selections[channel] = ss
-                            self.implot_selection = ss
-                            MFPGUI().async_task(self.playhead_update_selection())
+                            self.queue_selection_preview(rect[1], rect[3])
+                            self.channel_selections[channel] = implot.Rect(
+                                x_min=rect[1], x_max=rect[3], y_min=-1, y_max=1
+                            )
 
                     # playhead
-                    implot.drag_line_x(0, self.implot_playhead, drag_color)
+                    implot.drag_line_x(0, self.playhead, drag_color)
 
                     implot.end_plot()
                     plot_width, plot_height = imgui.get_item_rect_size()
@@ -572,9 +984,6 @@ class BufferEditor:
                 self.implot_limits_need_set = [True] * num_channels
                 self.implot_limits = limits_changed
                 self.implot_limits_counter = limit_delay_frames
-
-            if options_changed:
-                MFPGUI().async_task(self.channel_options_update())
 
             implot.pop_style_var()
             implot.end_aligned_plots()
@@ -673,10 +1082,16 @@ class BufferEditor:
 
         # grab new data once per second
         if self.rec_recording:
+            from mfp.gui_main import MFPGUI
+
             now = datetime.now()
             if (now - self.buffer_data_last_update).total_seconds() > 1:
-                self.buffer_grab(
-                    self.working_buf_obj, self.working_buf_info, self.working_buf_info.channels-3
+                MFPGUI().async_task(
+                    self.buffer_grab(
+                        self.working_buf_obj,
+                        self.working_buf_info,
+                        self.working_buf_info.channels - 3,
+                    )
                 )
 
         imgui.pop_style_var(3)
@@ -701,7 +1116,7 @@ class BufferEditor:
         vmin = self.implot_limits.x.min
         vmax = self.implot_limits.x.max
         cur_center = (vmax - vmin)*0.5 + vmin
-        delta_center = self.implot_playhead - cur_center
+        delta_center = self.playhead - cur_center
         self.implot_limits.x.max = vmax + delta_center
         self.implot_limits.x.min = vmin + delta_center
         self.implot_limits_need_set = [True] * self.buffer_info.channels
@@ -716,6 +1131,8 @@ class BufferEditor:
         """
         Update the working patch to reflect current selected options
         """
+        if self.working_source_id is None or self.working_sink_id is None:
+            return
         from mfp.gui_main import MFPGUI
         rec_channels = self.channel_options_rec_mask()
         await MFPGUI().mfp.send(self.working_source_id, 0, dict(

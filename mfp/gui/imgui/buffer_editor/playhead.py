@@ -9,7 +9,6 @@ import math
 from datetime import datetime
 
 import numpy as np
-from imgui_bundle import implot
 from posix_ipc import SharedMemory
 
 from mfp import log
@@ -21,7 +20,7 @@ from .buffer_editor import BufferEditor
 @extends(BufferEditor)
 async def playhead_start(self):
     from mfp.gui_main import MFPGUI
-    pos_samples = self.position_to_sample(self.implot_playhead)
+    pos_samples = self.position_to_sample(self.playhead)
     rec_channels = self.channel_options_rec_mask()
 
     buffer_params = dict(
@@ -39,6 +38,7 @@ async def playhead_start(self):
     await MFPGUI().mfp.send(self.working_source_id, 0, buffer_params)
 
     if self.rec_enabled:
+        await self.reset_undo_history()
         buffer_params["buf_mode"] = 3
         buffer_params["rec_channels"] = rec_channels
         buffer_params["rec_enabled"] = 1
@@ -55,26 +55,15 @@ async def playhead_start(self):
     await MFPGUI().mfp.send(self.working_trigger_id, 0, 1)
 
     self.implot_playhead_start_time = datetime.now()
-    self.implot_playhead_start_pos = self.implot_playhead
+    self.implot_playhead_start_pos = self.playhead
     self.implot_playhead_looping = False
 
 
 @extends(BufferEditor)
-async def playhead_move(self, new_pos):
-    from mfp.gui_main import MFPGUI
-    self.implot_playhead = new_pos
-    pos_samples = self.position_to_sample(self.implot_playhead)
-
-    buffer_params = dict(
-        buf_pos=pos_samples
+async def playhead_move(self, new_pos, undoable=True):
+    await self._dispatch_state(
+        {"playhead": new_pos}, label="Move Playhead", undoable=undoable
     )
-
-    await MFPGUI().mfp.send(self.working_sink_id, 0, buffer_params)
-    await MFPGUI().mfp.send(self.working_source_id, 0, buffer_params)
-
-    if self.implot_playhead_start_time:
-        self.implot_playhead_start_time = datetime.now()
-        self.implot_playhead_start_pos = self.implot_playhead
 
 
 @extends(BufferEditor)
@@ -99,8 +88,10 @@ async def playhead_pause(self, new_pos=None):
                 need_update = 1
         if need_update:
             self.rec_recording_updated = now
-            self.buffer_grab(
-                self.working_buf_obj, self.working_buf_info, self.working_buf_info.channels-3
+            await self.buffer_grab(
+                self.working_buf_obj,
+                self.working_buf_info,
+                self.working_buf_info.channels - 3,
             )
 
     self.implot_playhead_start_time = None
@@ -108,45 +99,56 @@ async def playhead_pause(self, new_pos=None):
     self.rec_recording = False
 
     if new_pos is not None:
-        await self.playhead_move(new_pos)
+        await self.playhead_move(new_pos, undoable=False)
 
 
 @extends(BufferEditor)
-async def playhead_set_selection(self, sel_start, sel_end):
-    if not self.implot_selection:
-        self.implot_selection = implot.Rect(
-            0, 0, -1, 1
-        )
+async def playhead_set_selection(self, sel_start, sel_end, undoable=True):
+    start = self.selection_start if self.selection_start is not None else 0.0
+    end = self.selection_end if self.selection_end is not None else 0.0
     if sel_start is not None:
-        self.implot_selection.x.min = sel_start
+        start = sel_start
     if sel_end is not None:
-        self.implot_selection.x.max = sel_end
+        end = sel_end
+    await self.set_selection_bounds(start, end, undoable=undoable)
 
-    return await self.playhead_update_selection()
+
+@extends(BufferEditor)
+async def playhead_clear_selection(self, undoable=True):
+    await self.set_selection_bounds(None, None, undoable=undoable)
 
 
 @extends(BufferEditor)
 async def playhead_update_selection(self):
     from mfp.gui_main import MFPGUI
-    start_samples = self.position_to_sample(self.implot_selection.x.min)
-    end_samples = self.position_to_sample(self.implot_selection.x.max)
+
+    if self.selection_start is None or self.selection_end is None:
+        return
+
+    start_samples = self.position_to_sample(self.selection_start)
+    end_samples = self.position_to_sample(self.selection_end)
     buffer_params = dict(
         region_start=start_samples,
         region_end=end_samples
     )
     if self.implot_playhead_looping:
-        if self.implot_playhead < self.implot_selection.x.min:
-            self.implot_playhead = self.implot_selection.x.min
-            buffer_params['buf_pos'] = self.position_to_sample(self.implot_playhead)
-        elif self.implot_playhead >= self.implot_selection.x.max:
-            self.implot_playhead = self.implot_selection.x.max
-            buffer_params['buf_pos'] = self.position_to_sample(self.implot_playhead)
-        await MFPGUI().mfp.send(self.working_sink_id, 0, buffer_params)
-        await MFPGUI().mfp.send(self.working_source_id, 0, buffer_params)
+        if self.playhead < self.selection_start:
+            await self._dispatch_state(
+                {"playhead": self.selection_start}, undoable=False
+            )
+            buffer_params['buf_pos'] = self.position_to_sample(self.playhead)
+        elif self.playhead >= self.selection_end:
+            await self._dispatch_state(
+                {"playhead": self.selection_end}, undoable=False
+            )
+            buffer_params['buf_pos'] = self.position_to_sample(self.playhead)
+        if self.working_sink_id is not None and self.working_source_id is not None:
+            await MFPGUI().mfp.send(self.working_sink_id, 0, buffer_params)
+            await MFPGUI().mfp.send(self.working_source_id, 0, buffer_params)
 
     if self.implot_playhead_start_time:
         self.implot_playhead_start_time = datetime.now()
-        self.implot_playhead_start_pos = self.implot_playhead
+        self.implot_playhead_start_pos = self.playhead
 
     self.buffer_set_selection()
 
@@ -156,8 +158,8 @@ async def playhead_loop_selection(self):
     from mfp.gui_main import MFPGUI
 
     if self.implot_selection:
-        start_samples = self.position_to_sample(self.implot_selection.x.min)
-        end_samples = self.position_to_sample(self.implot_selection.x.max)
+        start_samples = self.position_to_sample(self.selection_start)
+        end_samples = self.position_to_sample(self.selection_end)
     else:
         start_samples = 0
         end_samples = len(self.buffer_data[0])
@@ -174,11 +176,11 @@ async def playhead_loop_selection(self):
     if self.implot_playhead_start_time is None:
         self.implot_playhead_start_time = datetime.now()
         if self.implot_selection:
-            self.implot_playhead = self.implot_selection.x.min
-            self.implot_playhead_start_pos = self.implot_selection.x.min
+            new_playhead = self.selection_start
         else:
-            self.implot_playhead = 0
-            self.implot_playhead_start_pos = 0
+            new_playhead = 0
+        await self._dispatch_state({"playhead": new_playhead}, undoable=False)
+        self.implot_playhead_start_pos = new_playhead
 
         buffer_params["buf_pos"] = start_samples
 
@@ -209,6 +211,8 @@ async def playhead_toggle_record(self):
             rec_enabled=1 if self.rec_enabled else 0,
         )
         await MFPGUI().mfp.send(self.working_sink_id, 0, buffer_params)
+        if self.rec_enabled and rec_channels:
+            await self.reset_undo_history()
         self.rec_recording = bool(rec_channels) and self.rec_enabled
 
 
@@ -222,7 +226,7 @@ async def playhead_select_silence(self, thresh_db):
         absmax = max(absmax, 1e-6)
         return 20 * math.log10(absmax)
 
-    ph = int(self.position_to_sample(self.implot_playhead))
+    ph = int(self.position_to_sample(self.playhead))
 
     pos_fwd = ph
     while pos_fwd < self.buffer_info.size-1 and level(pos_fwd) <= thresh_db:
@@ -243,7 +247,7 @@ async def playhead_insert_data(self, data):
     if not len(self.buffer_data) or data is None or not len(data):
         return
 
-    sel_start = int(self.position_to_sample(self.implot_playhead))
+    sel_start = int(self.position_to_sample(self.playhead))
 
     self.buffer_data = [
         np.insert(chan, sel_start, data).copy()

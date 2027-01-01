@@ -494,6 +494,29 @@ class GlobalMode(InputMode):
             return
         self.window.relative_zoom(ratio)
 
+    def _attach_inspector_sagas(self):
+        # Work around flopsy 0.0.8 install_saga() skipping existing instances
+        # whose exact type matches the class being monitored.
+        from flopsy import Store
+
+        inspector = self.window.inspector
+        if inspector is None:
+            return
+        for store_type_name, saga_id in inspector.sagas.items():
+            store_type = Store._store_types.get(store_type_name)
+            if store_type is None:
+                continue
+            entry = next(
+                (s for s in store_type._store_sagas if s[0] == saga_id), None
+            )
+            if entry is None:
+                continue
+            registry = Store._store_registry.get(store_type_name, {})
+            for store_obj in list(registry.values()):
+                if saga_id in [s[0] for s in store_obj._store_sagas]:
+                    continue
+                store_obj._store_sagas.append(entry)
+
     def inspect(self):
         """
         show the flopsy state inspector (debugger)
@@ -504,6 +527,7 @@ class GlobalMode(InputMode):
             self.window.inspector = Inspector(
                 title="State inspector", event_loop=MFPGUI().async_task.asyncio_loop
             )
+            self._attach_inspector_sagas()
         self.window.zone_selected = "inspector"
         self.window.inspector.focus()
 

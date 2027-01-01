@@ -48,6 +48,7 @@ async def init_working_patch(self):
     from mfp.gui_main import MFPGUI
     if self.working_patch_id:
         await self.close_working_patch()
+    await self.reset_undo_history()
 
     init_channels = self.buffer_info.channels
     audio_channels = sum(
@@ -232,7 +233,9 @@ async def init_working_patch(self):
                 value = value[0]
             channel_bpms.append(float(value))
         channel_bpms.sort()
-        self.set_buffer_bpm(channel_bpms[int(len(channel_bpms) / 2)])
+        await self.set_buffer_bpm(
+            channel_bpms[int(len(channel_bpms) / 2)], undoable=False
+        )
         self.app_window.hud_write(f"Setting buffer BPM to {self.buffer_bpm:.3f}")
         log.info(f"[buffer] Tempo is {self.buffer_bpm:.3f} BPM")
     else:

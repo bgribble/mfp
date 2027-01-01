@@ -112,8 +112,10 @@ async def fx_apply_patch(self):
     async def fw_handler(target, signal, status):
         if status == 0:
             MFPGUI().appwin.signal_unlisten(handler_id[0])
-            self.buffer_grab(
-                self.working_buf_obj, self.working_buf_info, self.working_buf_info.channels-3
+            await self.buffer_grab(
+                self.working_buf_obj,
+                self.working_buf_info,
+                self.working_buf_info.channels - 3,
             )
             await MFPGUI().mfp.send(self.working_trigger_id, 0, 0)
             log.debug(f"[freewheel] done freewheeling")

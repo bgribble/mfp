@@ -23,7 +23,7 @@ from .buffer_editor import BufferEditor
 ########################################
 # buffer operations
 @extends(BufferEditor)
-def buffer_grab(self, shm_obj=None, buffer_info=None, channels=None):
+async def buffer_grab(self, shm_obj=None, buffer_info=None, channels=None):
     if buffer_info is None:
         buffer_info = self.buffer_info
 
@@ -47,10 +47,17 @@ def buffer_grab(self, shm_obj=None, buffer_info=None, channels=None):
     self.channel_selections = [None] * channels
     self.channel_selections_active = [False] * channels
     if len(self.channel_options) < channels:
-        self.channel_options = (
+        new_options = (
             self.channel_options
             + [dict(fx=True) for _ in range(channels - len(self.channel_options))]
         )
+        action = self.action(
+            self.SET_CHANNEL_OPTIONS,
+            value=new_options,
+            undoable=False,
+            sync=False,
+        )
+        await self.dispatch(action)
     self.implot_limits = None
     self.implot_limits_need_set = [None] * channels
 
@@ -185,10 +192,12 @@ async def buffer_trim_to_selection(self):
     self.buffer_sync(None, None, self.working_buf_obj, self.working_buf_info)
     self.buffer_compute_peaks()
 
-    self.buffer_origin = 0
-    await self.playhead_move(0)
+    await self._dispatch_state({"buffer_origin": 0}, undoable=False)
+    await self.playhead_move(0, undoable=False)
     await self.playhead_set_selection(
-        self.sample_to_position(0), self.sample_to_position(len(self.buffer_data[0]))
+        self.sample_to_position(0),
+        self.sample_to_position(len(self.buffer_data[0])),
+        undoable=False,
     )
 
 
@@ -252,7 +261,9 @@ async def buffer_change_tempo(self, ratio, method):
         )
 
     await self.playhead_set_selection(
-        self.sample_to_position(sel_start), self.sample_to_position(sel_start + len(new_data[0]))
+        self.sample_to_position(sel_start),
+        self.sample_to_position(sel_start + len(new_data[0])),
+        undoable=False,
     )
 
     self.buffer_sync(None, None, self.working_buf_obj, self.working_buf_info)
@@ -284,6 +295,8 @@ def get_peak_scale(self, plot_limits):
 
 @extends(BufferEditor)
 def buffer_set_selection(self):
+    if not self.implot_selection or self.working_buf_obj is None:
+        return
     preroll = 0
     xfade = 0
 
@@ -410,7 +423,7 @@ async def buffer_import(self, filename):
         self.buffer_selected = BufferInfo(**bufdata)
         self.working_buf_id = bufdata.get("buf_id")
         self.working_buf_obj = SharedMemory(self.working_buf_id)
-        self.buffer_grab(self.working_buf_obj, self.buffer_selected)
+        await self.buffer_grab(self.working_buf_obj, self.buffer_selected)
 
         # buffer_data only should include the audio data
         self.buffer_data = self.buffer_data[:-3]
@@ -438,6 +451,7 @@ async def buffer_import(self, filename):
             file_name=filename,
         )
         self.buffer_sync(None, None, self.working_buf_obj, working_buf)
+        await self.reset_undo_history()
         event.set()
         return False
 

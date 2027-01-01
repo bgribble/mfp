@@ -12,6 +12,7 @@ logger = logging.getLogger(__name__)
 _MISSING = object()
 
 _ACTION_TOKEN_LABELS = {
+    "BPM": "BPM",
     "BUF": "Buffer",
     "DSP": "DSP",
     "ID": "ID",

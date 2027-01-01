@@ -51,13 +51,14 @@ async def clipboard_cut(self):
         for chan in self.buffer_data
     ]
 
-    if self.buffer_origin is not None:
+    new_origin = self.buffer_origin
+    if new_origin is not None:
         region_start = self.sample_to_position(self.clipboard_pos, origin=0)
         region_end = self.sample_to_position(self.clipboard_pos + self.clipboard_size, origin=0)
-        if region_start < self.buffer_origin < region_end:
-            self.buffer_origin = region_start
-        elif region_end < self.buffer_origin:
-            self.buffer_origin -= (region_end - region_start)
+        if region_start < new_origin < region_end:
+            new_origin = region_start
+        elif region_end < new_origin:
+            new_origin -= (region_end - region_start)
 
     bufsize = len(self.buffer_data[0]) / (self.buffer_info.rate / 1000.0)
 
@@ -84,7 +85,9 @@ async def clipboard_cut(self):
         )
 
     self.buffer_compute_peaks()
-    self.implot_selection = None
+    if new_origin != self.buffer_origin:
+        await self._dispatch_state({"buffer_origin": new_origin}, undoable=False)
+    await self.playhead_clear_selection(undoable=False)
 
 @extends(BufferEditor)
 async def clipboard_clear(self):
@@ -115,13 +118,14 @@ async def clipboard_delete(self):
     ]
     buffer_chans = len(self.buffer_data)
 
-    if self.buffer_origin is not None:
-        region_start = self.implot_selection.x.min
-        region_end = self.implot_selection.x.max
-        if region_start < self.buffer_origin < region_end:
-            self.buffer_origin = region_start
-        elif region_end < self.buffer_origin:
-            self.buffer_origin -= (region_end - region_start)
+    new_origin = self.buffer_origin
+    if new_origin is not None:
+        region_start = self.selection_start
+        region_end = self.selection_end
+        if region_start < new_origin < region_end:
+            new_origin = region_start
+        elif region_end < new_origin:
+            new_origin -= (region_end - region_start)
 
     bufsize = len(self.buffer_data[0]) / (self.buffer_info.rate / 1000.0)
 
@@ -147,7 +151,9 @@ async def clipboard_delete(self):
 
     self.buffer_sync(None, None, self.working_buf_obj, self.working_buf_info)
     self.buffer_compute_peaks()
-    self.implot_selection = None
+    if new_origin != self.buffer_origin:
+        await self._dispatch_state({"buffer_origin": new_origin}, undoable=False)
+    await self.playhead_clear_selection(undoable=False)
 
 
 @extends(BufferEditor)
@@ -158,7 +164,7 @@ async def clipboard_paste(self):
     clip_size = len(self.clipboard_data[0])
 
     if self.implot_selection is None:
-        sel_start = int(self.position_to_sample(self.implot_playhead))
+        sel_start = int(self.position_to_sample(self.playhead))
         sel_size = 0
     else:
         sel_start = int(self.position_to_sample(self.implot_selection.x.min))
@@ -200,7 +206,7 @@ async def clipboard_paste(self):
                 channels=len(self.buffer_data) + 3
             )
 
-        self.implot_selection = None
+        await self.playhead_clear_selection(undoable=False)
 
     for chan_number, chan in enumerate(self.buffer_data):
         chan[sel_start:sel_start+clip_size] = self.clipboard_data[chan_number]
@@ -223,7 +229,7 @@ async def clipboard_paste__mixing(self):
     clip_size = len(self.clipboard_data[0])
 
     if self.implot_selection is None:
-        sel_start = int(self.position_to_sample(self.implot_playhead))
+        sel_start = int(self.position_to_sample(self.playhead))
         sel_size = 0
     else:
         sel_start = int(self.position_to_sample(self.implot_selection.x.min))
@@ -280,7 +286,7 @@ async def clipboard_paste__mixing(self):
                 channels=len(self.buffer_data) + 3
             )
 
-        self.implot_selection = None
+        await self.playhead_clear_selection(undoable=False)
 
     # sync data back to working buffer
     self.buffer_sync(None, None, self.working_buf_obj, self.working_buf_info)

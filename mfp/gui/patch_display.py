@@ -1,28 +1,23 @@
 #! /usr/bin/env python
-'''
+"""
 patch_display.py
 PatchDisplay class captures display information for a patch:
 a subset of the layers and objects in the app window
 
 Copyright (c) Bill Gribble <grib@billgribble.com>
-'''
+"""
 
-from flopsy import Action, Store, mutates, reducer, saga
-
-from mfp import log
+from flopsy import Action, Store, mutates, saga
 
 from ..gui_main import MFPGUI
 from .layer import Layer
-from .param_info import CodeBlock, DictOfProperty, ListOfInt, ParamInfo
+from .param_info import ParamInfo
 from .undo_history import UndoScope
 
 
 class PatchDisplay(Store, UndoScope):
-
     display_type = "patch"
-    store_attrs = {
-        'panel_mode': ParamInfo(label="Panel mode", param_type=bool)
-    }
+    store_attrs = {"panel_mode": ParamInfo(label="Panel mode", param_type=bool)}
 
     def __init__(self, window, x, y, **kwargs):
         self.app_window = window
@@ -36,7 +31,7 @@ class PatchDisplay(Store, UndoScope):
         self.layers = []
         self.scopes = []
         self.selected_layer = None
-        self.display_info = kwargs.get('display_info')
+        self.display_info = kwargs.get("display_info")
         self.export_x = None
         self.export_y = None
         self.export_w = None
@@ -103,17 +98,11 @@ class PatchDisplay(Store, UndoScope):
 
         for obj in sorted(all_obj, key=lambda o: o.position_z):
             new_x, new_y, new_z = obj.calc_position()
-            yield Action(
-                obj, obj.SET_POSITION_X, dict(value=new_x, undoable=False, sync=True)
-            )
-            yield Action(
-                obj, obj.SET_POSITION_Y, dict(value=new_y, undoable=False, sync=True)
-            )
-            yield Action(
-                obj, obj.SET_POSITION_Z, dict(value=new_z, undoable=False, sync=True)
-            )
+            yield Action(obj, obj.SET_POSITION_X, dict(value=new_x, undoable=False, sync=True))
+            yield Action(obj, obj.SET_POSITION_Y, dict(value=new_y, undoable=False, sync=True))
+            yield Action(obj, obj.SET_POSITION_Z, dict(value=new_z, undoable=False, sync=True))
 
-    @mutates('panel_mode')
+    @mutates("panel_mode")
     async def configure(self, params):
         self.num_inlets = params.get("num_inlets")
         self.num_outlets = params.get("num_outlets")
